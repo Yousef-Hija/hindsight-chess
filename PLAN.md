@@ -17,7 +17,7 @@ There is no server. Games, evaluations and training state live in IndexedDB.
 
 ```
 src/
-  config/      classification.ts (every threshold), labels.ts (12 labels), engine depths, training intervals
+  config/      classification.ts (every threshold), labels.ts (12 labels), look.ts (ready-made looks), engine depths, training intervals
   core/        no React, no DOM: runs in the browser, in workers and in Node
     chess/     board, attacks, exchange evaluation, legal helpers on top of chess.js
     pgn/       reader for files with many games, clocks, time control, annotated writer
@@ -225,9 +225,22 @@ Each phase ends with its tests passing and a look at the running app.
 
 ## Design direction
 
-The interface itself is monochrome (ink and bone). **Colour is reserved for move labels**, so anything saturated on
-screen means something. Clarendon display type, from old tournament books, over a plain grotesque for reading.
-Pieces, icons, coach portraits and sounds are all original: drawn as vector paths and synthesised with Web Audio.
+The interface follows Chess.com's Game Review, because that is what most readers know: menu on the left, board with a player and a clock
+at each end, and a panel with the coach, the table of labels, the moves and one large button that leads on. It starts with a dark page,
+a board of dark wood and outlined pieces. A green board with smooth pieces is one tap away.
+
+**Only the style is theirs.** Pieces, labels, menu pictures and coach portraits are vector paths drawn for this project, the surfaces of
+the boards are computed from noise, and the sounds are synthesised with Web Audio.
+
+**A look is data.** Settings become CSS variables in one place (`src/ui/theme.ts`), and the board, the shared picture and the GIF all read
+the same settings. Three rules keep any mix usable:
+
+- A surface is a grey picture laid over two plain colours, so each of the eight goes with every pair of colours.
+- Words in the colour of a label or a button are moved towards black or white until their contrast is at least $4.5$, whatever colour was chosen.
+- In the palette for colour blindness, a good move and an error are at least $11$ apart in OKLab (times 100) for each of the three common
+  kinds. With the usual colours that is as little as $1.5$, because green and orange look the same.
+
+Settings saved by an earlier version are carried over: boards and pieces that were chosen on purpose stay.
 
 ## Licences
 

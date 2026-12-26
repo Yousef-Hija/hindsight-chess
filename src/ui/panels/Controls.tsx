@@ -23,22 +23,30 @@ export function useAutoplay(): void {
   }, [autoplay, position, speaking]);
 }
 
-export function Controls({ className = '' }: { className?: string }) {
+type RowButton = [icon: IconName, label: string, run: () => void, disabled?: boolean];
+
+/** The buttons at the bottom of a panel beside a board. */
+export const ButtonRow = ({ label, buttons, className = '' }: { label: string; buttons: RowButton[]; className?: string }) => (
+  <div className={`flex items-center gap-1.5 bg-panel px-3 pt-2 pb-3 wide:rounded-b-lg flat:sticky flat:bottom-0 flat:z-10 ${className}`} role="group" aria-label={label}>
+    {buttons.map(([icon, name, run, disabled]) => (
+      <button key={name} type="button" className="btn h-11 flex-1 px-0! text-muted hover:text-ink" onClick={run} disabled={disabled} aria-label={name} title={name}><Icon name={icon} size={22} /></button>
+    ))}
+  </div>
+);
+
+export function Controls() {
   const { autoplay, setAutoplay, goto, step, flip } = useSession();
   const last = useSession((s) => s.fens.length - 1);
   const atStart = useSession((s) => s.ply === 0 && !s.variation);
   const atEnd = useSession((s) => (s.variation ? s.variation.at >= s.variation.moves.length : s.ply >= last));
-  const button = (icon: IconName, label: string, run: () => void, disabled = false) => (
-    <button type="button" className="btn btn-quiet h-12 flex-1 px-0!" onClick={run} disabled={disabled} aria-label={label} title={label}><Icon name={icon} size={24} /></button>
-  );
   return (
-    <div className={`flex items-center wide:rounded-b-[11px] ${className}`} role="group" aria-label="Move through the game">
-      {button('first', 'Start of game', () => goto(0), atStart)}
-      {button('prev', 'Previous move', () => step(-1), atStart)}
-      {button(autoplay ? 'pause' : 'play', autoplay ? 'Pause' : 'Play moves', () => setAutoplay(!autoplay), atEnd && !autoplay)}
-      {button('next', 'Next move', () => step(1), atEnd)}
-      {button('last', 'End of game', () => goto(last), atEnd)}
-      {button('flip', 'Flip board', flip)}
-    </div>
+    <ButtonRow label="Move through the game" buttons={[
+      ['first', 'Start of game', () => goto(0), atStart],
+      ['prev', 'Previous move', () => step(-1), atStart],
+      [autoplay ? 'pause' : 'play', autoplay ? 'Pause' : 'Play moves', () => setAutoplay(!autoplay), atEnd && !autoplay],
+      ['next', 'Next move', () => step(1), atEnd],
+      ['last', 'End of game', () => goto(last), atEnd],
+      ['flip', 'Flip board', flip],
+    ]} />
   );
 }

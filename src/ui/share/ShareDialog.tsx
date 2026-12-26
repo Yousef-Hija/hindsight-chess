@@ -5,10 +5,12 @@ import { fileName, writePgn, type PgnOptions } from '@/core/pgn/write';
 import type { GameReview } from '@/core/review/types';
 import { moveName } from '@/core/review/view';
 import type { ColorChar, GameRecord } from '@/core/types';
+import type { Look } from '@/share/art';
 import { CARD_SIZE, cardPly, drawCard, toBlob } from '@/share/card';
 import { canCopyImages, canShare, copyImage, download, fileSize, share } from '@/share/deliver';
 import { makeFilm, type Film } from '@/share/film';
-import { useSettings, type ShareSettings } from '@/store/settings';
+import { labelColors, useSettings, type ShareSettings } from '@/store/settings';
+import { useBoardTheme } from '@/ui/board/useLook';
 import { Icon, type IconName } from '@/ui/common/Icon';
 import { Dialog, Pick, Progress, Toggle } from '@/ui/common/bits';
 import { isDark } from '@/ui/theme';
@@ -35,6 +37,13 @@ function useInk(): 'dark' | 'light' {
   const { theme, share: s } = useSettings();
   if (s.theme) return s.theme;
   return theme === 'system' ? (isDark() ? 'dark' : 'light') : theme;
+}
+
+/** Boards in pictures look like those on the screen. */
+function useShareLook(): Look {
+  const theme = useBoardTheme();
+  const { pieces, pieceSize, labelStyle, labelPalette, labelColors: own } = useSettings();
+  return useMemo(() => ({ theme, pieces, pieceSize, labelStyle, colors: labelColors({ labelPalette, labelColors: own }) }), [theme, pieces, pieceSize, labelStyle, labelPalette, own]);
 }
 
 /** A blob URL that lives as long as the blob is shown. */
@@ -80,7 +89,8 @@ const title = (game: GameRecord): string => `${game.white.name} against ${game.b
 
 function PictureTab({ game, review, ply, orientation }: Props & { review: GameReview }) {
   const [s, set] = useShare();
-  const { board, pieces, coach } = useSettings();
+  const look = useShareLook();
+  const coach = useSettings((o) => o.coach);
   const theme = useInk();
   const [at, setAt] = useState(ply || cardPly(review));
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -88,10 +98,10 @@ function PictureTab({ game, review, ply, orientation }: Props & { review: GameRe
   const url = useUrl(blob);
   useEffect(() => {
     let live = true;
-    drawCard(game, review, { format: s.format, theme, ply: at, orientation, look: { board, pieces }, coach })
+    drawCard(game, review, { format: s.format, theme, ply: at, orientation, look, coach })
       .then((c) => toBlob(c)).then((b) => live && setBlob(b), () => live && setFailed(true));
     return () => { live = false; };
-  }, [game, review, s.format, theme, at, orientation, board, pieces, coach]);
+  }, [game, review, s.format, theme, at, orientation, look, coach]);
   const stops = useMemo(() => {
     const plies = new Set([...review.moments.map((i) => i + 1), cardPly(review), review.moves.length]);
     if (ply) plies.add(ply);
@@ -124,7 +134,7 @@ function PictureTab({ game, review, ply, orientation }: Props & { review: GameRe
 
 function GifTab({ game, review, orientation }: Props & { review: GameReview }) {
   const [s, set] = useShare();
-  const { board, pieces } = useSettings();
+  const look = useShareLook();
   const theme = useInk();
   const [film, setFilm] = useState<Film | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -149,7 +159,7 @@ function GifTab({ game, review, orientation }: Props & { review: GameReview }) {
     setFilm(null);
     setProgress(0);
     try {
-      setFilm(await makeFilm(game, review, { size: s.gifSize, theme, count: count || all, speed: s.gifSpeed, best: s.gifBest, orientation, look: { board, pieces } }, setProgress, control.signal));
+      setFilm(await makeFilm(game, review, { size: s.gifSize, theme, count: count || all, speed: s.gifSpeed, best: s.gifBest, orientation, look }, setProgress, control.signal));
     } catch (e) {
       if (!control.signal.aborted) setFailed(e instanceof Error ? e.message : 'The GIF could not be made');
     }

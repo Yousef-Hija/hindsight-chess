@@ -77,7 +77,7 @@ export default async function () {
       }, id);
       await page.goto(`${BASE}#review-${id}`);
       await page.reload();
-      await page.getByRole('button', { name: 'Start review' }).waitFor();
+      await page.getByRole('button', { name: 'Analyse the game' }).waitFor();
       check(true, 'a game whose review was damaged can be reviewed again');
       await page.getByRole('navigation').getByRole('button', { name: 'Games', exact: true }).click();
       await page.getByRole('heading', { name: 'Your games' }).waitFor();

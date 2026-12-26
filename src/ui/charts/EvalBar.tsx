@@ -27,11 +27,10 @@ export function EvalBar({ score, orientation, axis = 'y', className = '' }: { sc
   const textAtStart = whiteAhead === whiteFirst;
   return (
     <div role="meter" aria-label="Evaluation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(white * 100)} aria-valuetext={score ? formatScore(score) : 'Not evaluated yet'}
-      className={`relative overflow-hidden rounded-[4px] bg-[var(--black-side)] ${axis === 'y' ? 'h-full w-7' : 'h-5 w-full'} ${className}`}>
+      className={`relative overflow-hidden rounded-[3px] bg-[var(--black-side)] ${axis === 'y' ? 'h-full w-[25px]' : 'h-5 w-full'} ${className}`}>
       <div className="absolute inset-0 bg-[var(--white-side)] transition-transform duration-300 ease-out" style={{ transform, transformOrigin: origin }} />
-      <div className={`absolute bg-faint/70 ${axis === 'y' ? 'inset-x-0 top-1/2 h-px' : 'inset-y-0 left-1/2 w-px'}`} />
       {score && (
-        <span className={`num absolute text-[0.68rem] font-bold ${whiteAhead ? 'text-[#26221f]' : 'text-[#f6f3ec]'} ${axis === 'y' ? `inset-x-0 text-center ${textAtStart ? 'top-1' : 'bottom-1'}` : `top-1/2 -translate-y-1/2 ${textAtStart ? 'left-1.5' : 'right-1.5'}`}`}>
+        <span className={`num absolute text-[0.68rem] font-bold ${whiteAhead ? 'text-[#403d39]' : 'text-white'} ${axis === 'y' ? `inset-x-0 text-center ${textAtStart ? 'top-1' : 'bottom-1'}` : `top-1/2 -translate-y-1/2 ${textAtStart ? 'left-1.5' : 'right-1.5'}`}`}>
           {barText(score)}
         </span>
       )}

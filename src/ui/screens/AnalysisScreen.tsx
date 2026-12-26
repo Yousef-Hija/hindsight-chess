@@ -13,6 +13,9 @@ import { Icon } from '@/ui/common/Icon';
 import { lineArrows } from '@/ui/board/lineArrows';
 import { useKeys } from '@/ui/common/useKeys';
 import { useLive } from '@/ui/common/useLive';
+import { NAV_ART } from '@/ui/common/navArt';
+import { PanelHead } from '@/ui/common/PanelHead';
+import { ButtonRow } from '@/ui/panels/Controls';
 import { depthText, EngineLines } from '@/ui/panels/EngineLines';
 import { TreeView } from '@/ui/panels/TreeView';
 import { openingBook } from '@/workers/services';
@@ -38,13 +41,12 @@ export default function AnalysisScreen() {
       score={evalBar && s.engine ? (live.result?.score ?? null) : undefined}
       board={<Board fen={fen} orientation={s.orientation} lastMove={node} arrows={arrows} movable="both" onMove={(uci) => s.play([uci])} onIllegal={() => playMove('illegal')} />}
     >
-      <header className="flex items-center gap-2 border-b border-line py-2 pr-2 pl-4">
-        <div className="flex-1">
-          <h1 className="text-lg">Analysis</h1>
-          <p className="truncate text-sm text-muted">{opening ?? 'Any position, with the engine running'}</p>
-        </div>
-        <button type="button" className="btn" aria-pressed={s.engine} onClick={() => s.setEngine(!s.engine)}>Engine</button>
-      </header>
+      <PanelHead art={NAV_ART.analysis} title="Analysis" />
+      <div className="flex items-center gap-2 border-b border-line px-4 py-2">
+        <Icon name="book" size={18} className="text-faint" />
+        <p className="flex-1 truncate font-semibold">{opening ?? 'Any position'}</p>
+        <button type="button" className="chip" aria-pressed={s.engine} onClick={() => s.setEngine(!s.engine)}>Engine</button>
+      </div>
       {s.engine && (
         <div className="border-b border-line">
           <EngineLines fen={fen} live={live} count={s.lines} onPlay={s.play} />
@@ -64,11 +66,7 @@ export default function AnalysisScreen() {
         </div>
       )}
       <FenRow fen={fen} />
-      <div className="flex border-t border-line" role="group" aria-label="Move through the line">
-        {([['first', 'Start', s.start, s.at === ROOT], ['prev', 'Previous move', s.back, s.at === ROOT], ['next', 'Next move', s.forward, false], ['last', 'End of line', s.end, false], ['flip', 'Flip board', s.flip, false]] as const).map(([icon, label, run, off]) => (
-          <button key={icon} type="button" className="btn btn-quiet h-12 flex-1 px-0!" aria-label={label} title={label} disabled={off} onClick={run}><Icon name={icon} size={24} /></button>
-        ))}
-      </div>
+      <ButtonRow label="Move through the line" buttons={[['first', 'Start', s.start, s.at === ROOT], ['prev', 'Previous move', s.back, s.at === ROOT], ['next', 'Next move', s.forward], ['last', 'End of line', s.end], ['flip', 'Flip board', s.flip]]} />
     </BoardLayout>
   );
 }
@@ -92,7 +90,7 @@ function FenRow({ fen }: { fen: string }) {
     else setError(check.error);
   };
   return (
-    <div className="border-t border-line p-2">
+    <div className="border-t border-line px-3 pt-2.5 pb-0.5">
       <div className="flex gap-1.5">
         <input id="fen" className="field min-h-9! font-mono text-[12.5px]!" aria-label="FEN of this position" spellCheck={false} value={text} onChange={(e) => { setText(e.target.value); setError(null); }}
           onKeyDown={(e) => e.key === 'Enter' && submit()} onFocus={(e) => e.target.select()} />

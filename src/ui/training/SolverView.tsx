@@ -4,6 +4,7 @@ import { lineText, playUcis, sanOf } from '@/core/chess/replay';
 import { solved } from '@/core/training/solver';
 import { useSolver, verdictLabel } from '@/store/solver';
 import { liveEngine } from '@/workers/engine';
+import { Says } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { LabelIcon } from '@/ui/common/bits';
 import { San } from '@/ui/panels/San';
@@ -24,7 +25,7 @@ export function SolverFeedback({ question, bait = [] }: { question: ReactNode; b
   const after = attempt ? playUcis(attempt.fen, attempt.reply.slice(0, 5)).map((x) => x.san) : [];
   const wrong = attempt && bait.includes(attempt.uci) ? 'falls into the trap' : attempt?.uci === e.avoid ? 'is what was played' : 'does not work';
   return (
-    <div aria-live="polite">
+    <Says live>
       {status === 'trying' && (
         <>
           {question}
@@ -43,7 +44,7 @@ export function SolverFeedback({ question, bait = [] }: { question: ReactNode; b
           {finished && status === 'judged' && attempt.verdict === 'right' && best && <p className="mt-1.5">The engine's first choice was <San san={sanOf(e.fen, best)} />.</p>}
         </>
       )}
-    </div>
+    </Says>
   );
 }
 

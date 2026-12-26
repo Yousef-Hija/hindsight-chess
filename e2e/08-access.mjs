@@ -11,6 +11,10 @@ const SCREENS = (id) => [
   ...['Moves', 'Moments', 'Retry', 'Story'].map((t) => [t.toLowerCase(), `#review-${id}`, (page) => page.getByRole('tab', { name: t }).click()]),
   ['share', `#review-${id}`, async (page) => { await page.getByRole('button', { name: 'Share' }).click(); await page.locator('dialog img').waitFor(); }],
   ['shortcuts', '#games', (page) => page.keyboard.press('?')],
+  ...['Themes', 'Board', 'Pieces', 'Labels', 'Page'].map((t) => [`look, ${t.toLowerCase()}`, `#review-${id}`, async (page) => {
+    await page.getByRole('button', { name: 'Change the look' }).filter({ visible: true }).click();
+    await page.getByRole('dialog').getByRole('tab', { name: t, exact: true }).click();
+  }]),
 ];
 
 export default async function () {

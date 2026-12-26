@@ -22,13 +22,16 @@ import { Icon } from '@/ui/common/Icon';
 import { Empty, LabelIcon, Progress } from '@/ui/common/bits';
 import { useKeys } from '@/ui/common/useKeys';
 import { useLive } from '@/ui/common/useLive';
+import { NAV_ART } from '@/ui/common/navArt';
+import { PanelHead } from '@/ui/common/PanelHead';
+import { ButtonRow } from '@/ui/panels/Controls';
 import { depthText, EngineLines } from '@/ui/panels/EngineLines';
 import { San } from '@/ui/panels/San';
 import { openingBook } from '@/workers/services';
 
 const CHUNK = 250;
 const GAMES_SHOWN = 30;
-const ARROW = '#4b6f8f';
+const ARROW = '#3d9be0';
 
 /** Works out the positions of every game once, a few at a time so the page stays responsive. */
 function useIndexed(games: readonly GameRecord[]): number {
@@ -87,7 +90,7 @@ export default function OpeningsScreen() {
     if (!view) return [];
     const shown = hover ? view.moves.filter((m) => m.uci === hover) : view.moves.slice(0, 4);
     const top = Math.max(1, ...shown.map((m) => m.games));
-    return shown.map((m) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: ARROW, opacity: 0.3 + 0.55 * (m.games / top), width: 0.1 + 0.09 * (m.games / top) })).reverse();
+    return shown.map((m) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: ARROW, opacity: 0.4 + 0.45 * (m.games / top), width: 0.12 + 0.1 * (m.games / top) })).reverse();
   }, [view, hover]);
   const last = s.at ? s.line[s.at - 1] : null;
 
@@ -104,13 +107,12 @@ export default function OpeningsScreen() {
   return (
     <BoardLayout orientation={s.orientation} score={s.engine && evalBar ? (live.result?.score ?? null) : undefined}
       board={<Board fen={fen} orientation={s.orientation} lastMove={last} arrows={arrows} movable="both" onMove={s.play} onIllegal={() => playMove('illegal')} />}>
-      <header className="border-b border-line px-4 py-3">
-        <div className="flex items-start gap-2">
-          <div className="flex-1">
-            <h1 className="text-lg">{opening?.name ?? 'Openings'}</h1>
-            <p className="text-sm text-muted">{opening ? opening.eco : 'What you play from here, and how it goes'}</p>
-          </div>
-          <button type="button" className="btn min-h-9!" aria-pressed={s.engine} onClick={() => s.setEngine(!s.engine)}>Engine</button>
+      <PanelHead art={NAV_ART.openings} title="Openings" />
+      <div className="border-b border-line px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <Icon name="book" size={18} className="text-faint" />
+          <h2 className="flex-1 text-base">{opening ? `${opening.eco} ${opening.name}` : 'What you play from here'}</h2>
+          <button type="button" className="chip" aria-pressed={s.engine} onClick={() => s.setEngine(!s.engine)}>Engine</button>
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <div role="group" aria-label="Your colour" className="flex gap-1.5">
@@ -121,7 +123,7 @@ export default function OpeningsScreen() {
             {speeds.map((x) => <option key={x} value={x}>{SPEED_NAMES[x]}</option>)}
           </select>
         </div>
-      </header>
+      </div>
       {s.engine && (
         <div className="border-b border-line">
           <EngineLines fen={fen} live={live} count={2} onPlay={(ucis) => ucis.forEach(s.play)} />
@@ -164,13 +166,10 @@ export default function OpeningsScreen() {
           </>
         )}
       </div>
-      <div className="flex border-t border-line bg-panel flat:sticky flat:bottom-0 flat:z-10" role="group" aria-label="Move through the line">
-        {([['first', 'Start', 0, s.at === 0], ['prev', 'Previous move', s.at - 1, s.at === 0], ['next', 'Next move', s.at + 1, s.at === s.line.length]] as const).map(([icon, label, to, off]) => (
-          <button key={icon} type="button" className="btn btn-quiet h-12 flex-1 px-0!" aria-label={label} title={label} disabled={off} onClick={() => s.goto(to)}><Icon name={icon} size={24} /></button>
-        ))}
-        <button type="button" className="btn btn-quiet h-12 flex-1 px-0!" aria-label="Flip board" title="Flip board" onClick={s.flip}><Icon name="flip" size={24} /></button>
-        <button type="button" className="btn btn-quiet h-12 flex-1 px-0!" aria-label="Open in analysis" title="Open in analysis" onClick={() => openAnalysis(START_FEN, s.orientation, s.line.slice(0, s.at).map((m) => m.uci))}><Icon name="board" size={22} /></button>
-      </div>
+      <ButtonRow label="Move through the line" buttons={[
+        ['first', 'Start', () => s.goto(0), s.at === 0], ['prev', 'Previous move', () => s.goto(s.at - 1), s.at === 0], ['next', 'Next move', () => s.goto(s.at + 1), s.at === s.line.length], ['flip', 'Flip board', s.flip],
+        ['board', 'Open in analysis', () => openAnalysis(START_FEN, s.orientation, s.line.slice(0, s.at).map((m) => m.uci))],
+      ]} />
     </BoardLayout>
   );
 }
@@ -200,7 +199,7 @@ function Line() {
       {line.map((m, i) => (
         <li key={i} className="flex items-center">
           {i % 2 === 0 && <span className="num pl-1 text-sm text-faint">{i / 2 + 1}.</span>}
-          <button type="button" aria-current={i + 1 === at ? 'step' : undefined} onClick={() => goto(i + 1)} className={`rounded px-1 py-0.5 font-semibold hover:bg-raised aria-[current=step]:bg-solid aria-[current=step]:text-on-solid ${i >= at ? 'text-faint' : ''}`}><San san={m.san} size={15} /></button>
+          <button type="button" aria-current={i + 1 === at ? 'step' : undefined} onClick={() => goto(i + 1)} className={`rounded px-1 py-0.5 font-semibold hover:bg-raised aria-[current=step]:bg-chosen ${i >= at ? 'text-faint' : ''}`}><San san={m.san} size={15} /></button>
         </li>
       ))}
     </ol>

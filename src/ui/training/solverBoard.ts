@@ -5,8 +5,8 @@ import { verdictLabel, type useSolver } from '@/store/solver';
 import type { Arrow } from '@/ui/board/Arrows';
 import type { SquareMark } from '@/ui/board/Board';
 
-export const THREAT_COLOR = '#c2453b';
-const HINT_COLOR = '#e0a12e';
+export const THREAT_COLOR = '#ffaa00';
+const HINT_COLOR = '#ffd22e';
 const squares = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
 
 export interface SolverBoard {

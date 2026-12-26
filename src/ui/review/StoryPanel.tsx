@@ -7,7 +7,7 @@ import { moveName, studentSide } from '@/core/review/view';
 import type { ColorChar, GameRecord } from '@/core/types';
 import { useSession } from '@/store/session';
 import { useSettings } from '@/store/settings';
-import { CoachFace, CoachText } from '@/ui/common/Coach';
+import { CoachText, Says } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { LabelIcon } from '@/ui/common/bits';
 import { San } from '@/ui/panels/San';
@@ -39,13 +39,9 @@ export function StoryPanel({ game, review }: { game: GameRecord; review: GameRev
   };
   return (
     <div className="thin-scroll min-h-0 flex-1 roomy:overflow-y-auto">
-      <div className="flex items-start gap-3 px-4 py-4">
-        <CoachFace size={64} />
-        <div className="flex-1">
-          <p className="text-sm text-muted">{VOICES[coach].name}</p>
-          <p className="text-[1.05rem]">{story.intro}</p>
-        </div>
-        {canSpeak() && <button type="button" className="btn btn-quiet btn-icon" aria-label={speaking ? 'Stop reading' : 'Read the story aloud'} title={speaking ? 'Stop reading' : 'Read aloud'} onClick={aloud}><Icon name={speaking ? 'mute' : 'sound'} /></button>}
+      <div className="flex items-start gap-1 px-4 py-4">
+        <div className="flex-1"><Says><p className="text-sm text-muted">{VOICES[coach].name}</p><p className="leading-snug">{story.intro}</p></Says></div>
+        {canSpeak() && <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={speaking ? 'Stop reading' : 'Read the story aloud'} title={speaking ? 'Stop reading' : 'Read aloud'} onClick={aloud}><Icon name={speaking ? 'mute' : 'sound'} /></button>}
       </div>
       <ol className="grid gap-4 px-4 pb-5">
         {story.parts.map((p) => (

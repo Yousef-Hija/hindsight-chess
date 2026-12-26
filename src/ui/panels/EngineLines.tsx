@@ -11,7 +11,7 @@ const SHOWN_MOVES = 9;
 export function ScoreChip({ line }: { line: Pick<EngineLine, 'score'> }) {
   const white = scoreValue(line.score, 'w') >= 0;
   return (
-    <span className={`num inline-block min-w-14 shrink-0 rounded px-1.5 py-0.5 text-center text-sm font-bold ${white ? 'bg-[var(--white-side)] text-[#26221f] ring-1 ring-line' : 'bg-[var(--black-side)] text-[#f6f3ec]'}`}>
+    <span className={`num inline-block min-w-14 shrink-0 rounded-[3px] px-1.5 py-0.5 text-center text-sm font-bold ${white ? 'bg-white text-[#262421] ring-1 ring-line' : 'bg-[#403d39] text-white'}`}>
       {formatScore(line.score)}
     </span>
   );

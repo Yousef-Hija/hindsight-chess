@@ -60,14 +60,14 @@ export function ProgressPanel({ game }: { game: GameRecord }) {
         <legend className="label">Depth</legend>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(PRESETS) as DepthPreset[]).map((id) => (
-            <button key={id} type="button" aria-pressed={preset === id} onClick={() => set({ preset: id })} className="rounded-lg border border-line px-2 py-2 text-center hover:border-faint aria-pressed:border-ink aria-pressed:bg-raised">
+            <button key={id} type="button" aria-pressed={preset === id} onClick={() => set({ preset: id })} className="choice px-2 py-2 text-center">
               <span className="block font-semibold">{PRESETS[id].label}</span>
               <span className="num block text-sm text-muted">{PRESETS[id].hint}</span>
             </button>
           ))}
         </div>
       </fieldset>
-      <button type="button" className="btn btn-solid btn-lg" onClick={() => start(game.id)}>{paused ? 'Resume review' : job?.state === 'failed' ? 'Try again' : 'Start review'}</button>
+      <button type="button" className="btn btn-solid btn-lg" onClick={() => start(game.id)}>{paused ? 'Resume review' : job?.state === 'failed' ? 'Try again' : 'Analyse the game'}</button>
     </div>
   );
 }

@@ -19,14 +19,16 @@ import { Board, type SquareMark } from '@/ui/board/Board';
 import { PlayerBar } from '@/ui/board/PlayerBar';
 import { EvalGraph } from '@/ui/charts/EvalGraph';
 import { BoardLayout } from '@/ui/common/BoardLayout';
-import { Icon } from '@/ui/common/Icon';
-import { CoachFace, CoachText } from '@/ui/common/Coach';
+import { Icon, type IconName } from '@/ui/common/Icon';
+import { CoachText, Says } from '@/ui/common/Coach';
 import { Empty, LabelIcon, Progress } from '@/ui/common/bits';
+import { PanelHead } from '@/ui/common/PanelHead';
+import { REVIEW_ART } from '@/ui/common/navArt';
 import { useKeys } from '@/ui/common/useKeys';
 import { useLive, type LiveState } from '@/ui/common/useLive';
 import { Controls, useAutoplay } from '@/ui/panels/Controls';
 import { MoveList } from '@/ui/panels/MoveList';
-import { CoachCard, showBestLine, showTrap } from '@/ui/review/CoachCard';
+import { CoachCard, showBestLine, showTrap, SpeechButton } from '@/ui/review/CoachCard';
 import { DebugPanel } from '@/ui/review/DebugPanel';
 import { LinePanel } from '@/ui/review/LinePanel';
 import { ProgressPanel } from '@/ui/review/ProgressPanel';
@@ -37,7 +39,7 @@ import { solverBoard, THREAT_COLOR } from '@/ui/training/solverBoard';
 
 const ShareDialog = lazy(() => import('@/ui/share/ShareDialog'));
 
-const TABS: [Mode, string][] = [['summary', 'Report'], ['moves', 'Moves'], ['moments', 'Moments'], ['retry', 'Retry'], ['story', 'Story']];
+const TABS: [Mode, string, IconName][] = [['summary', 'Report', 'report'], ['moves', 'Moves', 'list'], ['moments', 'Moments', 'star'], ['retry', 'Retry', 'refresh'], ['story', 'Story', 'book']];
 
 /** The clock of each side at a point in the game. */
 function clockAt(game: GameRecord, ply: number, color: ColorChar): number | null {
@@ -111,7 +113,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
       if (settings.bestArrow && live.result) arrows.push(...lineArrows(live.result.lines.slice(0, 1)));
     } else if (review) {
       const threat = review.moves[ply]?.threat;
-      if (settings.threatArrow && threat) arrows.push({ from: threat.uci.slice(0, 2), to: threat.uci.slice(2, 4), color: THREAT_COLOR, opacity: 0.7 });
+      if (settings.threatArrow && threat) arrows.push({ from: threat.uci.slice(0, 2), to: threat.uci.slice(2, 4), color: THREAT_COLOR });
       if (settings.bestArrow && move?.bestUci && move.bestUci !== move.uci && !['best', 'brilliant', 'great', 'book', 'forced'].includes(move.label))
         arrows.push({ from: move.bestUci.slice(0, 2), to: move.bestUci.slice(2, 4), color: LINE_COLOR });
     }
@@ -141,20 +143,16 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
           onMove={(uci) => (retrying ? void solver.answer(uci) : session.play(uci))} onIllegal={() => playMove('illegal')} />
       }
     >
-      <header className="border-b border-line">
-        <div className="flex items-center gap-1 py-1.5 pr-3 pl-1.5">
-          <button type="button" className="btn btn-quiet btn-icon" aria-label="Back to games" onClick={() => navigate({ screen: 'games' })}><Icon name="back" /></button>
-          <h1 className="flex-1 truncate text-[1.05rem]">{game.opening ?? `${game.white.name} against ${game.black.name}`}</h1>
-          <button type="button" className="btn btn-quiet min-h-9! px-2.5!" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={18} />Share</button>
+      <PanelHead art={REVIEW_ART} title="Game Review"
+        left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Back to games" title="Back to games" onClick={() => navigate({ screen: 'games' })}><Icon name="back" size={22} /></button>}
+        right={<>{review && <SpeechButton />}<button type="button" className="btn btn-quiet btn-icon" aria-label="Share" title="Share" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={20} /></button></>} />
+      {review && (
+        <div role="tablist" aria-label="Review" className="flex shrink-0 bg-head">
+          {TABS.map(([m, label, icon]) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} className="tab" onClick={(e) => { session.setMode(m); if (e.detail) e.currentTarget.blur(); }}><Icon name={icon} size={20} />{label}</button>
+          ))}
         </div>
-        {review && (
-          <div role="tablist" aria-label="Review" className="flex gap-1 px-2 pb-2">
-            {TABS.map(([m, label]) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} className="chip flex-auto justify-center px-1! max-sm:text-[0.82rem]" onClick={(e) => { session.setMode(m); if (e.detail) e.currentTarget.blur(); }}>{label}</button>
-            ))}
-          </div>
-        )}
-      </header>
+      )}
       {sharing && (
         <Suspense fallback={null}>
           <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />
@@ -164,7 +162,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
         <>
           {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : <ProgressPanel game={game} />}
           <div className="min-h-40 flex-1 overflow-hidden border-t border-line *:h-full flat:*:max-h-72"><MoveList game={game} review={null} ply={ply} onPick={session.goto} /></div>
-          <Controls className="border-t border-line" />
+          <Controls />
         </>
       )}
     </BoardLayout>
@@ -173,7 +171,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
 
 function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameReview; fen: string; live: LiveState }) {
   const { mode, ply, variation, tour } = useSession();
-  const { goto, setTour, tourStep } = useSession.getState();
+  const { goto, setTour, step, tourStep } = useSession.getState();
   const debug = useSettings((s) => s.debug);
   const points = useMemo(() => graphPoints(review), [review]);
   const phases = useMemo(() => phaseStarts(review), [review]);
@@ -188,8 +186,8 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
     const note = reply && m.trap ? `${reply.san} ${reply.why}, so it is easy to play. It gives up ${reply.loss.toFixed(2)} expected points.${m.trap.sprung === null ? '' : m.trap.sprung ? ' In the game the opponent went wrong here.' : ' In the game the opponent saw through it.'}` : null;
     line = <LinePanel variation={variation} fen={fen} live={live} note={note} />;
   }
-  if (mode === 'summary' && !variation) return <>{job}<Report game={game} review={review} intro={<div className="flex items-center gap-3 px-4 py-3"><CoachFace size={52} /><p className="flex-1"><CoachText text={script[0]} /></p></div>} /><AboutReview game={game} review={review} /></>;
-  if (mode === 'story' && !variation) return <>{job}<StoryPanel game={game} review={review} /><Controls className="border-t border-line bg-panel flat:sticky flat:bottom-0 flat:z-10" /></>;
+  if (mode === 'summary' && !variation) return <>{job}<Report game={game} review={review} intro={<Says><p className="leading-snug"><CoachText text={script[0]} /></p></Says>} about={<AboutReview game={game} review={review} />} /></>;
+  if (mode === 'story' && !variation) return <>{job}<StoryPanel game={game} review={review} /><Controls /></>;
   const stop = tour ? tour.plies.indexOf(ply) : -1;
   return (
     <>
@@ -203,13 +201,14 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
           {mode !== 'moments' && <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="End this tour" onClick={() => setTour(null)}><Icon name="close" size={18} /></button>}
         </div>
       )}
-      {line ?? <div className="border-b border-line"><CoachCard game={game} review={review} ply={ply} text={script[ply]} /></div>}
-      <div className="thin-scroll flex min-h-0 flex-1 flex-col roomy:overflow-y-auto">
+      {line ?? <CoachCard game={game} review={review} ply={ply} text={script[ply]} onNext={() => (tour?.plies.some((p) => p > ply) ? tourStep(1) : step(1))} />}
+      <div className="thin-scroll flex min-h-0 flex-1 flex-col border-t border-line roomy:overflow-y-auto">
         {debug && ply > 0 && !variation && <div className="border-b border-line"><DebugPanel game={game} review={review} index={ply - 1} /></div>}
-        <div className="px-3 pt-3 pb-1"><EvalGraph points={points} ply={variation?.basePly ?? ply} onPick={(p) => goto(p)} height={72} phases={phases} /></div>
+        {game.opening && <p className="flex items-center gap-2 px-4 pt-2.5 pb-1 text-sm font-semibold text-muted"><Icon name="book" size={17} /><span className="truncate">{game.opening}</span></p>}
         <div className="min-h-44 flex-1 overflow-hidden *:h-full flat:*:max-h-72"><MoveList game={game} review={review} ply={variation?.basePly ?? ply} onPick={goto} highlight={tour?.plies} /></div>
       </div>
-      <Controls className="border-t border-line bg-panel flat:sticky flat:bottom-0 flat:z-10" />
+      <div className="px-3 pt-2"><EvalGraph points={points} ply={variation?.basePly ?? ply} onPick={(p) => goto(p)} height={58} phases={phases} /></div>
+      <Controls />
     </>
   );
 }
@@ -232,7 +231,7 @@ function AboutReview({ game, review }: { game: GameRecord; review: GameReview })
   const order = Object.keys(PRESETS) as DepthPreset[];
   const deeper = order.slice(order.indexOf(review.preset as DepthPreset) + 1);
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-4 py-2 text-sm text-muted">
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
       <span className="grow whitespace-nowrap">Depth {review.depth}, {review.engine}</span>
       {game.url && <a href={game.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">Original game<Icon name="external" size={14} /></a>}
       {!running && deeper.length > 0 && (

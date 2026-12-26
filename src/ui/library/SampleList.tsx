@@ -21,10 +21,10 @@ export function SampleList({ title }: { title: string }) {
       <ul className="mt-3 grid gap-2 sm:grid-cols-3">
         {samples().map((s) => (
           <li key={s.title}>
-            <button type="button" className="panel flex h-full w-full items-start gap-3 p-3 text-left hover:border-faint" onClick={() => void addAndOpen(toRecords([s.game], 'sample'))}>
+            <button type="button" className="panel flex h-full w-full items-start gap-3 p-3 text-left hover:bg-raised" onClick={() => void addAndOpen(toRecords([s.game], 'sample'))}>
               <MiniBoard fen={s.fens.at(-1)!} size={72} />
               <span>
-                <span className="block font-display leading-tight font-semibold">{s.title}</span>
+                <span className="block font-display leading-tight font-bold">{s.title}</span>
                 <span className="mt-1 block text-sm text-muted">{s.blurb}</span>
               </span>
             </button>

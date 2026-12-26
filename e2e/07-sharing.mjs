@@ -103,11 +103,14 @@ export default async function () {
 
     // ---- options survive, and can be reset ----
     await page.goto(`${BASE}#preferences`);
+    const boards = () => page.getByRole('tab', { name: 'Board', exact: true }).click();
+    await boards();
     await button('Walnut').click();
     await page.reload();
+    await boards();
     check((await button('Walnut').getAttribute('aria-pressed')) === 'true', 'options are kept');
     await button('Reset all options').click();
-    check((await button('Slate').getAttribute('aria-pressed')) === 'true', 'and can be put back');
+    check((await button('Dark wood').getAttribute('aria-pressed')) === 'true', 'and can be put back');
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();

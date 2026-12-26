@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { material, parseFen, pieceCount, toSide, other, type ColorChar, type PieceChar } from '@/core/chess/position';
 import { formatClock } from '@/core/pgn/time';
-import { Figure, Glyph } from '@/ui/common/bits';
+import { Glyph } from '@/ui/common/bits';
+import { Icon } from '@/ui/common/Icon';
 
 const NAMES: Record<PieceChar, string> = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn', k: 'king' };
 const START_COUNT: [PieceChar, number, number][] = [['q', 5, 1], ['r', 4, 2], ['b', 3, 2], ['n', 2, 2], ['p', 1, 8]];
@@ -13,6 +14,20 @@ export function captures(fen: string, color: ColorChar): { taken: { type: PieceC
   const taken = START_COUNT.map(([type, code, n]) => ({ type, n: Math.max(0, n - pieceCount(board, code, enemy)) })).filter((t) => t.n);
   return { taken, lead: material(board, toSide(color)) - material(board, enemy) };
 }
+
+/** A stand-in for a portrait: a pawn on a light or a dark tile, which also tells the side. */
+export function Avatar({ color, size = 34, className = '' }: { color: ColorChar; size?: number; className?: string }) {
+  return (
+    <span className={`grid shrink-0 place-items-end overflow-hidden rounded-[4px] ${color === 'w' ? 'bg-[#e4e2e0] text-[#8c8986]' : 'bg-[#55524e] text-[#a9a6a2]'} ${className}`} style={{ width: size, height: size }} role="img" aria-label={color === 'w' ? 'White' : 'Black'}>
+      <Glyph type="p" size={size} className="translate-y-[4%] scale-[.92]" />
+    </span>
+  );
+}
+
+const CLOCK: Record<ColorChar, [active: string, idle: string]> = {
+  w: ['bg-white text-[#262421]', 'bg-[#989795] text-[#262421]'],
+  b: ['bg-[#262421] text-white ring-1 ring-white/12', 'bg-[#262421]/70 text-[#ececeb] ring-1 ring-white/8'],
+};
 
 interface Props {
   name: string;
@@ -29,31 +44,30 @@ interface Props {
 export function PlayerBar({ name, rating, title, color, fen, clock, active, note }: Props) {
   const { taken, lead } = useMemo(() => captures(fen, color), [fen, color]);
   return (
-    <div className="flex h-11 items-center gap-2.5 px-0.5">
-      <span className={`grid size-8 shrink-0 place-items-center rounded-md border border-line ${color === 'w' ? 'bg-[#f6f3ec]' : 'bg-[#3a3532]'}`} role="img" aria-label={color === 'w' ? 'White' : 'Black'}>
-        <Figure type="p" color={color} size={24} />
-      </span>
+    <div className="flex h-11 items-center gap-2">
+      <Avatar color={color} />
       <div className="flex flex-1 flex-col justify-center leading-tight">
         <div className="flex items-baseline gap-1.5 truncate">
-          {title && <span className="rounded bg-ink px-1 text-xs font-bold text-panel">{title}</span>}
-          <span className="truncate font-semibold">{name}</span>
-          {rating !== null && <span className="num text-sm text-muted">{rating}</span>}
-          {note && <span className="text-xs text-faint">{note}</span>}
+          {title && <span className="rounded-[3px] bg-[#7c2929] px-1 text-[0.72rem] font-bold text-white">{title}</span>}
+          <span className="truncate text-[0.9rem] font-bold">{name}</span>
+          {rating !== null && <span className="num text-[0.88rem] text-muted">({rating})</span>}
+          {note && <span className="text-xs text-muted">{note}</span>}
         </div>
         <div className="flex h-4 items-center" role={taken.length ? 'img' : undefined} aria-label={taken.length ? `Captured ${taken.map((t) => `${t.n} ${NAMES[t.type]}${t.n > 1 ? 's' : ''}`).join(', ')}${lead > 0 ? `, ahead by ${lead}` : ''}` : undefined}>
           {taken.map((t) => (
-            <span key={t.type} className="mr-1.5 flex">
+            <span key={t.type} className="mr-1 flex">
               {Array.from({ length: t.n }, (_, i) => (
-                <Glyph key={i} type={t.type} side={color === 'w' ? 'b' : 'w'} size={15} className={i ? '-ml-1.5' : ''} />
+                <Glyph key={i} type={t.type} side={color === 'w' ? 'b' : 'w'} size={16} className={i ? '-ml-2' : ''} />
               ))}
             </span>
           ))}
-          {lead > 0 && <span className="num text-xs font-semibold text-muted">+{lead}</span>}
+          {lead > 0 && <span className="num ml-0.5 text-xs font-semibold text-muted">+{lead}</span>}
         </div>
       </div>
       {clock !== undefined && clock !== null && (
-        <span className={`num rounded-md px-2.5 py-1 text-[1.05rem] font-semibold ${active ? 'bg-solid text-on-solid' : 'border border-line bg-panel text-muted'}`}>
+        <span className={`num flex h-[34px] min-w-28 items-center justify-end gap-3 rounded-[4px] px-2.5 text-[1.28rem] leading-none font-semibold ${CLOCK[color][active ? 0 : 1]}`}>
           <span className="sr-only">{color === 'w' ? 'White' : 'Black'} has </span>
+          {active && <Icon name="clock" size={18} className="mr-auto" />}
           {formatClock(clock)}
         </span>
       )}

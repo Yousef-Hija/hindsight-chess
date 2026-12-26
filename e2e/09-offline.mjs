@@ -49,7 +49,7 @@ export default async function () {
     await page.getByRole('tab', { name: 'Paste PGN or FEN' }).click();
     await page.locator('#paste').fill(PGN);
     await page.getByRole('button', { name: 'Review this game' }).click();
-    await page.getByRole('button', { name: 'Walk through the game' }).waitFor({ timeout: 40_000 });
+    await page.getByRole('button', { name: 'Start Review' }).waitFor({ timeout: 40_000 });
     check(true, 'a game is reviewed');
     const cached = () => page.evaluate(async () => (await (await caches.open('hindsight')).keys()).map((r) => new URL(r.url).pathname.split('/chess/')[1]));
     let have = [];

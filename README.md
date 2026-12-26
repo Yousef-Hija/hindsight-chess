@@ -6,7 +6,7 @@ There is no server and no account: games, reviews and training stay on your devi
 
 **[Open the app](https://yousef-hija.github.io/hindsight-chess/)**, or run it yourself as described below.
 
-![A tricky move in a review, with the coach explaining the trap](docs/review.png)
+![A tricky move in a review, with the coach explaining the trap](docs/review.webp)
 
 ## Start
 
@@ -34,8 +34,26 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Train** | Your mistakes come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
 | **Insights** | Accuracy over time, openings, weakest phase, blunders by time control, tactics you miss, traps set and sprung, and an explorer of the openings you play. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
+| **Customise** | 13 ready-made looks, or your own mix of boards, pieces, labels and colours. |
 
 Press `?` in the app for the keyboard shortcuts. `M` lets you type a move instead of dragging a piece.
+
+## How it looks
+
+The app is laid out like the Game Review on Chess.com, so there is nothing new to learn. The gear next to the board opens everything
+that can be changed, with a board that shows each choice at once. The same settings are under Options.
+
+![The same position in eight of the ready-made looks](docs/looks.webp)
+
+| | |
+| --- | --- |
+| **Themes** | 13 ready-made looks, each of which sets board, pieces, badges, buttons and background in one go. |
+| **Board** | 27 boards, or two colours of your own, plain or on one of eight surfaces such as wood, marble and metal. Coordinates, the colours of the last move and of arrows, and dots for legal moves. |
+| **Pieces** | 13 sets in three sizes, the speed of moves, and moves written with pictures or letters. |
+| **Labels** | Four shapes of badges, three palettes, and a colour of your own for any label. One palette suits red-green colour blindness. Badges on every move, on special moves and errors, or on none. |
+| **Page** | Dark, light, or as your device has it. The colour of buttons, and seven backgrounds. |
+
+The shared picture and the GIF use the same board, pieces and labels.
 
 ## How moves are judged
 
@@ -146,8 +164,11 @@ src/store      app state and storage
 src/ui         board, screens, charts
 src/share      review picture and GIF
 src/offline    service worker
-public         engine, Maia networks, opening book
+public         engine, Maia networks, opening book, surfaces of the boards
 ```
+
+The looks are in [`src/config/look.ts`](src/config/look.ts), boards in [`src/ui/board/themes.ts`](src/ui/board/themes.ts), and pieces in
+[`src/ui/board/pieces`](src/ui/board/pieces). `npm run textures` draws the surfaces of the boards anew, and `npm run icons` the app's icons.
 
 `npm run openings` rebuilds the opening book from the files in `data/openings`: a copy of the lichess dataset, and two lists that say which
 of its moves are not sound enough to count as book.
@@ -155,5 +176,6 @@ of its moves are not sound enough to count as book.
 ## Licence
 
 GPL-3.0-or-later, because Stockfish and the Maia networks are. The opening names come from
-[lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0). The fonts Besley and Hanken Grotesk are under
-the SIL Open Font License. Pieces, icons, coaches and sounds were made for this project. Hindsight has no connection to Chess.com or Lichess.
+[lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0). The font Figtree is under the
+SIL Open Font License. Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
+of theirs is used. Hindsight has no connection to Chess.com or Lichess.

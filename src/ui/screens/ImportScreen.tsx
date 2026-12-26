@@ -110,7 +110,7 @@ function FileTab() {
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void read(e.dataTransfer.files); }}
-        className={`flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center ${over ? 'border-ink bg-raised' : 'border-line bg-panel hover:border-faint'}`}>
+        className={`flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center ${over ? 'border-accent bg-raised' : 'border-line bg-panel hover:border-faint'}`}>
         <Icon name="upload" size={30} />
         <span className="text-lg font-semibold">Drop .pgn files here, or choose them</span>
         <span className="text-muted">A file can hold any number of games</span>
@@ -223,7 +223,7 @@ function OnlineTab({ site }: { site: Site }) {
           </div>
           {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
           <label className="mt-2 flex w-fit items-center gap-2 text-sm text-muted" htmlFor="mine">
-            <input id="mine" type="checkbox" className="size-4 accent-[var(--text)]" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+            <input id="mine" type="checkbox" className="size-4" checked={mine} onChange={(e) => setMine(e.target.checked)} />
             This is me: use these games for training and insights
           </label>
         </div>
@@ -251,7 +251,7 @@ function OnlineTab({ site }: { site: Site }) {
         <div ref={results} className="mt-5">
           <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-ground py-2">
             <label className="flex items-center gap-2 font-semibold" htmlFor="pick-all">
-              <input id="pick-all" type="checkbox" className="size-4 accent-[var(--text)]" checked={picked.size === games.length} onChange={(e) => setPicked(new Set(e.target.checked ? games.map((g) => g.id) : []))} />
+              <input id="pick-all" type="checkbox" className="size-4" checked={picked.size === games.length} onChange={(e) => setPicked(new Set(e.target.checked ? games.map((g) => g.id) : []))} />
               {picked.size} of {games.length} selected
             </label>
             <button type="button" className="btn btn-solid" disabled={!picked.size || Boolean(note)} onClick={() => void addFound(found.name, games.filter((g) => picked.has(g.id)), mine)}>
@@ -262,7 +262,7 @@ function OnlineTab({ site }: { site: Site }) {
             {games.map((g) => (
               <li key={g.id}>
                 <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-raised" htmlFor={`pick-${g.id}`}>
-                  <input id={`pick-${g.id}`} type="checkbox" className="size-4 shrink-0 accent-[var(--text)]" checked={picked.has(g.id)}
+                  <input id={`pick-${g.id}`} type="checkbox" className="size-4 shrink-0" checked={picked.has(g.id)}
                     onChange={() => setPicked((p) => { const n = new Set(p); if (!n.delete(g.id)) n.add(g.id); return n; })} />
                   <span className="flex-1">
                     <span className="block truncate font-semibold">{g.white.name} <span className="num font-normal text-muted">{g.white.rating}</span> vs {g.black.name} <span className="num font-normal text-muted">{g.black.rating}</span></span>

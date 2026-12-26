@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { LABELS } from '@/config/labels';
 import { formatClock } from '@/core/pgn/time';
 import { moveName } from '@/core/review/view';
 import type { GameReview } from '@/core/review/types';
@@ -68,11 +67,11 @@ export function TimeGraph({ game, review, ply, onPick }: { game: GameRecord; rev
             const spent = game.moves[m.index].spent;
             if (!m.timePressure || spent === undefined || !['blunder', 'mistake', 'miss', 'inaccuracy'].includes(m.label)) return null;
             const y = half + (black(m.index) ? 1 : -1) * Math.min(half - 6, spent * scale + 6);
-            return <circle key={m.index} cx={x(row(m.index)) + bar / 2} cy={y} r="4.5" fill={LABELS[m.label].color} stroke="var(--panel)" strokeWidth="2" />;
+            return <circle key={m.index} cx={x(row(m.index)) + bar / 2} cy={y} r="4.5" fill={`var(--label-${m.label})`} stroke="var(--panel)" strokeWidth="1.5" />;
           })}
         </svg>
         {tip && tip.spent !== undefined && (
-          <div className="pointer-events-none absolute bottom-full z-20 mb-1 rounded-lg border border-line bg-panel px-2 py-1 text-sm whitespace-nowrap shadow-panel"
+          <div className="pointer-events-none absolute bottom-full z-20 mb-1 rounded-md bg-panel px-2 py-1 text-sm whitespace-nowrap shadow-panel ring-1 ring-line"
             style={{ left: Math.min(Math.max(x(row(hover!)), 100), Math.max(100, width - 100)), transform: 'translateX(-50%)' }}>
             <strong className="num">{spentText(tip.spent)}</strong> <span className="text-muted">{moveName(review, hover!)}{tip.clock !== undefined ? `, ${formatClock(tip.clock)} left` : ''}</span>
           </div>

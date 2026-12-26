@@ -1,4 +1,4 @@
-/** The twelve move labels: identity, colour, wording and annotation symbols. */
+/** The twelve move labels: identity, usual colour, wording and annotation symbols. */
 export type LabelId =
   | 'book' | 'forced' | 'brilliant' | 'great' | 'miss' | 'tricky'
   | 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
@@ -18,18 +18,18 @@ export interface LabelMeta {
 }
 
 export const LABELS: Record<LabelId, LabelMeta> = {
-  brilliant: { id: 'brilliant', name: 'Brilliant', symbol: '!!', nag: 3, color: '#12b3a3', phrase: 'is brilliant', hint: 'A sound sacrifice that was the best, or nearly the best, move' },
-  great: { id: 'great', name: 'Great', symbol: '!', nag: 1, color: '#4b87db', phrase: 'is a great move', hint: 'The only good move, or one that changed the outcome' },
-  best: { id: 'best', name: 'Best', symbol: '', color: '#3f9a4b', phrase: 'is best', hint: "The engine's first choice, or a move just as good" },
-  excellent: { id: 'excellent', name: 'Excellent', symbol: '', color: '#6fae4a', phrase: 'is excellent', hint: 'As good as the best move for practical purposes' },
-  good: { id: 'good', name: 'Good', symbol: '', color: '#95a660', phrase: 'is good', hint: 'A small step down from the best move' },
-  book: { id: 'book', name: 'Book', symbol: '', color: '#a37d59', phrase: 'is a book move', hint: 'A known opening position' },
-  forced: { id: 'forced', name: 'Forced', symbol: '□', nag: 7, color: '#8b8f96', phrase: 'was forced', hint: 'The only legal move' },
-  tricky: { id: 'tricky', name: 'Tricky', symbol: '!?', nag: 5, color: '#9a5fdd', phrase: 'is tricky', hint: 'Not quite best, but it sets a trap that is easy to fall into' },
-  inaccuracy: { id: 'inaccuracy', name: 'Inaccuracy', symbol: '?!', nag: 6, color: '#e2b32c', phrase: 'is an inaccuracy', hint: 'Gives up a little' },
-  miss: { id: 'miss', name: 'Miss', symbol: '', color: '#e0708f', phrase: 'is a miss', hint: "Let the opponent's error, a win or a mate slip away" },
-  mistake: { id: 'mistake', name: 'Mistake', symbol: '?', nag: 2, color: '#e8843c', phrase: 'is a mistake', hint: 'Gives up a real share of the point' },
-  blunder: { id: 'blunder', name: 'Blunder', symbol: '??', nag: 4, color: '#d43f35', phrase: 'is a blunder', hint: 'Changes the likely result of the game' },
+  brilliant: { id: 'brilliant', name: 'Brilliant', symbol: '!!', nag: 3, color: '#26c2a3', phrase: 'is brilliant', hint: 'A sound sacrifice that was the best, or nearly the best, move' },
+  great: { id: 'great', name: 'Great', symbol: '!', nag: 1, color: '#749bbf', phrase: 'is a great move', hint: 'The only good move, or one that changed the outcome' },
+  best: { id: 'best', name: 'Best', symbol: '', color: '#81b64c', phrase: 'is best', hint: "The engine's first choice, or a move just as good" },
+  excellent: { id: 'excellent', name: 'Excellent', symbol: '', color: '#81b64c', phrase: 'is excellent', hint: 'As good as the best move for practical purposes' },
+  good: { id: 'good', name: 'Good', symbol: '', color: '#95b776', phrase: 'is good', hint: 'A small step down from the best move' },
+  book: { id: 'book', name: 'Book', symbol: '', color: '#d5a47d', phrase: 'is a book move', hint: 'A known opening position' },
+  forced: { id: 'forced', name: 'Forced', symbol: '□', nag: 7, color: '#96af8b', phrase: 'was forced', hint: 'The only legal move' },
+  tricky: { id: 'tricky', name: 'Tricky', symbol: '!?', nag: 5, color: '#7b67f1', phrase: 'is tricky', hint: 'Not quite best, but it sets a trap that is easy to fall into' },
+  inaccuracy: { id: 'inaccuracy', name: 'Inaccuracy', symbol: '?!', nag: 6, color: '#f7c631', phrase: 'is an inaccuracy', hint: 'Gives up a little' },
+  miss: { id: 'miss', name: 'Miss', symbol: '', color: '#ff7769', phrase: 'is a miss', hint: "Let the opponent's error, a win or a mate slip away" },
+  mistake: { id: 'mistake', name: 'Mistake', symbol: '?', nag: 2, color: '#ffa459', phrase: 'is a mistake', hint: 'Gives up a real share of the point' },
+  blunder: { id: 'blunder', name: 'Blunder', symbol: '??', nag: 4, color: '#fa412d', phrase: 'is a blunder', hint: 'Changes the likely result of the game' },
 };
 
 /** Display order in tables, best to worst. */

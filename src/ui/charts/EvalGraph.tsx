@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { LABELS, type LabelId } from '@/config/labels';
+import type { LabelId } from '@/config/labels';
 import { formatScore } from '@/core/engine/uci';
 import { expectedPoints } from '@/core/review/expected';
 import type { Score } from '@/core/review/types';
@@ -60,28 +60,28 @@ export function EvalGraph({ points, ply, onPick, height = 96, phases = [], class
   const tip = hover !== null ? points[hover] : null;
   return (
     <div className={className}>
-      <div ref={box} className={`relative touch-pan-y rounded-md bg-raised ${onPick ? 'cursor-pointer' : ''}`} style={{ height }}
+      <div ref={box} className={`relative touch-pan-y rounded-[4px] bg-raised ring-1 ring-[light-dark(var(--line),transparent)] ${onPick ? 'cursor-pointer' : ''}`} style={{ height }}
         role="img" aria-label={`Evaluation graph, ${last} half-moves`}
         onPointerMove={(e) => setHover(pick(e))} onPointerLeave={() => setHover(null)}
         onPointerDown={(e) => onPick && e.button === 0 && onPick(pick(e))}
         onPointerMoveCapture={(e) => onPick && e.buttons === 1 && onPick(pick(e))}>
-        <svg width={width} height={height} className="absolute inset-0 block rounded-md" aria-hidden="true">
+        <svg width={width} height={height} className="absolute inset-0 block rounded-[4px]" aria-hidden="true">
           {areas.map((a) => (
             <g key={a.from}>
               <rect x={a.from} width={a.to - a.from} height={height} fill="var(--black-side)" />
               <path d={a.white} fill="var(--white-side)" />
             </g>
           ))}
-          <line x1="0" x2={width} y1={height / 2} y2={height / 2} stroke="var(--faint)" strokeOpacity="0.8" />
-          {phases.map((p) => p.ply > 0 && <line key={p.name} x1={x(p.ply)} x2={x(p.ply)} y1="0" y2={height} stroke="var(--faint)" strokeOpacity="0.55" />)}
-          {hover !== null && hover !== ply && <line x1={x(hover)} x2={x(hover)} y1="0" y2={height} stroke="var(--faint)" />}
+          <line x1="0" x2={width} y1={height / 2} y2={height / 2} stroke="#8f8c88" strokeOpacity="0.7" />
+          {phases.map((p) => p.ply > 0 && <line key={p.name} x1={x(p.ply)} x2={x(p.ply)} y1="0" y2={height} stroke="#8f8c88" strokeOpacity="0.5" />)}
+          {hover !== null && hover !== ply && <line x1={x(hover)} x2={x(hover)} y1="0" y2={height} stroke="#8f8c88" />}
           {ply !== undefined && <line x1={x(ply)} x2={x(ply)} y1="0" y2={height} stroke="var(--marker)" strokeWidth="2" />}
           {points.map((p, i) => p.key && p.label && p.score && (
-            <circle key={i} cx={Math.min(width - 6, Math.max(6, x(i)))} cy={Math.min(height - 7, Math.max(7, y(p.score)))} r={i === ply || i === hover ? 6 : 4.5} fill={LABELS[p.label].color} stroke="var(--panel)" strokeWidth="2" />
+            <circle key={i} cx={Math.min(width - 5, Math.max(5, x(i)))} cy={Math.min(height - 5, Math.max(5, y(p.score)))} r={i === ply || i === hover ? 5.5 : 3.8} fill={`var(--label-${p.label})`} stroke={i === ply || i === hover ? '#fff' : 'none'} strokeWidth="1.5" />
           ))}
         </svg>
         {tip?.score && (
-          <div className="pointer-events-none absolute bottom-full z-20 mb-1.5 flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2 py-1 text-sm whitespace-nowrap shadow-panel"
+          <div className="pointer-events-none absolute bottom-full z-20 mb-1.5 flex items-center gap-1.5 rounded-md bg-panel px-2 py-1 text-sm whitespace-nowrap shadow-panel ring-1 ring-line"
             style={{ left: Math.min(Math.max(x(hover!), 70), Math.max(70, width - 70)), transform: 'translateX(-50%)' }}>
             {tip.label && <LabelIcon id={tip.label} size={16} />}
             <strong className="num">{formatScore(tip.score)}</strong>

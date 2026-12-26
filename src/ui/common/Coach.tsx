@@ -9,10 +9,18 @@ export function CoachFace({ id, size = 48, className = '' }: { id?: CoachId; siz
   const chosen = useSettings((s) => s.coach);
   const coach = id ?? chosen;
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={VOICES[coach].name} className={`shrink-0 rounded-[22%] ${className}`}
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={VOICES[coach].name} className={`shrink-0 rounded-lg ${className}`}
       dangerouslySetInnerHTML={{ __html: COACH_ART[coach] }} />
   );
 }
+
+/** The coach's portrait and a speech bubble. */
+export const Says = ({ size = 60, live, children }: { size?: number; live?: boolean; children: ReactNode }) => (
+  <div className="flex items-start gap-3.5" aria-live={live ? 'polite' : undefined}>
+    <CoachFace size={size} className="mt-0.5" />
+    <div className="bubble flex-1">{children}</div>
+  </div>
+);
 
 /** Text with its moves drawn as figurines. Moves that `open` knows about can be clicked. */
 export function CoachText({ text, open }: { text: string; open?: (san: string) => (() => void) | undefined }) {

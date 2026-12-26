@@ -12,7 +12,7 @@ export async function launch({ width = 1360, height = 860, scale = 1, dark = tru
   });
   await context.addInitScript((state) => {
     // A blank page has no storage.
-    if (location.protocol.startsWith('http') && !localStorage.getItem('hindsight-settings')) localStorage.setItem('hindsight-settings', JSON.stringify({ state, version: 1 }));
+    if (location.protocol.startsWith('http') && !localStorage.getItem('hindsight-settings')) localStorage.setItem('hindsight-settings', JSON.stringify({ state, version: 2 }));
   }, { autoReview: false, ...settings });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);

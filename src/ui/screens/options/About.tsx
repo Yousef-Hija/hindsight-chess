@@ -9,7 +9,7 @@ const CREDITS: [name: string, what: string, licence: string, url: string][] = [
   ['chess-openings', 'Names of openings, by lichess', 'CC0', 'https://github.com/lichess-org/chess-openings'],
   ['chess.js', 'Rules of the game', 'BSD-2-Clause', 'https://github.com/jhlywa/chess.js'],
   ['gifenc', 'GIF encoder', 'MIT', 'https://github.com/mattdesl/gifenc'],
-  ['Besley and Hanken Grotesk', 'Typefaces', 'OFL-1.1', 'https://fontsource.org'],
+  ['Figtree', 'Typeface of headings and buttons', 'OFL-1.1', 'https://github.com/erikdkennedy/figtree'],
   ['React, Zustand, idb, Tailwind CSS, Vite', 'What the app is built with', 'MIT, ISC', 'https://github.com/facebook/react'],
 ];
 

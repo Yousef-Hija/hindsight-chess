@@ -19,10 +19,7 @@ const EMPTY: LiveState = { result: null, nps: 0, running: false, error: null };
 export function useLive(fen: string | null, { enabled, multipv = ENGINE.multipv, depth = ENGINE.liveDepth }: { enabled: boolean; multipv?: number; depth?: number }): LiveState {
   const [state, setState] = useState<LiveState & { fen: string | null }>({ ...EMPTY, fen: null });
   useEffect(() => {
-    if (!enabled || !fen) {
-      setState({ ...EMPTY, fen });
-      return;
-    }
+    if (!enabled || !fen) return;
     const over = terminalScore(fen);
     if (over) {
       setState({ ...EMPTY, fen, result: terminalEval(fen, over) });
@@ -56,5 +53,5 @@ export function useLive(fen: string | null, { enabled, multipv = ENGINE.multipv,
     };
   }, [fen, enabled, multipv, depth]);
   // The render between a position change and the effect must not show the old position's lines.
-  return state.fen === fen ? state : EMPTY;
+  return enabled && state.fen === fen ? state : EMPTY;
 }

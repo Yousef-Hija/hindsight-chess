@@ -3,8 +3,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { BASE, SHOTS, check, drag, launch, seed } from './lib.mjs';
 
-const BOARDS = ['slate', 'walnut', 'harbor', 'heath', 'plum', 'newsprint', 'contrast'];
-const SETS = ['club', 'print', 'block'];
+const BOARDS = [
+  'wood', 'green', 'walnut', 'maple', 'rosewood', 'brown', 'tournament', 'blue', 'marble', 'stone', 'metal', 'glass', 'ice', 'sky', 'parchment', 'sand',
+  'orange', 'coral', 'red', 'pink', 'purple', 'slate', 'midnight', 'arcade', 'checkers', 'newspaper', 'contrast',
+];
+const SETS = ['classic', 'modern', 'wood', 'marble', 'glass', 'ice', 'metal', 'candy', 'neon', 'pixel', 'club', 'print', 'block'];
+/** Every board with the usual pieces, and every other set on the green board. */
+const PAIRS = [...BOARDS.map((b) => [b, SETS[0]]), ...SETS.slice(1).map((s) => ['green', s])];
 
 async function themes() {
   const { browser, context, page, errors } = await launch({ settings: { animation: 'off' } });
@@ -29,7 +34,7 @@ async function themes() {
             return { scheme: root.colorScheme, ground: root.getPropertyValue('--ground').trim() };
           }, host);
           const want = reader !== 'system' ? reader : host ?? device;
-          if (got.scheme !== want || got.ground !== (want === 'dark' ? '#151413' : '#e6e4df')) wrong.push([reader, host, device, got.scheme].join('/'));
+          if (got.scheme !== want || got.ground !== (want === 'dark' ? '#302e2b' : '#ebe9e6')) wrong.push([reader, host, device, got.scheme].join('/'));
         }
       }
     }
@@ -52,26 +57,24 @@ async function boards() {
     const id = await seed(page, 'trap');
     const seen = new Map();
     mkdirSync(SHOTS, { recursive: true });
-    for (const board of BOARDS) {
-      for (const pieces of SETS) {
-        await page.evaluate(([b, p]) => {
-          const s = JSON.parse(localStorage.getItem('hindsight-settings'));
-          localStorage.setItem('hindsight-settings', JSON.stringify({ ...s, state: { ...s.state, board: b, pieces: p } }));
-        }, [board, pieces]);
-        await page.goto('about:blank');
-        await page.goto(`${BASE}#review-${id}`);
-        await page.getByRole('button', { name: 'Walk through the game' }).click();
-        for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
-        const image = await page.locator('.board').screenshot();
-        if (board === BOARDS[0] && pieces === SETS[0]) {
-          await page.waitForTimeout(500);
-          check(image.equals(await page.locator('.board').screenshot()), 'with animation off, the board is at rest at once');
-        }
-        writeFileSync(`${SHOTS}/look-${board}-${pieces}.png`, image);
-        seen.set(createHash('sha256').update(image).digest('hex'), `${board}/${pieces}`);
+    for (const [board, pieces] of PAIRS) {
+      await page.evaluate(([b, p]) => {
+        const s = JSON.parse(localStorage.getItem('hindsight-settings'));
+        localStorage.setItem('hindsight-settings', JSON.stringify({ ...s, state: { ...s.state, board: b, pieces: p } }));
+      }, [board, pieces]);
+      await page.goto('about:blank');
+      await page.goto(`${BASE}#review-${id}`);
+      await page.getByRole('button', { name: 'Start Review' }).click();
+      for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+      const image = await page.locator('.board').screenshot();
+      if (board === BOARDS[0] && pieces === SETS[0]) {
+        await page.waitForTimeout(500);
+        check(image.equals(await page.locator('.board').screenshot()), 'with animation off, the board is at rest at once');
       }
+      writeFileSync(`${SHOTS}/look-${board}-${pieces}.png`, image);
+      seen.set(createHash('sha256').update(image).digest('hex'), `${board}/${pieces}`);
     }
-    check(seen.size === BOARDS.length * SETS.length, `${seen.size} boards and piece sets, all different`);
+    check(seen.size === PAIRS.length, `${BOARDS.length} boards and ${SETS.length} piece sets, all different`);
     check(!errors.length, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();
@@ -89,7 +92,7 @@ async function phone() {
     const main = await page.locator('main').boundingBox();
     check(Math.round(nav.y + nav.height) === 844 - 34 && Math.round(main.y) === 47, 'the app stays clear of the notch and the home bar');
     await page.goto(`${BASE}#review-${id}`);
-    const walk = await page.getByRole('button', { name: 'Walk through the game' }).boundingBox();
+    const walk = await page.getByRole('button', { name: 'Start Review' }).boundingBox();
     check(walk.y + walk.height <= 844 - 34, 'the buttons of a review do as well');
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     const slow = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => {

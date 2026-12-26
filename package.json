@@ -11,6 +11,8 @@
   "scripts": {
     "assets": "node scripts/copy-assets.mjs",
     "openings": "tsx scripts/build-openings.ts",
+    "textures": "tsx scripts/make-textures.ts",
+    "icons": "tsx scripts/make-icons.ts",
     "predev": "npm run assets",
     "dev": "vite",
     "prebuild": "npm run assets",
@@ -24,8 +26,7 @@
     "corpus": "tsx scripts/corpus/run.ts"
   },
   "dependencies": {
-    "@fontsource-variable/besley": "^6.0.0",
-    "@fontsource-variable/hanken-grotesk": "^6.0.0",
+    "@fontsource-variable/figtree": "^6.0.0",
     "chess.js": "^1.4.0",
     "gifenc": "^1.0.3",
     "idb": "^8.0.4",

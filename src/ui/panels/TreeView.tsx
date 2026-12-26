@@ -24,7 +24,7 @@ export function TreeView({ tree, at, onPick }: Props) {
     const before = fenAt(tree, tree.nodes[id].parent);
     return (
       <button key={id} type="button" aria-current={id === at ? 'step' : undefined} onClick={() => onPick(id)}
-        className="inline-flex items-center rounded px-1 py-0.5 font-semibold hover:bg-raised aria-[current=step]:bg-ink aria-[current=step]:text-panel">
+        className="inline-flex items-center rounded px-1 py-0.5 font-semibold hover:bg-raised aria-[current=step]:bg-chosen">
         {(numbered || before.split(' ')[1] === 'w') && <span className="num mr-1 text-sm font-normal opacity-60">{moveNumber(before)}</span>}
         <San san={tree.nodes[id].san} />
       </button>

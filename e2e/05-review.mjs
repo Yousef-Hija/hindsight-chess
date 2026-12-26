@@ -23,9 +23,13 @@ export default async function () {
 
     // ---- report ----
     await page.getByText(review.sides.w.accuracy.toFixed(1), { exact: true }).first().waitFor();
-    check(await page.getByText('(estimate)').count() === 2, 'the report shows two accuracies and two estimated ratings');
-    const rows = await page.getByRole('table', { name: 'Labels' }).getByRole('rowheader').count();
-    check(rows === 13 || rows === 12, `every label has a row (${rows})`);
+    const rating = page.getByRole('table', { name: 'Game rating and grades' }).getByRole('row').filter({ hasText: '(estimate)' });
+    check((await rating.getByRole('cell').allInnerTexts()).join() === ['w', 'b'].map((c) => review.sides[c].estimatedRating).join(), 'the report shows two accuracies and two estimated ratings');
+    const rows = () => page.getByRole('table', { name: 'Labels' }).getByRole('rowheader').count();
+    check(await rows() === 12, 'every label has a row');
+    await page.getByRole('button', { name: 'Show fewer labels' }).click();
+    check(await rows() === 6, 'the table can be folded to the labels that say most');
+    await page.getByRole('button', { name: 'Show every label' }).click();
     const mistakes = page.getByRole('button', { name: `${count('mistake', 'w')} Mistake by White, show them` });
     await mistakes.click();
     check(await page.getByText(`Mistake, White`).isVisible(), 'a label count opens a tour of those moves');
@@ -38,7 +42,7 @@ export default async function () {
 
     // ---- moves and coach ----
     await tab('Report').click();
-    await page.getByRole('button', { name: 'Walk through the game' }).click();
+    await page.getByRole('button', { name: 'Start Review' }).click();
     check(await current() === game.moves[0].san, 'the walk starts at the first move');
     await page.keyboard.press('ArrowRight');
     check(await current() === game.moves[1].san, 'the arrow keys step through the game');

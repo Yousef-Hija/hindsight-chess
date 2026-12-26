@@ -1,22 +1,20 @@
 import { memo } from 'react';
-import { useSettings } from '@/store/settings';
 import { squareXY, type Orientation } from './Arrows';
-import { BOARD_THEMES } from './themes';
 import { piecesOf } from './track';
+import { useBoardTheme } from './useLook';
 
-/** A small static board drawn as one SVG. */
+const DARK = Array.from({ length: 32 }, (_, i) => `M${(i % 4) * 2 + 1 - (Math.floor(i / 4) % 2)} ${Math.floor(i / 4)}h1v1h-1z`).join('');
+
+/** A small static board drawn as one SVG, with plain colours and simple pieces. */
 export const MiniBoard = memo(function MiniBoard({ fen, orientation = 'w', size = 64, className = '' }: { fen: string; orientation?: Orientation; size?: number; className?: string }) {
-  const theme = BOARD_THEMES[useSettings((s) => s.board)];
-  const set = useSettings((s) => s.pieces);
-  const squares: string[] = [];
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) squares.push(`M${x} ${y}h1v1h-1z`);
+  const theme = useBoardTheme();
   return (
-    <svg width={size} height={size} viewBox="0 0 8 8" className={`shrink-0 rounded-sm ${className}`} aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 8 8" className={`shrink-0 rounded-[3px] ${className}`} aria-hidden="true">
       <rect width="8" height="8" fill={theme.light} />
-      <path d={squares.join('')} fill={theme.hatch ? '#c9c4b8' : theme.dark} />
+      <path d={DARK} fill={theme.hatch ? '#c9c4b8' : theme.dark} />
       {[...piecesOf(fen)].map(([sq, code]) => {
         const [x, y] = squareXY(sq, orientation);
-        return <use key={sq} href={`#${set}-${code}`} x={x} y={y} width="1" height="1" />;
+        return <use key={sq} href={`#flat-${code}`} x={x} y={y} width="1" height="1" />;
       })}
     </svg>
   );

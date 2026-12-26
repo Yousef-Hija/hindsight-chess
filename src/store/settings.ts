@@ -1,12 +1,20 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { ACCENTS, BACKDROPS, LABEL_PALETTES, type BackdropId, type LabelColors, type LabelPaletteId } from '@/config/look';
 import { VOICES, type CoachId } from '@/core/coach/voices';
+import { isHex } from '@/core/color';
 import { FULL_PGN, type PgnOptions } from '@/core/pgn/write';
 import { PIECE_SETS, type PieceSetId } from '@/ui/board/pieceArt';
-import { BOARD_THEMES, type BoardThemeId } from '@/ui/board/themes';
+import { BOARD_THEMES, CUSTOM_BOARD, knownCustomBoard, OLD_BOARDS, type BoardThemeId, type CustomBoard } from '@/ui/board/themes';
+import { LABEL_STYLES, type LabelStyle } from '@/ui/common/labelArt';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type AnimationSpeed = 'off' | 'fast' | 'normal' | 'slow';
+export type Coordinates = 'inside' | 'outside' | 'off';
+export type PieceSize = 'small' | 'normal' | 'large';
+/** Which moves get a badge on the board. */
+export type BadgeRule = 'all' | 'key' | 'off';
+export type Notation = 'figurine' | 'letters';
 export type DepthPreset = 'fast' | 'standard' | 'deep';
 
 export const ANIMATION_MS: Record<AnimationSpeed, number> = { off: 0, fast: 110, normal: 200, slow: 380 };
@@ -26,11 +34,30 @@ export interface ShareSettings {
 
 export interface SettingsData {
   theme: ThemeMode;
+  /** Colour of buttons, switches and marks. */
+  accent: string;
+  backdrop: BackdropId;
   board: BoardThemeId;
+  customBoard: CustomBoard;
   pieces: PieceSetId;
-  coordinates: boolean;
+  pieceSize: PieceSize;
+  coordinates: Coordinates;
+  /** Colour of the last move's squares when it has no label. Empty takes the board's own. */
+  highlight: string;
+  /** Colour of arrows drawn by hand. */
+  arrow: string;
   legalHints: boolean;
   animation: AnimationSpeed;
+  labelStyle: LabelStyle;
+  labelPalette: LabelPaletteId;
+  /** Colours that differ from the palette. */
+  labelColors: Partial<LabelColors>;
+  badges: BadgeRule;
+  /** The squares of a move take the colour of its label. */
+  labelSquares: boolean;
+  notation: Notation;
+  /** The report lists only the labels that say most. */
+  foldLabels: boolean;
   sound: boolean;
   volume: number;
   coach: CoachId;
@@ -57,12 +84,25 @@ export interface SettingsData {
 }
 
 export const DEFAULT_SETTINGS: SettingsData = {
-  theme: 'system',
-  board: 'slate',
-  pieces: 'club',
-  coordinates: true,
+  theme: 'dark',
+  accent: ACCENTS[0][1],
+  backdrop: 'plain',
+  board: 'wood',
+  customBoard: CUSTOM_BOARD,
+  pieces: 'classic',
+  pieceSize: 'normal',
+  coordinates: 'inside',
+  highlight: '',
+  arrow: '#ffaa00',
   legalHints: true,
   animation: 'normal',
+  labelStyle: 'round',
+  labelPalette: 'standard',
+  labelColors: {},
+  badges: 'all',
+  labelSquares: true,
+  notation: 'figurine',
+  foldLabels: false,
   sound: true,
   volume: 0.6,
   coach: 'marlow',
@@ -84,8 +124,20 @@ export const DEFAULT_SETTINGS: SettingsData = {
 
 /** Options that only take certain values. The others are checked by type. */
 const CHOICES: Partial<Record<keyof SettingsData, readonly string[]>> = {
-  theme: ['system', 'dark', 'light'], board: Object.keys(BOARD_THEMES), pieces: Object.keys(PIECE_SETS), animation: Object.keys(ANIMATION_MS),
-  coach: Object.keys(VOICES), preset: ['fast', 'standard', 'deep'],
+  theme: ['system', 'dark', 'light'], backdrop: Object.keys(BACKDROPS), board: [...Object.keys(BOARD_THEMES), 'custom'], pieces: Object.keys(PIECE_SETS), pieceSize: ['small', 'normal', 'large'],
+  coordinates: ['inside', 'outside', 'off'], animation: Object.keys(ANIMATION_MS), labelStyle: Object.keys(LABEL_STYLES), labelPalette: Object.keys(LABEL_PALETTES), badges: ['all', 'key', 'off'],
+  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), preset: ['fast', 'standard', 'deep'],
+};
+
+/** Options with a shape of their own. What can't be used comes back as undefined, and the usual value stays. */
+const READERS: { [K in keyof SettingsData]?: (value: unknown) => SettingsData[K] | undefined } = {
+  accent: (v) => (isHex(v) ? v : undefined),
+  arrow: (v) => (isHex(v) ? v : undefined),
+  highlight: (v) => (v === '' || isHex(v) ? v : undefined),
+  customBoard: (v) => (v && typeof v === 'object' ? knownCustomBoard(v) : undefined),
+  labelColors: (v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([id, color]) => id in LABEL_PALETTES.standard.colors && isHex(color))) : undefined),
+  usernames: (v) => (Array.isArray(v) ? v.filter((u) => typeof u === 'string') : undefined),
+  share: (v) => (v && typeof v === 'object' ? knownShare(v) : undefined),
 };
 
 const SHARE_CHOICES: { [K in Exclude<keyof ShareSettings, 'pgn' | 'gifBest'>]: readonly ShareSettings[K][] } = {
@@ -103,17 +155,42 @@ function knownShare(raw: object): ShareSettings {
   return { ...usual, ...chosen, ...flags(got, { gifBest: usual.gifBest }), pgn: flags(got.pgn, usual.pgn) as unknown as PgnOptions };
 }
 
+/** Values written by version 1, in the words of this one. */
+function renewed(raw: Record<string, unknown>): Record<string, unknown> {
+  const { board, coordinates } = raw;
+  return {
+    ...raw,
+    ...(typeof board === 'string' && board in OLD_BOARDS ? { board: OLD_BOARDS[board] } : {}),
+    ...(typeof coordinates === 'boolean' ? { coordinates: coordinates ? 'inside' : 'off' } : {}),
+  };
+}
+
 /** Keeps the options this version knows, with values it can use. */
 export function knownSettings(raw: unknown): Partial<SettingsData> {
   if (!raw || typeof raw !== 'object') return {};
-  return Object.fromEntries(Object.entries(DEFAULT_SETTINGS).flatMap(([key, usual]) => {
-    const value = (raw as Record<string, unknown>)[key];
-    const allowed = CHOICES[key as keyof SettingsData];
-    const fits = typeof value === typeof usual && value !== null && Array.isArray(value) === Array.isArray(usual) && (!allowed || allowed.includes(value as string));
-    if (!fits) return [];
-    return [[key, key === 'usernames' ? (value as unknown[]).filter((u) => typeof u === 'string') : key === 'share' ? knownShare(value as object) : value]];
+  const given = renewed(raw as Record<string, unknown>);
+  return Object.fromEntries((Object.keys(DEFAULT_SETTINGS) as (keyof SettingsData)[]).flatMap((key) => {
+    const value = given[key];
+    const read = READERS[key];
+    if (read) {
+      const known = read(value);
+      return known === undefined ? [] : [[key, known]];
+    }
+    const allowed = CHOICES[key];
+    return typeof value === typeof DEFAULT_SETTINGS[key] && (!allowed || allowed.includes(value as string)) ? [[key, value]] : [];
   }));
 }
+
+/** What the first version came with. Someone who never touched these gets the new look, the others keep their choice. */
+const FIRST_LOOK: Record<string, unknown> = { theme: 'system', board: 'slate', pieces: 'club' };
+
+export function migrateSettings(saved: unknown, version: number): Partial<SettingsData> {
+  if (version >= 2 || !saved || typeof saved !== 'object') return saved as Partial<SettingsData>;
+  return Object.fromEntries(Object.entries(saved).filter(([key, value]) => FIRST_LOOK[key] !== value));
+}
+
+/** The colour of every label, as chosen. */
+export const labelColors = (s: Pick<SettingsData, 'labelPalette' | 'labelColors'>): LabelColors => ({ ...LABEL_PALETTES[s.labelPalette].colors, ...s.labelColors });
 
 interface SettingsStore extends SettingsData {
   set: (patch: Partial<SettingsData>) => void;
@@ -160,7 +237,7 @@ export const useSettings = create<SettingsStore>()(
       removeUsername: (name) => set((s) => ({ usernames: s.usernames.filter((u) => !same(u, name)) })),
     }),
     {
-      name: 'hindsight-settings', version: 1, storage: createJSONStorage(() => safeStorage),
+      name: 'hindsight-settings', version: 2, storage: createJSONStorage(() => safeStorage), migrate: migrateSettings,
       // Settings saved by an older version may lack some, or hold values that are gone.
       merge: (saved, now) => ({ ...now, ...knownSettings(saved) }),
     },

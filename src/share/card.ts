@@ -4,6 +4,7 @@ import { START_FEN } from '@/core/chess/position';
 import { coachScript } from '@/core/coach/comment';
 import { plainText } from '@/core/coach/say';
 import type { CoachId } from '@/core/coach/voices';
+import { readable } from '@/core/color';
 import { describeTimeControl } from '@/core/pgn/time';
 import { expectedPoints } from '@/core/review/expected';
 import { keyMoments } from '@/core/review/scores';
@@ -42,8 +43,8 @@ export function shotAt(review: GameReview, ply: number, orientation: Orientation
 
 const POINTS: Record<string, [string, string]> = { '1-0': ['1', '0'], '0-1': ['0', '1'], '1/2-1/2': ['½', '½'] };
 const TILE = {
-  w: { fill: '#fbf9f4', text: '#26221f', quiet: '#5f5952' },
-  b: { fill: '#3a3532', text: '#f6f3ec', quiet: '#d6cfc4' },
+  w: { fill: '#ffffff', text: '#262421', quiet: '#5e5b57' },
+  b: { fill: '#262421', text: '#ffffff', quiet: '#c9c7c4' },
 } as const;
 
 function playerTile(pen: Pen, game: GameRecord, review: GameReview, color: ColorChar, x: number, y: number, w: number, h: number): void {
@@ -51,25 +52,25 @@ function playerTile(pen: Pen, game: GameRecord, review: GameReview, color: Color
   const side = review.sides[color];
   const t = TILE[color];
   const pad = 22;
-  pen.box(x, y, w, h, 14, t.fill, pen.ink.line);
+  pen.box(x, y, w, h, 10, t.fill, pen.ink.line);
   const points = POINTS[game.result]?.[color === 'w' ? 0 : 1];
-  if (points) pen.text(points, x + w - pad, y + 42, { size: 32, weight: 650, display: true, color: t.text, align: 'right' });
+  if (points) pen.text(points, x + w - pad, y + 42, { size: 32, weight: 800, color: t.text, align: 'right' });
   const room = w - pad * 2 - (points ? 40 : 0);
   pen.text(p.name, x + pad, y + 38, { size: 25, weight: 700, color: t.text, max: room });
   pen.text(p.rating === null ? (color === 'w' ? 'White' : 'Black') : `${color === 'w' ? 'White' : 'Black'}, rated ${p.rating}`, x + pad, y + 64, { size: 19, color: t.quiet, max: room });
-  const big = pen.text(side.accuracy.toFixed(1), x + pad, y + h - 53, { size: 60, weight: 700, color: t.text });
+  const big = pen.text(side.accuracy.toFixed(1), x + pad, y + h - 53, { size: 62, weight: 800, color: t.text });
   pen.text('accuracy', x + pad + big + 10, y + h - 53, { size: 20, color: t.quiet });
   if (side.estimatedRating !== null) pen.text(`Played like ${side.estimatedRating} (estimate)`, x + pad, y + h - 20, { size: 19, color: t.quiet, max: w - pad * 2 });
 }
 
 function header(pen: Pen, game: GameRecord, review: GameReview, x: number, y: number, w: number): void {
-  pen.logo(x - 2, y - 3, 50, pen.ink.ground);
-  pen.text('Hindsight', x + 58, y + 32, { size: 27, weight: 650, display: true });
+  pen.logo(x - 2, y - 3, 50);
+  pen.text('Hindsight', x + 58, y + 32, { size: 28, weight: 800 });
   const date = game.date ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${game.date}T12:00`)) : '';
   const about = [game.timeControl.base === null ? '' : describeTimeControl(game.timeControl), date].filter(Boolean).join(', ');
   pen.text(about, x + w, y + 31, { size: 20, color: pen.ink.muted, align: 'right', max: w - 230 });
   const title = review.opening?.name ?? game.opening ?? (game.initialFen === START_FEN ? 'Chess game' : 'From a set position');
-  pen.text(title, x, y + 98, { size: 38, weight: 650, display: true, max: w });
+  pen.text(title, x, y + 98, { size: 38, weight: 800, max: w });
 }
 
 /** The two sides of the table, as small squares in their own colour. */
@@ -77,7 +78,7 @@ function sideChip(pen: Pen, color: ColorChar, x: number, y: number, size: number
   pen.box(x, y, size, size, size * 0.24, TILE[color].fill, pen.ink.faint);
 }
 
-const countStyle = (n: number, pen: Pen, size: number) => ({ size, weight: n ? 700 : 500, color: n ? pen.ink.text : pen.ink.faint, align: 'center' as const });
+const countStyle = (n: number, pen: Pen, size: number, color: string) => ({ size, weight: n ? 800 : 500, color: n ? readable(color, pen.ink.ground, 3) : pen.ink.faint, align: 'center' as const });
 
 /** Every label in one row, with White's count above it and Black's below. */
 function countStrip(pen: Pen, art: Art, review: GameReview, x: number, y: number, w: number): void {
@@ -88,9 +89,9 @@ function countStrip(pen: Pen, art: Art, review: GameReview, x: number, y: number
   LABEL_ORDER.forEach((id, i) => {
     const cx = x + head + cell * (i + 0.5);
     const [white, black] = [review.sides.w.counts[id], review.sides.b.counts[id]];
-    pen.text(String(white), cx, y + 24, countStyle(white, pen, 25));
+    pen.text(String(white), cx, y + 24, countStyle(white, pen, 26, art.look.colors[id]));
     pen.ctx.drawImage(art.labels.get(id)!, cx - 19, y + 36, 38, 38);
-    pen.text(String(black), cx, y + 104, countStyle(black, pen, 25));
+    pen.text(String(black), cx, y + 104, countStyle(black, pen, 26, art.look.colors[id]));
   });
 }
 
@@ -107,10 +108,10 @@ function countTable(pen: Pen, art: Art, review: GameReview, x: number, y: number
     pen.ctx.fillRect(x, top - 0.75, w, 1.5);
     const mid = top + row / 2;
     const [white, black] = [review.sides.w.counts[id], review.sides.b.counts[id]];
-    pen.text(String(white), left, mid + 9, countStyle(white, pen, 26));
+    pen.text(String(white), left, mid + 9, countStyle(white, pen, 27, art.look.colors[id]));
     pen.ctx.drawImage(art.labels.get(id)!, x + 52, mid - 15, 30, 30);
     pen.text(LABELS[id].name, x + 91, mid + 7, { size: 20, weight: 600, max: w - 91 - 48 });
-    pen.text(String(black), right, mid + 9, countStyle(black, pen, 26));
+    pen.text(String(black), right, mid + 9, countStyle(black, pen, 27, art.look.colors[id]));
   });
 }
 
@@ -127,18 +128,19 @@ function caption(pen: Pen, art: Art, review: GameReview, text: string, ply: numb
 
 export async function drawCard(game: GameRecord, review: GameReview, o: CardOptions): Promise<HTMLCanvasElement> {
   const [width, height] = CARD_SIZE[o.format];
-  const size = o.format === 'wide' ? 788 : 696;
+  // Whole pixels per square, or thin lines would show between them.
+  const size = o.format === 'wide' ? 784 : 696;
   const [art] = await Promise.all([loadArt(o.look, size, LABEL_ORDER), loadFonts()]);
   const [canvas, ctx] = newCanvas(width, height);
   const pen = new Pen(ctx, INKS[o.theme]);
   ctx.fillStyle = pen.ink.ground;
   ctx.fillRect(0, 0, width, height);
   const shot = shotAt(review, o.ply, o.orientation);
-  const points = graphPoints(review).map((p) => ({ e: expectedPoints(p.score, 'w'), color: p.key && p.label ? LABELS[p.label].color : undefined }));
+  const points = graphPoints(review).map((p) => ({ e: expectedPoints(p.score, 'w'), color: p.key && p.label ? o.look.colors[p.label] : undefined }));
   const words = plainText(coachScript(game, review, o.coach)[o.ply] ?? '');
-  const board = { coordinates: true, badge: 0.075, radius: 8 };
+  const board = { coordinates: true, badge: 0.062, radius: 6 };
   if (o.format === 'wide') {
-    paintBoard(pen, art, 56, 56, size, shot, board);
+    paintBoard(pen, art, 58, 58, size, shot, board);
     const [x, w] = [892, 652];
     header(pen, game, review, x, 56, w);
     playerTile(pen, game, review, 'w', x, 178, (w - 16) / 2, 184);

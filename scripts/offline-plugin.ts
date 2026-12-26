@@ -6,8 +6,8 @@ import type { Plugin } from 'vite';
 
 /** Not part of the app itself. */
 const SKIP = /^(sw\.js|_headers|.*\.(txt|map))$/;
-/** Fetched when first needed: large files, and letters most readers never see. */
-const LATER = /^(engine|maia)\/|-(ext|extra|vietnamese|cyrillic)-/;
+/** Fetched when first needed: large files, surfaces of boards, and letters most readers never see. */
+const LATER = /^(engine|maia|boards)\/|-(ext|extra|vietnamese|cyrillic)-/;
 
 export function offline(): Plugin {
   let out = '';

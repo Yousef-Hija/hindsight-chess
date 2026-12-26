@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LABELS } from '@/config/labels';
 import type { Theme } from '@/core/coach/ideas';
 import { THEME_NAMES } from '@/core/coach/themes';
 import type { OpeningBook } from '@/core/openings/book';
@@ -133,10 +132,10 @@ function Charts({ list, book, filter }: { list: ReturnType<typeof myGames>; book
       </ChartCard>
 
       <ChartCard title="Your weakest phase" finding={phaseFinding(areas)}
-        legend={<><Key color="var(--text)">Your accuracy</Key><Key shape="tick" color="var(--marker)">Usual for a player with your overall accuracy</Key></>}
+        legend={<><Key color="var(--accent)">Your accuracy</Key><Key shape="tick" color="var(--marker)">Usual for a player with your overall accuracy</Key></>}
         table={{ head: ['Part of the game', 'You', 'Usual', 'Moves'], rows: areas.map((a) => [AREA_NAMES[a.area], a.accuracy.toFixed(1), a.usual.toFixed(1), a.moves]) }}>
         <BarRows max={100} rows={areas.map((a) => ({
-          key: a.area, label: AREA_NAMES[a.area], segments: [{ value: a.accuracy, color: 'var(--text)' }], tick: a.usual, value: a.accuracy.toFixed(1),
+          key: a.area, label: AREA_NAMES[a.area], segments: [{ value: a.accuracy, color: 'var(--accent)' }], tick: a.usual, value: a.accuracy.toFixed(1),
           detail: `${AREA_NAMES[a.area]}: ${a.accuracy.toFixed(1)} over ${a.moves} moves, usually ${a.usual.toFixed(1)}${a.enough ? '' : '. Too few moves to judge'}`,
         }))} />
       </ChartCard>
@@ -144,7 +143,7 @@ function Charts({ list, book, filter }: { list: ReturnType<typeof myGames>; book
       <ChartCard title="Blunders by time control" finding={blunderFinding(blunders)}
         table={{ head: ['Time control', 'Per 100 moves', 'Blunders', 'Moves', 'Games'], rows: blunders.map((b) => [SPEED_NAMES[b.speed], b.per100.toFixed(1), b.blunders, b.moves, b.games]) }}>
         <BarRows rows={blunders.map((b) => ({
-          key: b.speed, label: SPEED_NAMES[b.speed], segments: [{ value: b.per100, color: LABELS.blunder.color }], value: b.per100.toFixed(1),
+          key: b.speed, label: SPEED_NAMES[b.speed], segments: [{ value: b.per100, color: 'var(--label-blunder)' }], value: b.per100.toFixed(1),
           detail: `${SPEED_NAMES[b.speed]}: ${b.blunders} ${b.blunders === 1 ? 'blunder' : 'blunders'} in ${b.moves} moves over ${b.games} ${b.games === 1 ? 'game' : 'games'}${b.rushed === null ? '' : `. ${Math.round(b.rushed * 100)}% of all errors came short of time`}`,
         }))} />
         <p className="mt-2 text-sm text-muted">Blunders in every 100 moves you made.</p>
@@ -183,10 +182,10 @@ function Charts({ list, book, filter }: { list: ReturnType<typeof myGames>; book
       </ChartCard>
 
       <ChartCard title="Traps set and sprung" finding={trapFinding(traps)}
-        legend={<><Key color={LABELS.tricky.color}>Fell for it</Key><Key color="var(--loss)">Saw it coming</Key></>}
+        legend={<><Key color="var(--label-tricky)">Fell for it</Key><Key color="var(--loss)">Saw it coming</Key></>}
         table={{ head: ['Who set it', 'Set', 'Fell for it', 'Saw it'], rows: ([['You', traps.mine], ['Your opponents', traps.theirs]] as const).map(([who, t]) => [who, t.set, t.sprung, t.set - t.sprung - t.open]) }}>
         <BarRows rows={([['You set', traps.mine, 'fell for'], ['They set', traps.theirs, 'you fell for']] as const).map(([label, t, verb]) => ({
-          key: label, label, segments: [{ value: t.sprung, color: LABELS.tricky.color }, { value: t.set - t.sprung - t.open, color: 'var(--loss)' }], value: String(t.set),
+          key: label, label, segments: [{ value: t.sprung, color: 'var(--label-tricky)' }, { value: t.set - t.sprung - t.open, color: 'var(--loss)' }], value: String(t.set),
           detail: `${label} ${t.set}: ${verb} ${t.sprung}, saw ${t.set - t.sprung - t.open}${t.open ? `, ${t.open} at the end of the game` : ''}`,
         }))} />
         {traps.latest.length > 0 && (

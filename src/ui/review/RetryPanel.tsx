@@ -68,7 +68,7 @@ export function RetryPanel({ game, review }: { game: GameRecord; review: GameRev
         {list.map((i) => (
           <li key={i}>
             <button type="button" onClick={() => startRetry(i)} aria-current={i === index ? 'step' : undefined} aria-label={`${moveName(review, i)}${outcomes[i] ? `, ${outcomes[i] === 'solved' ? 'solved' : 'solved with help'}` : ''}`}
-              className="grid size-9 place-items-center rounded-lg border border-line aria-[current=step]:border-ink aria-[current=step]:bg-raised">
+              className="choice grid size-9 place-items-center">
               {outcomes[i] === 'solved' ? <Icon name="check" size={18} /> : outcomes[i] === 'helped' ? <Icon name="hint" size={18} /> : <LabelIcon id={review.moves[i].label} size={18} />}
             </button>
           </li>

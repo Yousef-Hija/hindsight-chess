@@ -20,10 +20,10 @@ export function CoachOptions() {
           const chosen = s.coach === id;
           return (
             <button key={id} type="button" role="radio" aria-checked={chosen} onClick={() => { stopSpeaking(); s.set({ coach: id }); }}
-              className="flex items-center gap-3 rounded-xl border-2 border-line p-3 text-left hover:border-faint aria-checked:border-ink aria-checked:bg-raised">
+              className="choice flex items-center gap-3 p-3 text-left">
               <CoachFace id={id} size={64} />
               <span className="flex-1">
-                <span className="font-display text-lg leading-tight font-semibold">{v.name}</span>
+                <span className="font-display text-lg leading-tight font-bold">{v.name}</span>
                 <span className="block text-sm text-muted">{v.role}</span>
                 <span className="mt-1 block text-sm">{v.blurb}</span>
               </span>
@@ -42,7 +42,7 @@ export function CoachOptions() {
               </select>
             </label>
             <label><span className="label">Speed <span className="num font-normal text-muted">{s.speechRate.toFixed(1)}×</span></span>
-              <input type="range" min={0.6} max={1.6} step={0.1} value={s.speechRate} onChange={(e) => s.set({ speechRate: Number(e.target.value) })} className="h-10 w-full accent-[var(--text)]" />
+              <input type="range" min={0.6} max={1.6} step={0.1} value={s.speechRate} onChange={(e) => s.set({ speechRate: Number(e.target.value) })} className="h-10 w-full" />
             </label>
             <button type="button" className="btn" onClick={() => (speaking ? stopSpeaking() : speak(`${VOICES[s.coach].hello[0].replace('{moments}', 'three key moments')} [[Nxe5]] was the best move.`, s.coach))}><Icon name={speaking ? 'mute' : 'sound'} size={18} />{speaking ? 'Stop' : 'Listen'}</button>
           </div>

@@ -13,7 +13,7 @@ export default async function () {
     // ---- review: progress, cancel, resume
     await importPgn(page, GAME);
     await page.getByRole('button', { name: /Deep/ }).click();
-    await page.getByRole('button', { name: 'Start review' }).click();
+    await page.getByRole('button', { name: 'Analyse the game' }).click();
     await page.getByText(/of 34 positions/).waitFor();
     await page.waitForFunction(() => Number(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')) >= 12, null, { timeout: 60_000 });
     await page.screenshot({ path: `${SHOTS}/02-progress.png` });

@@ -17,9 +17,11 @@ import { Board } from '@/ui/board/Board';
 import { MiniBoard } from '@/ui/board/MiniBoard';
 import { PlayerBar } from '@/ui/board/PlayerBar';
 import { BoardLayout } from '@/ui/common/BoardLayout';
-import { CoachFace, CoachText } from '@/ui/common/Coach';
+import { CoachText } from '@/ui/common/Coach';
 import { Icon, type IconName } from '@/ui/common/Icon';
 import { Empty } from '@/ui/common/bits';
+import { NAV_ART } from '@/ui/common/navArt';
+import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
 import { QueueStrip } from '@/ui/library/QueueStrip';
 import { WhoAreYou } from '@/ui/library/WhoAreYou';
@@ -122,7 +124,7 @@ function Hub() {
                 <li key={i} className="flex flex-col items-center gap-1 text-sm" title={`${name}: ${plural(n, 'puzzle')}`}>
                   <span className="flex h-16 flex-col items-center justify-end">
                     <span className="num text-muted">{n || ''}</span>
-                    <span className="w-6 rounded-t-[4px] bg-ink" style={{ height: n ? Math.max(3, (n / most) * 42) : 0 }} />
+                    <span className="w-6 rounded-t-[4px] bg-accent" style={{ height: n ? Math.max(3, (n / most) * 42) : 0 }} />
                   </span>
                   <span className="w-full border-t border-faint pt-0.5 text-center text-muted">{name}</span>
                 </li>
@@ -174,16 +176,11 @@ function Solve({ item }: { item: SessionItem }) {
     <BoardLayout orientation={side} top={bar(them)} bottom={bar(side)}
       board={<Board fen={view?.fen ?? p.exercise.fen} orientation={side} lastMove={view?.lastMove ?? null} label={view?.label ?? null} arrows={view?.arrows ?? []} marks={view?.marks ?? []} movable={view?.movable ?? 'none'}
         onMove={(uci) => void solver.answer(uci)} onIllegal={() => playMove('illegal')} />}>
-      <header className="flex items-center gap-2 border-b border-line py-2 pr-2 pl-4">
-        <div className="flex-1">
-          <h1 className="text-lg">{session.title}</h1>
-          <p className="num text-sm text-muted">{item.repeat ? 'Once more: ' : ''}{session.at + 1} of {session.items.length}</p>
-        </div>
-        <button type="button" className="btn btn-quiet btn-icon" aria-label="End training" onClick={quit}><Icon name="close" /></button>
-      </header>
-      <ol className="flex gap-1 px-4 pt-3" aria-label="Progress">
+      <PanelHead art={NAV_ART.train} title={session.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="End training" title="End training" onClick={quit}><Icon name="close" /></button>} />
+      <p className="num px-4 pt-3 text-sm font-semibold text-muted">{item.repeat ? 'Once more: ' : ''}{session.at + 1} of {session.items.length}</p>
+      <ol className="flex gap-1 px-4 pt-1.5" aria-label="Progress">
         {session.items.map((x, i) => (
-          <li key={i} className={`h-1.5 flex-1 rounded-full ${i === session.at ? 'bg-ink' : x.result ? (x.result === 'again' ? 'bg-[var(--loss)]' : 'bg-[var(--draw)]') : 'bg-raised ring-1 ring-line ring-inset'}`}>
+          <li key={i} className={`h-1.5 flex-1 rounded-full ${i === session.at ? 'bg-ink' : x.result ? (x.result === 'again' ? 'bg-[var(--loss)]' : 'bg-[var(--win)]') : 'bg-[var(--button)]'}`}>
             <span className="sr-only">{x.result ? RESULT[x.result][1] : i === session.at ? 'Now' : 'To come'}</span>
           </li>
         ))}
@@ -203,12 +200,9 @@ function Solve({ item }: { item: SessionItem }) {
           )
         } />
         {finished && (
-          <div className="flex gap-3 rounded-lg bg-raised p-3">
-            <CoachFace size={44} />
-            <div className="flex-1">
-              <p>{p.kind === 'mistake' ? <>In the game: <CoachText text={`[[${p.move}]]. ${p.why}`} /></> : <>The trap: <CoachText text={p.why} /></>}</p>
-              {schedule && <p className="mt-1.5 text-sm text-muted">Comes back {comesBack(schedule, Date.now())}.</p>}
-            </div>
+          <div className="rounded-lg bg-raised p-3">
+            <p>{p.kind === 'mistake' ? <>In the game: <CoachText text={`[[${p.move}]]. ${p.why}`} /></> : <>The trap: <CoachText text={p.why} /></>}</p>
+            {schedule && <p className="mt-1.5 text-sm text-muted">Comes back {comesBack(schedule, Date.now())}.</p>}
           </div>
         )}
       </div>

@@ -1,17 +1,17 @@
-/** Interface icons, drawn on a 24 grid with one stroke weight. */
+/** Interface icons, drawn on a 24 grid. */
 const PATHS = {
   games: 'M4 5h16v14H4zM4 10h16M9 5v14',
-  play: 'M7 4.5v15l12-7.5z',
-  pause: 'M8 5v14M16 5v14',
+  play: 'M7.5 5.2v13.6l11-6.8z',
+  pause: 'M8.5 5.5v13M15.5 5.5v13',
   board: 'M4 4h16v16H4zM12 4v16M4 12h16',
   train: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 12h.01M18.5 12a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0z',
   insights: 'M4 20V11M10 20V4M16 20v-6M21 20H3',
   openings: 'M5 12h4M9 12c4 0 3-6 7-6h3M9 12h10M9 12c4 0 3 6 7 6h3',
   options: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
-  first: 'M6 5v14M19 5l-9 7l9 7z',
-  prev: 'M15 5l-8 7l8 7',
-  next: 'M9 5l8 7l-8 7',
-  last: 'M18 5v14M5 5l9 7l-9 7z',
+  first: 'M6.5 5v14M18 5l-8 7l8 7',
+  prev: 'M15.5 5l-8 7l8 7',
+  next: 'M8.5 5l8 7l-8 7',
+  last: 'M17.5 5v14M6 5l8 7l-8 7',
   flip: 'M7 4v14M7 18l-3.5-3.5M7 18l3.5-3.5M17 20V6M17 6l-3.5 3.5M17 6l3.5 3.5',
   hint: 'M9 18h6M10 21h4M8.5 15C6 13 5.5 10.5 6 8.5C6.7 5.5 9 4 12 4s5.3 1.5 6 4.5c.5 2 0 4.5-2.5 6.5z',
   sound: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9c1.6 1.6 1.6 4.4 0 6M18 6.5c3 3 3 8 0 11',
@@ -40,16 +40,26 @@ const PATHS = {
   flag: 'M6 21V4M6 4.5c4-2 7 2 12 0v8.5c-5 2-8-2-12 0',
   book: 'M12 6.5C9.5 4.5 6.5 4 4 4.5v13.5c2.5-.5 5.5 0 8 2c2.5-2 5.5-2.5 8-2V4.5c-2.5-.5-5.5 0-8 2zM12 6.5V20',
   bug: 'M8 9h8v5a4 4 0 0 1-8 0zM9.5 9a2.5 2.5 0 0 1 5 0M4 8l4 2.5M4 17l4-2M4 12.5h4M20 8l-4 2.5M20 17l-4-2M20 12.5h-4',
+  gear: 'M10.1 4.7L10.4 1.9L13.6 1.9L13.9 4.7L15.8 5.4L18.0 3.7L20.3 6.0L18.6 8.2L19.3 10.1L22.1 10.4L22.1 13.6L19.3 13.9L18.6 15.8L20.3 18.0L18.0 20.3L15.8 18.6L13.9 19.3L13.6 22.1L10.4 22.1L10.1 19.3L8.2 18.6L6.0 20.3L3.7 18.0L5.4 15.8L4.7 13.9L1.9 13.6L1.9 10.4L4.7 10.1L5.4 8.2L3.7 6.0L6.0 3.7L8.2 5.4ZM12 8.7a3.3 3.3 0 1 0 0 6.6a3.3 3.3 0 0 0 0 -6.6Z',
+  sun: 'M12 16.2a4.2 4.2 0 1 0 0-8.4a4.2 4.2 0 0 0 0 8.4zM12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4',
+  moon: 'M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z',
+  help: 'M8.6 9.2a3.5 3.5 0 1 1 5.3 3c-1.2.7-1.9 1.4-1.9 2.8M12 18.6h.01',
+  shield: 'M12 3.2c2.6 1.8 5 2.5 7.5 2.6c.3 6.5-1.9 11.7-7.5 14.7C6.4 17.5 4.2 12.3 4.5 5.8C7 5.7 9.4 5 12 3.2z',
+  star: 'M12 3.6l2.5 5.5l6 .7l-4.4 4.1l1.2 5.9L12 16.9l-5.3 2.9l1.2-5.9L3.5 9.8l6-.7z',
+  brush: 'M20 4c-5 2-9 5.5-11 9.5l1.8 1.8C15 13.3 18.5 9.2 20 4zM8 14.5c-2.5 0-3.5 1.8-3.6 5.5c3.6 0 6-.9 6-3.4',
+  report: 'M5 20V12M12 20V5M19 20v-6',
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-const FILLED: ReadonlySet<IconName> = new Set(['play']);
+const FILLED: ReadonlySet<IconName> = new Set(['play', 'gear', 'star', 'moon']);
+/** Signs of a stroke or two, which look thin beside the others. */
+const HEAVY: ReadonlySet<IconName> = new Set(['first', 'prev', 'next', 'last', 'pause', 'close', 'check', 'plus', 'up', 'down', 'back', 'report', 'more', 'help']);
 
 export function Icon({ name, size = 20, className = '' }: { name: IconName; size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={FILLED.has(name) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={name === 'more' ? 3 : 1.9}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={FILLED.has(name) ? 'currentColor' : 'none'} fillRule="evenodd" stroke="currentColor" strokeWidth={name === 'gear' ? 0.8 : HEAVY.has(name) ? 3 : 2.1}
       strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>

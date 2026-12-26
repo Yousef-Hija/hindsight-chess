@@ -5,44 +5,55 @@ import { useSettings } from '@/store/settings';
 import { Icon } from './Icon';
 import { labelBadge } from './labelArt';
 import { LOGO_EYE, LOGO_PAWN } from './logoArt';
-import { SILHOUETTES } from '@/ui/board/pieceArt';
+import { SILHOUETTES } from '@/ui/board/pieces/silhouettes';
 
 export function LabelIcon({ id, size = 20, className = '' }: { id: LabelId; size?: number; className?: string }) {
+  const style = useSettings((s) => s.labelStyle);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={`shrink-0 ${className}`} role="img" aria-label={LABELS[id].name}
-      dangerouslySetInnerHTML={{ __html: labelBadge(id) }} />
+    <svg width={size} height={size} viewBox="0 0 100 100" className={`shrink-0 overflow-visible ${className}`} role="img" aria-label={LABELS[id].name}
+      dangerouslySetInnerHTML={{ __html: labelBadge(id, `var(--label-${id})`, style) }} />
   );
 }
 
-export function Figure({ type, color, size = 18, className = '' }: { type: PieceChar; color: ColorChar; size?: number; className?: string }) {
-  const set = useSettings((s) => s.pieces);
-  return (
-    <svg width={size} height={size} viewBox="8 2 84 92" className={`inline-block shrink-0 ${className}`} aria-hidden="true">
-      <use href={`#${set}-${color}${type}`} width="100" height="100" />
-    </svg>
-  );
-}
+/** Words in the colour of a label, in a shade that can be read on the panels. */
+export const labelInk = (id: LabelId): { color: string } => ({ color: `var(--label-${id}-text)` });
+
+/** One of the coloured pictures of the menu. */
+export const NavArt = ({ svg, size = 26, className = '' }: { svg: string; size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+);
 
 /** A flat piece in one ink. Inherits the text colour unless a side is given. */
 export function Glyph({ type, side, size = 17, className = '' }: { type: PieceChar; side?: ColorChar; size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="10 4 80 88" className={`inline-block shrink-0 ${className}`} aria-hidden="true">
-      <path d={SILHOUETTES[type]} fill={side ? `var(--glyph-${side})` : 'currentColor'} stroke={side ? 'var(--glyph-line)' : 'none'} strokeWidth="5" strokeLinejoin="round" />
+      <path d={SILHOUETTES[type]} fill={side ? `var(--glyph-${side})` : 'currentColor'} stroke={side ? `var(--glyph-${side}-line)` : 'none'} strokeWidth="5" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function Logo({ size = 34 }: { size?: number }) {
+export function Logo({ size = 34, className = '' }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-      <path d={LOGO_EYE} fill="currentColor" />
-      <path d={LOGO_PAWN} fill="var(--logo-ground, var(--panel))" />
+    <svg width={size} height={size} viewBox="0 0 100 100" className={`shrink-0 ${className}`} aria-hidden="true">
+      <path d={LOGO_EYE} fill="var(--accent)" />
+      <path d={LOGO_PAWN} fill="light-dark(#312e2b, #fff)" />
     </svg>
   );
+}
+
+interface DialogProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+  /** Always the same height, whatever is inside. */
+  steady?: boolean;
+  /** Text only: the body takes the focus so the arrow keys can scroll it. */
+  reading?: boolean;
 }
 
 /** A modal built on <dialog>, so focus trapping and Escape come from the browser. */
-export function Dialog({ title, onClose, children, wide, reading }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** Text only: the body takes the focus so the arrow keys can scroll it. */ reading?: boolean }) {
+export function Dialog({ title, onClose, children, wide, steady, reading }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -55,14 +66,14 @@ export function Dialog({ title, onClose, children, wide, reading }: { title: str
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className={`panel shadow-panel m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-3xl' : 'max-w-lg'} p-0 text-ink backdrop:bg-[var(--scrim)]`}
+      className={`panel shadow-panel m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-4xl' : 'max-w-lg'} overflow-hidden p-0 text-ink backdrop:bg-[var(--scrim)]`}
     >
-      <div className="flex max-h-[85dvh] flex-col">
-        <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <div className={`flex flex-col ${steady ? 'h-[min(46rem,88dvh)]' : 'max-h-[85dvh]'}`}>
+        <header className="flex shrink-0 items-center justify-between gap-4 bg-head py-2 pr-2.5 pl-5">
           <h2 className="text-lg">{title}</h2>
           <button type="button" className="btn btn-quiet btn-icon" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </header>
-        <div className="thin-scroll overflow-y-auto p-5" tabIndex={reading ? 0 : undefined}>{children}</div>
+        <div className="thin-scroll flex-1 overflow-y-auto p-5" tabIndex={reading ? 0 : undefined}>{children}</div>
       </div>
     </dialog>
   );
@@ -76,7 +87,7 @@ export function Toggle({ id, label, hint, checked, onChange }: { id: string; lab
         {hint && <span className="block text-sm text-muted">{hint}</span>}
       </span>
       <input id={id} type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)}
-        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-faint bg-raised transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-4.5 after:rounded-full after:bg-muted after:transition-transform checked:border-ink checked:bg-ink checked:after:translate-x-5 checked:after:bg-panel" />
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--switch-off)] transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform checked:bg-accent checked:after:translate-x-5" />
     </label>
   );
 }
@@ -107,8 +118,8 @@ export function Empty({ title, children, action, main }: { title: string; childr
 
 export function Progress({ value, label }: { value: number; label: string }) {
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className="h-2 overflow-hidden rounded-full bg-raised">
-      <div className="h-full rounded-full bg-ink transition-[width] duration-200" style={{ width: `${Math.min(100, value * 100)}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className="h-2.5 overflow-hidden rounded-full bg-[var(--button)]">
+      <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${Math.min(100, value * 100)}%` }} />
     </div>
   );
 }

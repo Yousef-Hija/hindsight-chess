@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ERROR_LABELS } from '@/config/labels';
+import { LABEL_PALETTES } from '@/config/look';
 import { keyMoments } from '@/core/review/scores';
 import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
@@ -12,7 +13,7 @@ import { cardPly, shotAt } from '@/share/card';
 const dir = new URL('../e2e/fixtures/', import.meta.url);
 const all = readdirSync(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as { game: GameRecord; review: GameReview });
 const { game, review } = JSON.parse(readFileSync(new URL('trap.json', dir), 'utf8')) as { game: GameRecord; review: GameReview };
-const PLAN: FilmPlan = { count: 5, speed: 'normal', best: true, orientation: 'w' };
+const PLAN: FilmPlan = { count: 5, speed: 'normal', best: true, orientation: 'w', colors: LABEL_PALETTES.standard.colors };
 
 /** Decodes a GIF the way a browser plays it, into one picture per frame. */
 function decode(gif: Uint8Array): { width: number; height: number; loops: number | null; frames: { delay: number; rgb: number[] }[] } {

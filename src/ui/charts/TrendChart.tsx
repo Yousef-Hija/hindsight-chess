@@ -63,8 +63,8 @@ export function TrendChart({ trend, onPick }: { trend: Trend; onPick: (point: Tr
           {mean !== null && <line x1={PAD.left} x2={width - PAD.right} y1={meanY} y2={meanY} stroke="var(--muted)" strokeWidth="1.5" strokeDasharray="6 4" />}
           {points.length > 1 && dots.map((d, i) => <circle key={i} cx={x(d.at)} cy={y(d.accuracy)} r="2.25" fill="var(--faint)" opacity="0.42" />)}
           {p && <line x1={x(p.at)} x2={x(p.at)} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke="var(--faint)" />}
-          <path d={points.map((q, i) => `${i ? 'L' : 'M'}${x(q.at).toFixed(1)} ${y(q.accuracy).toFixed(1)}`).join('')} fill="none" stroke="var(--text)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-          {points.map((q, i) => <circle key={q.from} cx={x(q.at)} cy={y(q.accuracy)} r={i === hover ? 6 : 4.5} fill="var(--text)" stroke="var(--panel)" strokeWidth="2" />)}
+          <path d={points.map((q, i) => `${i ? 'L' : 'M'}${x(q.at).toFixed(1)} ${y(q.accuracy).toFixed(1)}`).join('')} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          {points.map((q, i) => <circle key={q.from} cx={x(q.at)} cy={y(q.accuracy)} r={i === hover ? 6 : 4.5} fill="var(--accent)" stroke="var(--panel)" strokeWidth="2" />)}
           {labels.map((q) => {
             const at = x(q.at);
             const anchor = at > width - 40 ? 'end' : at < PAD.left + 24 ? 'start' : 'middle';

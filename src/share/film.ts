@@ -6,7 +6,7 @@ import { loadArt, loadFonts, type Art, type Look } from './art';
 import { INKS, paintBoard, Pen } from './paint';
 import { storyboard, type FilmPlan, type Frame, type Storyboard } from './storyboard';
 
-export interface FilmOptions extends FilmPlan {
+export interface FilmOptions extends Omit<FilmPlan, 'colors'> {
   /** Width in pixels, a multiple of 8. */
   size: number;
   theme: 'dark' | 'light';
@@ -34,23 +34,23 @@ function drawFrame(pen: Pen, art: Art, frame: Frame, board: Storyboard, game: Ga
   (['w', 'b'] as const).forEach((c, i) => {
     const x = i * (size / 2) + pad;
     const text = size * 0.036;
-    pen.box(x, line - text * 0.78, text * 0.86, text * 0.86, text * 0.22, c === 'w' ? '#fbf9f4' : '#3a3532', ink.faint);
+    pen.box(x, line - text * 0.78, text * 0.86, text * 0.86, text * 0.22, c === 'w' ? '#ffffff' : '#403d39', ink.faint);
     const room = size / 2 - pad * 2;
     const score = pen.width(review.sides[c].accuracy.toFixed(1), { size: text, weight: 700 });
     pen.text(review.sides[c].accuracy.toFixed(1), x + room, line, { size: text, weight: 700, align: 'right' });
     pen.text((c === 'w' ? game.white : game.black).name, x + text * 1.25, line, { size: text, weight: 600, max: room - score - text * 1.8 });
   });
-  paintBoard(pen, art, 0, top, size, frame.shot, { badge: 0.085 });
+  paintBoard(pen, art, 0, top, size, frame.shot, { badge: 0.075 });
   if (frame.title) {
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = ink.ground;
     ctx.fillRect(0, top, size, size);
     ctx.globalAlpha = 1;
     const mid = top + size / 2;
-    const heading = { size: size * 0.066, weight: 650, display: true, align: 'center' as const };
+    const heading = { size: size * 0.066, weight: 800, align: 'center' as const };
     const lines = pen.wrap(frame.title.heading, size * 0.84, heading).slice(0, 3);
     const rise = (lines.length - 1) * size * 0.04;
-    pen.logo(size / 2 - size * 0.11, mid - size * 0.27 - rise, size * 0.22, ink.ground);
+    pen.logo(size / 2 - size * 0.11, mid - size * 0.27 - rise, size * 0.22);
     lines.forEach((l, i) => pen.text(l, size / 2, mid + size * 0.03 - rise + i * size * 0.08, { ...heading, max: size * 0.9 }));
     pen.text(frame.title.line, size / 2, mid + size * 0.115 + rise, { size: size * 0.042, color: ink.muted, align: 'center' });
   }
@@ -77,7 +77,7 @@ function drawFrame(pen: Pen, art: Art, frame: Frame, board: Storyboard, game: Ga
 }
 
 export async function makeFilm(game: GameRecord, review: GameReview, o: FilmOptions, onProgress: (share: number) => void, signal: AbortSignal): Promise<Film> {
-  const board = storyboard(game, review, o);
+  const board = storyboard(game, review, { ...o, colors: o.look.colors });
   const [art] = await Promise.all([loadArt(o.look, o.size, board.labels), loadFonts()]);
   signal.throwIfAborted();
   const { top, bottom } = bands(o.size);

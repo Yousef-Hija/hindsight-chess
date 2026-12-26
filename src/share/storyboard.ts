@@ -1,5 +1,6 @@
 /** Turns the key moments of a review into the frames of a short film. Pure data, painted by film.ts. */
 import { ERROR_LABELS, LABELS, type LabelId } from '@/config/labels';
+import type { LabelColors } from '@/config/look';
 import { playUcis } from '@/core/chess/replay';
 import { keyMoments } from '@/core/review/scores';
 import type { GameReview } from '@/core/review/types';
@@ -18,6 +19,8 @@ export interface FilmPlan {
   /** After an error, show the move that was better. */
   best: boolean;
   orientation: Orientation;
+  /** Colours of the labels, for arrows. */
+  colors: LabelColors;
 }
 
 export interface Caption {
@@ -89,7 +92,7 @@ export function storyboard(game: GameRecord, review: GameReview, plan: FilmPlan)
     if (bait) {
       const fell = review.moves[index + 1]?.uci === bait.uci;
       const number = after.split(' ');
-      add(1900 * pace, step, { ...landed, arrows: [{ ...squares(bait.uci), color: LABELS.tricky.color }] },
+      add(1900 * pace, step, { ...landed, arrows: [{ ...squares(bait.uci), color: plan.colors.tricky }] },
         { label: 'tricky', move: `${number[5]}${number[1] === 'w' ? '.' : '...'} ${bait.san}`, text: fell ? 'walked right into it' : 'would walk into it' });
     }
   });

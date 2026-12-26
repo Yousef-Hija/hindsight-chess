@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Score } from '@/core/review/types';
 import type { ColorChar } from '@/core/types';
 import { EvalBar } from '@/ui/charts/EvalBar';
+import { LookButton } from '@/ui/look/LookButton';
 
 interface Props {
   /** Player bars above and below the board. */
@@ -17,11 +18,12 @@ interface Props {
 /** A board sized to the window with a panel beside it, or below it on small screens. */
 export function BoardLayout({ top, bottom, board, orientation, score, children }: Props) {
   // What stands above and below the board, less the evaluation bar beside it.
-  const extra = (top ? 2.75 : 0) + (bottom ? 2.75 : 0) - (score !== undefined ? 2.25 : 0);
+  const extra = (top ? 2.75 : 0) + (bottom ? 2.75 : 0) - (score !== undefined ? 2.06 : 0);
   return (
-    <div className="mx-auto flex max-w-[1480px] flex-col gap-2 p-2 sm:p-3 wide:h-full wide:flex-row wide:justify-center roomy:gap-4 roomy:p-4 short:p-2" style={{ '--extra': `${extra}rem` } as CSSProperties}>
-      <div className="w-full shrink-0 narrow:mx-auto narrow:max-w-[min(100%,calc(100dvh-15rem))] max-sm:max-w-none short:w-[min(calc(var(--room)-1.1rem-var(--extra)),calc(100%-20rem))] roomy:w-[min(calc(var(--room)-2.1rem-var(--extra)),calc(100%-26rem))]">
+    <div className="mx-auto flex max-w-[1480px] flex-col gap-2 p-2 sm:p-3 wide:h-full wide:flex-row wide:justify-center roomy:gap-10 roomy:p-3.5 roomy:pr-4 short:p-2" style={{ '--extra': `${extra}rem` } as CSSProperties}>
+      <div className="relative w-full shrink-0 narrow:mx-auto narrow:max-w-[min(100%,calc(100dvh-15rem))] max-sm:max-w-none short:w-[min(calc(var(--room)-1.1rem-var(--extra)),calc(100%-20rem))] roomy:w-[min(calc(var(--room)-2.1rem-var(--extra)),calc(100%-26rem))]">
         {top}
+        <LookButton size={19} className="absolute top-0.5 left-full hidden roomy:inline-flex" />
         <div className="flex flex-col gap-1.5 wide:flex-row wide:gap-2">
           {score !== undefined && (
             <>

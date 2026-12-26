@@ -24,7 +24,7 @@ export function LinePanel({ variation: v, fen, live, note }: { variation: Variat
             const number = m.color === 'w' || i === 0 ? moveNumber(before) : '';
             return (
               <button key={i} type="button" aria-current={i + 1 === v.at ? 'step' : undefined} onClick={() => { setAutoplay(false); step(i + 1 - v.at); }}
-                className="flex items-center rounded-md px-1 py-0.5 font-semibold hover:bg-raised aria-[current=step]:bg-ink aria-[current=step]:text-panel">
+                className="flex items-center rounded-md px-1 py-0.5 font-semibold hover:bg-raised aria-[current=step]:bg-chosen">
                 {number && <span className="num mr-0.5 text-sm font-normal opacity-60">{number}</span>}<San san={m.san} />
               </button>
             );

@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import type { LabelId } from '@/config/labels';
 import type { GameRecord } from '@/core/types';
 import type { GameReview } from '@/core/review/types';
-import { LabelIcon } from '@/ui/common/bits';
+import { LabelIcon, labelInk } from '@/ui/common/bits';
 import { San } from './San';
 
 /** Labels that get an icon in the list. The rest stay quiet so the notable moves stand out. */
@@ -52,19 +52,20 @@ export const MoveList = memo(function MoveList({ game, review, ply, onPick, show
   return (
     <ol ref={box} className="thin-scroll relative overflow-y-auto py-1 text-[0.97rem]" aria-label="Moves">
       {rows.map((row) => (
-        <li key={row.n} className="grid grid-cols-[2.6rem_1fr_1fr] items-center px-2 odd:bg-raised/45">
+        <li key={row.n} className="grid grid-cols-[2.6rem_1fr_1fr] items-center px-3 py-px even:bg-raised/60">
           <span className="num pl-1 text-sm text-faint">{row.n}.</span>
           {row.cells.map((i, side) => {
             if (i === null) return <span key={side} className="px-2 text-faint">{side === 0 ? '...' : ''}</span>;
             const move = game.moves[i];
             const label = review?.moves[i]?.label;
             const active = ply === i + 1;
+            const marked = label && (showAll || !QUIET.has(label));
             return (
               <button key={side} ref={active ? current : undefined} type="button" onClick={() => onPick(i + 1)} aria-current={active ? 'step' : undefined}
-                className={`flex min-h-8 items-center gap-1.5 rounded-md px-1.5 text-left font-semibold hover:bg-raised aria-[current=step]:bg-ink aria-[current=step]:text-panel ${highlight?.includes(i + 1) ? 'underline decoration-2 underline-offset-4' : ''}`}>
-                {label && (showAll || !QUIET.has(label)) ? <LabelIcon id={label} size={18} /> : <span className="w-[18px]" />}
-                <San san={move.san} />
-                {move.spent !== undefined && <span className={`num ml-auto text-xs font-normal ${active ? 'opacity-70' : 'text-faint'}`}>{move.spent < 10 ? move.spent.toFixed(1) : Math.round(move.spent)}s</span>}
+                className={`flex min-h-8 items-center gap-1.5 rounded-[4px] px-1.5 text-left font-semibold hover:bg-raised aria-[current=step]:bg-chosen ${highlight?.includes(i + 1) ? 'underline decoration-2 underline-offset-4' : ''}`}>
+                {marked ? <LabelIcon id={label} size={18} /> : <span className="w-[18px]" />}
+                <span style={marked && !active ? labelInk(label) : undefined}><San san={move.san} /></span>
+                {move.spent !== undefined && <span className={`num ml-auto text-xs font-normal ${active ? 'text-muted' : 'text-faint'}`}>{move.spent < 10 ? move.spent.toFixed(1) : Math.round(move.spent)}s</span>}
               </button>
             );
           })}

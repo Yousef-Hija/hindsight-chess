@@ -1,15 +1,17 @@
 import { Chess, type Square } from 'chess.js';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { LabelId } from '@/config/labels';
 import type { ColorChar, PieceChar } from '@/core/chess/position';
-import { LABELS, type LabelId } from '@/config/labels';
 import { moveWords, positionWords, readMove } from '@/core/chess/words';
+import { contrast } from '@/core/color';
 import { ANIMATION_MS, useSettings } from '@/store/settings';
 import { labelBadge } from '@/ui/common/labelArt';
 import { useKeys } from '@/ui/common/useKeys';
 import { Arrows, squareXY, type Arrow, type Orientation } from './Arrows';
-import { pieceMarkup } from './pieceArt';
-import { BOARD_THEMES, boardTileUrl } from './themes';
+import { BADGE, badgeEdge, pieceView, showsBadge } from './metrics';
+import { boardBackground, LAST_MOVE_ALPHA, type BoardTheme } from './themes';
 import { trackPieces, type TrackedPiece } from './track';
+import { useBoardTheme } from './useLook';
 
 export interface SquareMark {
   square: string;
@@ -39,7 +41,11 @@ export interface BoardProps {
 }
 
 const FILES = 'abcdefgh';
-const USER_ARROW = '#e0a12e';
+
+/** Colours for drawing with the right button. The bare button takes the colour from Options for arrows and red for squares. */
+const DRAWN = { shift: '#8fbf4d', ctrl: '#eb6150', alt: '#52b0dc' };
+const drawnColor = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): string | null =>
+  e.shiftKey ? DRAWN.shift : e.ctrlKey || e.metaKey ? DRAWN.ctrl : e.altKey ? DRAWN.alt : null;
 
 interface Drag {
   square: string;
@@ -53,12 +59,16 @@ interface Drag {
 
 export function Board(props: BoardProps) {
   const { fen, orientation = 'w', lastMove, label, marks = [], arrows = [], movable = 'none', onMove, onIllegal, still } = props;
-  const themeId = useSettings((s) => s.board);
+  const theme = useBoardTheme();
   const setId = useSettings((s) => s.pieces);
+  const view = pieceView(useSettings((s) => s.pieceSize));
   const coordinates = useSettings((s) => s.coordinates);
   const legalHints = useSettings((s) => s.legalHints);
+  const labelStyle = useSettings((s) => s.labelStyle);
+  const badges = useSettings((s) => s.badges);
+  const labelSquares = useSettings((s) => s.labelSquares);
   const speed = ANIMATION_MS[useSettings((s) => s.animation)];
-  const theme = BOARD_THEMES[themeId];
+  const background = useMemo(() => boardBackground(theme), [theme]);
   const root = useRef<HTMLDivElement>(null);
   const wordsId = useId();
 
@@ -106,7 +116,7 @@ export function Board(props: BoardProps) {
   }, [fen]);
 
   // ---- drawing with the right button ----
-  const [drawn, setDrawn] = useState<{ arrows: Arrow[]; rings: string[] }>({ arrows: [], rings: [] });
+  const [drawn, setDrawn] = useState<{ arrows: Arrow[]; squares: SquareMark[] }>({ arrows: [], squares: [] });
   const drawFrom = useRef<string | null>(null);
 
   const [shownFen, setShownFen] = useState(fen);
@@ -114,7 +124,7 @@ export function Board(props: BoardProps) {
     setShownFen(fen);
     setSelected(null);
     setPromotion(null);
-    setDrawn({ arrows: [], rings: [] });
+    setDrawn({ arrows: [], squares: [] });
   }
 
   const squareAt = (e: { clientX: number; clientY: number }): string | null => {
@@ -147,7 +157,7 @@ export function Board(props: BoardProps) {
       return;
     }
     if (e.button !== 0 || promotion) return;
-    if (drawn.arrows.length || drawn.rings.length) setDrawn({ arrows: [], rings: [] });
+    if (drawn.arrows.length || drawn.squares.length) setDrawn({ arrows: [], squares: [] });
     if (selected && selected !== sq && attempt(selected, sq, false)) return;
     if (canPick(sq)) {
       root.current!.setPointerCapture(e.pointerId);
@@ -166,12 +176,22 @@ export function Board(props: BoardProps) {
       drawFrom.current = null;
       const to = squareAt(e);
       if (!to) return;
-      if (from === to) setDrawn((d) => ({ ...d, rings: d.rings.includes(to) ? d.rings.filter((r) => r !== to) : [...d.rings, to] }));
-      else
+      // Drawing the same thing again takes it away, in another colour repaints it.
+      if (from === to) {
+        const color = drawnColor(e) ?? DRAWN.ctrl;
         setDrawn((d) => {
-          const rest = d.arrows.filter((a) => a.from !== from || a.to !== to);
-          return { ...d, arrows: rest.length < d.arrows.length ? rest : [...rest, { from, to, color: USER_ARROW }] };
+          const there = d.squares.find((m) => m.square === to);
+          const rest = d.squares.filter((m) => m !== there);
+          return { ...d, squares: there?.color === color ? rest : [...rest, { square: to, color }] };
         });
+      } else {
+        const color = drawnColor(e) ?? useSettings.getState().arrow;
+        setDrawn((d) => {
+          const there = d.arrows.find((a) => a.from === from && a.to === to);
+          const rest = d.arrows.filter((a) => a !== there);
+          return { ...d, arrows: there?.color === color ? rest : [...rest, { from, to, color }] };
+        });
+      }
       return;
     }
     if (!drag) return;
@@ -197,16 +217,17 @@ export function Board(props: BoardProps) {
   const box = drag?.moved ? root.current?.getBoundingClientRect() : undefined;
   const targets = selected && legalHints ? legal.get(selected) : undefined;
   const hover = drag?.moved ? squareAt({ clientX: drag.x, clientY: drag.y }) : null;
-  const tint = label ? LABELS[label].color : null;
-  const badgeXY = label && lastMove ? squareXY(lastMove.to, orientation) : null;
+  const tint = label && labelSquares ? `var(--label-${label})` : theme.last;
+  const badgeXY = label && lastMove && showsBadge(badges, label) ? squareXY(lastMove.to, orientation) : null;
 
   // Everything drawn on the board is one picture to a screen reader. Controls and texts sit beside it.
   return (
+    <div className={`relative ${coordinates === 'outside' ? 'pb-5 pl-5' : ''}`}>
     <div className="relative">
     <div
       ref={root}
       className={`board ${props.className ?? ''}`}
-      style={{ backgroundImage: boardTileUrl(theme), '--anim': `${speed}ms` } as React.CSSProperties}
+      style={{ ...background, '--anim': `${speed}ms`, '--dot': contrast(theme.dark, '#000000') < 3 ? 'rgb(255 255 255 / .32)' : 'rgb(0 0 0 / .22)' } as React.CSSProperties}
       role="img"
       aria-label={props.description ?? `Chess board, ${turn === 'w' ? 'White' : 'Black'} to move`}
       aria-describedby={still ? undefined : wordsId}
@@ -218,31 +239,29 @@ export function Board(props: BoardProps) {
     >
       {lastMove &&
         [lastMove.from, lastMove.to].map((sq, i) => (
-          <div key={`last${i}`} className="square" style={{ ...place(sq), background: tint ?? theme.last, opacity: tint ? (i ? 0.62 : 0.42) : 1 }} />
+          <div key={`last${i}`} className="square" style={{ ...place(sq), background: tint, opacity: LAST_MOVE_ALPHA }} />
         ))}
       {marks.map((m, i) => (
         <div key={`mark${i}`} className="square" style={{ ...place(m.square), ...(m.kind === 'ring' ? { boxShadow: `inset 0 0 0 .32cqw ${m.color}` } : { background: m.color, opacity: 0.5 }) }} />
       ))}
-      {selected && <div className="square" style={{ ...place(selected), background: theme.last }} />}
+      {drawn.squares.map((m) => <div key={`drawn${m.square}`} className="square" style={{ ...place(m.square), background: m.color, opacity: 0.8 }} />)}
+      {selected && <div className="square" style={{ ...place(selected), background: theme.last, opacity: LAST_MOVE_ALPHA }} />}
       {checked && <div className="square board-check" style={place(checked)} />}
       {hover && targets?.has(hover) && <div className="square" style={{ ...place(hover), boxShadow: 'inset 0 0 0 .5cqw rgba(255,255,255,.75)' }} />}
-      {coordinates && <Coordinates orientation={orientation} light={theme.light} dark={theme.hatch ?? theme.dark} hatched={Boolean(theme.hatch)} />}
+      {coordinates !== 'off' && <Coordinates orientation={orientation} theme={theme} outside={coordinates === 'outside'} />}
       {targets &&
         [...targets].map(([sq, t]) => <div key={`t${sq}`} className={`square board-target ${t.capture ? 'is-capture' : ''}`} style={place(sq)} />)}
       {tracked.gone.map((p) => (
-        <Piece key={`gone${p.id}`} piece={p} setId={setId} style={{ ...place(p.square), zIndex: 1 }} className="is-gone" />
+        <Piece key={`gone${p.id}`} piece={p} setId={setId} view={view} style={{ ...place(p.square), zIndex: 1 }} className="is-gone" />
       ))}
       {tracked.pieces.map((p) => {
         const dragging = drag?.moved && drag.square === p.square && box;
         const style: React.CSSProperties = dragging
           ? { transform: `translate(${((drag.x - box.left) / box.width) * 800 - 50}%, ${((drag.y - box.top) / box.height) * 800 - 50}%) scale(1.12)`, transition: 'none', zIndex: 6 }
           : { ...place(p.square), ...(dropped.current === p.square ? { transition: 'none' } : {}) };
-        return <Piece key={p.id} piece={p} setId={setId} style={style} className={canPick(p.square) ? 'is-movable' : ''} />;
+        return <Piece key={p.id} piece={p} setId={setId} view={view} style={style} className={canPick(p.square) ? 'is-movable' : ''} />;
       })}
       <Arrows arrows={[...arrows, ...drawn.arrows]} orientation={orientation} />
-      {drawn.rings.map((sq) => (
-        <div key={`ring${sq}`} className="square board-ring" style={{ ...place(sq), borderColor: USER_ARROW }} />
-      ))}
       {badgeXY && label && (
         <svg
           key={`${fen}${label}`}
@@ -250,8 +269,8 @@ export function Board(props: BoardProps) {
           data-label={props.label}
           viewBox="0 0 100 100"
           aria-hidden="true"
-          style={{ left: `${Math.min(badgeXY[0] * 12.5 + 8.6, 94.6)}%`, top: `${Math.max(badgeXY[1] * 12.5 - 2.4, 0.2)}%` }}
-          dangerouslySetInnerHTML={{ __html: labelBadge(label) }}
+          style={{ width: `${BADGE.size * 100}%`, left: `${badgeEdge(badgeXY[0], BADGE.x, BADGE.size) * 100}%`, top: `${badgeEdge(badgeXY[1], BADGE.y, BADGE.size) * 100}%` }}
+          dangerouslySetInnerHTML={{ __html: labelBadge(label, `var(--label-${label})`, labelStyle) }}
         />
       )}
     </div>
@@ -260,6 +279,7 @@ export function Board(props: BoardProps) {
         to={promotion.to}
         color={turn}
         setId={setId}
+        view={view}
         orientation={orientation}
         onPick={(p) => {
           const { from, to } = promotion;
@@ -268,6 +288,7 @@ export function Board(props: BoardProps) {
         }}
       />
     )}
+    </div>
     {!still && (
       <>
         <p id={wordsId} className="sr-only">{positionWords(fen)}</p>
@@ -315,30 +336,31 @@ function MoveField({ fen, play, onIllegal }: { fen: string; play: (from: string,
   );
 }
 
-function Piece({ piece, setId, style, className }: { piece: TrackedPiece; setId: string; style: React.CSSProperties; className: string }) {
+function Piece({ piece, setId, view, style, className }: { piece: TrackedPiece; setId: string; view: string; style: React.CSSProperties; className: string }) {
   return (
-    <svg className={`piece ${className}`} viewBox="0 0 100 100" style={style} aria-hidden="true">
-      <use href={`#${setId}-${piece.code}`} />
+    <svg className={`piece ${className}`} viewBox={view} style={style} aria-hidden="true">
+      <use href={`#${setId}-${piece.code}`} width="100" height="100" />
     </svg>
   );
 }
 
-function Coordinates({ orientation, light, dark, hatched }: { orientation: Orientation; light: string; dark: string; hatched: boolean }) {
+/** Letters and numbers, in the corners of the squares or beside the board. */
+function Coordinates({ orientation, theme, outside }: { orientation: Orientation; theme: BoardTheme; outside: boolean }) {
   const files = orientation === 'w' ? FILES : [...FILES].reverse().join('');
-  const ink = (onDark: boolean) => (hatched ? '#4b4740' : onDark ? light : dark);
+  const ink = (onDark: boolean) => (outside ? undefined : theme.hatch ? '#4b4740' : onDark ? theme.light : theme.dark);
   return (
-    <div className="board-coords" aria-hidden="true">
+    <div className={`board-coords ${outside ? 'is-outside' : ''}`} aria-hidden="true">
       {[...files].map((f, i) => (
-        <span key={f} style={{ left: `${(i + 1) * 12.5 - 0.9}%`, bottom: '0.5%', transform: 'translateX(-100%)', color: ink(i % 2 === 0) }}>{f}</span>
+        <span key={f} data-axis="file" style={{ left: `${(i + (outside ? 0.5 : 1)) * 12.5}%`, color: ink(i % 2 === 0) }}>{f}</span>
       ))}
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <span key={i} style={{ left: '0.7%', top: `${i * 12.5 + 0.5}%`, color: ink(i % 2 === 1) }}>{orientation === 'w' ? 8 - i : i + 1}</span>
+        <span key={i} data-axis="rank" style={{ top: `${(i + (outside ? 0.5 : 0)) * 12.5}%`, color: ink(i % 2 === 1) }}>{orientation === 'w' ? 8 - i : i + 1}</span>
       ))}
     </div>
   );
 }
 
-function PromotionPicker(props: { to: string; color: ColorChar; setId: string; orientation: Orientation; onPick: (p: PieceChar | null) => void }) {
+function PromotionPicker(props: { to: string; color: ColorChar; setId: string; view: string; orientation: Orientation; onPick: (p: PieceChar | null) => void }) {
   const [x, y] = squareXY(props.to as Square, props.orientation);
   const down = y === 0;
   const names: Record<string, string> = { q: 'Queen', n: 'Knight', r: 'Rook', b: 'Bishop' };
@@ -347,22 +369,9 @@ function PromotionPicker(props: { to: string; color: ColorChar; setId: string; o
       {(['q', 'n', 'r', 'b'] as const).map((p, i) => (
         <button key={p} type="button" aria-label={`Promote to ${names[p]}`} autoFocus={i === 0} style={{ left: `${x * 12.5}%`, top: `${(down ? y + i : y - i) * 12.5}%` }}
           onClick={() => props.onPick(p)}>
-          <svg viewBox="0 0 100 100"><use href={`#${props.setId}-${props.color}${p}`} /></svg>
+          <svg viewBox={props.view}><use href={`#${props.setId}-${props.color}${p}`} width="100" height="100" /></svg>
         </button>
       ))}
     </div>
   );
-}
-
-/** Symbols for the active piece set. Mounted once per page; boards reference them with <use>. */
-export function PieceSprites() {
-  const setId = useSettings((s) => s.pieces);
-  const html = useMemo(
-    () =>
-      (['w', 'b'] as const)
-        .flatMap((c) => (['p', 'n', 'b', 'r', 'q', 'k'] as const).map((t) => `<symbol id="${setId}-${c}${t}" viewBox="0 0 100 100">${pieceMarkup(setId, t, c)}</symbol>`))
-        .join(''),
-    [setId],
-  );
-  return <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 }

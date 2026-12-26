@@ -1,12 +1,14 @@
 /** Canvas painting shared by the review picture and the GIF. */
 import { Chess } from 'chess.js';
-import { LABELS, type LabelId } from '@/config/labels';
+import type { LabelId } from '@/config/labels';
 import type { PieceChar } from '@/core/chess/position';
-import { squareXY, arrowPath, type Arrow, type Orientation } from '@/ui/board/Arrows';
-import { SILHOUETTES } from '@/ui/board/pieceArt';
+import { ARROW_OPACITY, arrowPath, squareXY, type Arrow, type Orientation } from '@/ui/board/Arrows';
+import { BADGE, badgeEdge, CHECK, PIECE_SCALE } from '@/ui/board/metrics';
+import { SILHOUETTES } from '@/ui/board/pieces/silhouettes';
+import { LAST_MOVE_ALPHA } from '@/ui/board/themes';
 import { trackPieces } from '@/ui/board/track';
-import { LOGO_EYE, LOGO_PAWN } from '@/ui/common/logoArt';
-import { DISPLAY, SANS, type Art } from './art';
+import { LOGO_COLOR, LOGO_EYE, LOGO_PAWN } from '@/ui/common/logoArt';
+import { FONT, type Art } from './art';
 
 export interface Ink {
   ground: string;
@@ -22,14 +24,13 @@ export interface Ink {
 
 /** The app's two palettes. Pictures can use either, whatever the screen shows. */
 export const INKS: Record<'dark' | 'light', Ink> = {
-  dark: { ground: '#151413', panel: '#1f1d1c', raised: '#2a2826', line: '#3a3734', text: '#f1ece3', muted: '#b1a99e', faint: '#979086', whiteSide: '#f1ece3', blackSide: '#4a4541' },
-  light: { ground: '#e6e4df', panel: '#fbfaf8', raised: '#f0eeea', line: '#d6d2ca', text: '#1d1a18', muted: '#5f5952', faint: '#6a635c', whiteSide: '#ffffff', blackSide: '#3a3532' },
+  dark: { ground: '#302e2b', panel: '#262522', raised: '#33312e', line: '#45423e', text: '#ffffff', muted: '#bebcba', faint: '#a19f9c', whiteSide: '#ffffff', blackSide: '#403d39' },
+  light: { ground: '#ebe9e6', panel: '#ffffff', raised: '#f1efec', line: '#d3cfca', text: '#312e2b', muted: '#5e5b57', faint: '#6b6864', whiteSide: '#ffffff', blackSide: '#403d39' },
 };
 
 export interface TextStyle {
   size: number;
   weight?: number;
-  display?: boolean;
   color?: string;
   align?: 'left' | 'center' | 'right';
   /** Widest it may get. Text shrinks a little first, and is cut with an ellipsis after that. */
@@ -40,7 +41,7 @@ export class Pen {
   constructor(readonly ctx: CanvasRenderingContext2D, readonly ink: Ink) {}
 
   private font(s: TextStyle, size = s.size): void {
-    this.ctx.font = `${s.weight ?? 500} ${size}px ${s.display ? DISPLAY : SANS}`;
+    this.ctx.font = `${s.weight ?? 500} ${size}px ${FONT}`;
   }
 
   width(text: string, s: TextStyle): number {
@@ -99,14 +100,15 @@ export class Pen {
     ctx.stroke();
   }
 
-  logo(x: number, y: number, size: number, ground: string): void {
+  logo(x: number, y: number, size: number): void {
     const { ctx } = this;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(size / 100, size / 100);
-    ctx.fillStyle = this.ink.text;
+    ctx.fillStyle = LOGO_COLOR;
     ctx.fill(new Path2D(LOGO_EYE));
-    ctx.fillStyle = ground;
+    // The pawn is taller than the eye, so it takes the colour of the words around it.
+    ctx.fillStyle = this.ink.text;
     ctx.fill(new Path2D(LOGO_PAWN));
     ctx.restore();
   }
@@ -167,7 +169,7 @@ const ease = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 
 /** Paints a board the way the app shows it. */
 export function paintBoard(pen: Pen, art: Art, x: number, y: number, size: number, shot: Shot, style: BoardStyle = {}): void {
   const { ctx } = pen;
-  const { theme } = art;
+  const { look } = art;
   const sq = size / 8;
   const at = (name: string): [number, number] => {
     const [f, r] = squareXY(name, shot.orientation);
@@ -188,25 +190,18 @@ export function paintBoard(pen: Pen, art: Art, x: number, y: number, size: numbe
   }
   ctx.drawImage(art.board, x, y, size, size);
   if (shot.lastMove) {
-    const color = shot.label ? LABELS[shot.label].color : theme.last;
-    tint(shot.lastMove.from, color, shot.label ? 0.42 : 1);
-    tint(shot.lastMove.to, color, shot.label ? 0.62 : 1);
+    const color = shot.label ? look.colors[shot.label] : look.theme.last;
+    tint(shot.lastMove.from, color, LAST_MOVE_ALPHA);
+    tint(shot.lastMove.to, color, LAST_MOVE_ALPHA);
   }
   if (!shot.flight) {
     const chess = new Chess(shot.fen, { skipValidation: true });
     const king = chess.inCheck() ? chess.findPiece({ type: 'k', color: chess.turn() })[0] : undefined;
-    if (king) {
-      const [cx, cy] = at(king).map((v) => v + sq / 2);
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, sq * 0.72);
-      glow.addColorStop(0, 'rgb(224 50 40 / 0.95)');
-      glow.addColorStop(0.45, 'rgb(224 50 40 / 0.55)');
-      glow.addColorStop(0.72, 'rgb(224 50 40 / 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(cx - sq / 2, cy - sq / 2, sq, sq);
-    }
+    if (king) tint(king, CHECK, 1);
   }
   if (style.coordinates) coordinates(pen, art, x, y, size, shot.orientation);
-  const piece = (code: string, px: number, py: number) => ctx.drawImage(art.pieces.get(code)!, px, py, sq, sq);
+  const side = sq * PIECE_SCALE[look.pieceSize];
+  const piece = (code: string, px: number, py: number) => ctx.drawImage(art.pieces.get(code)!, px + (sq - side) / 2, py + (sq - side) / 2, side, side);
   if (shot.flight) {
     const before = trackPieces([], shot.flight.from).next;
     const { next, gone } = trackPieces(before, shot.fen);
@@ -226,38 +221,36 @@ export function paintBoard(pen: Pen, art: Art, x: number, y: number, size: numbe
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(sq, sq);
-    ctx.globalAlpha = a.opacity ?? 0.85;
+    ctx.globalAlpha = a.opacity ?? ARROW_OPACITY;
     ctx.fillStyle = a.color;
     ctx.fill(new Path2D(arrowPath(a, shot.orientation)));
     ctx.restore();
   }
   if (shot.label && shot.lastMove && !shot.flight) {
     const [f, r] = squareXY(shot.lastMove.to, shot.orientation);
-    const b = style.badge ?? 0.064;
-    const bx = Math.min((f + 1) / 8 - b * 0.61, 0.994 - b);
-    const by = Math.max(r / 8 - b * 0.38, 0.004);
-    ctx.shadowColor = 'rgb(0 0 0 / 0.45)';
-    ctx.shadowBlur = size * 0.005;
-    ctx.shadowOffsetY = size * 0.002;
-    ctx.drawImage(art.labels.get(shot.label)!, x + bx * size, y + by * size, b * size, b * size);
+    const b = style.badge ?? BADGE.size;
+    ctx.shadowColor = 'rgb(0 0 0 / 0.4)';
+    ctx.shadowBlur = size * 0.004;
+    ctx.shadowOffsetY = size * 0.0015;
+    ctx.drawImage(art.labels.get(shot.label)!, x + badgeEdge(f, BADGE.x, b) * size, y + badgeEdge(r, BADGE.y, b) * size, b * size, b * size);
   }
   ctx.restore();
 }
 
-function coordinates(pen: Pen, { theme }: Art, x: number, y: number, size: number, orientation: Orientation): void {
+function coordinates(pen: Pen, { look: { theme } }: Art, x: number, y: number, size: number, orientation: Orientation): void {
   const files = orientation === 'w' ? 'abcdefgh' : 'hgfedcba';
-  const font = Math.max(9, size * 0.021);
+  const font = Math.max(9, size * 0.026);
   const ink = (onDark: boolean) => (theme.hatch ? '#4b4740' : onDark ? theme.light : theme.dark);
   for (let i = 0; i < 8; i++) {
-    pen.text(files[i], x + size * ((i + 1) / 8 - 0.009), y + size * 0.99, { size: font, weight: 700, color: ink(i % 2 === 0), align: 'right' });
-    pen.text(String(orientation === 'w' ? 8 - i : i + 1), x + size * 0.007, y + size * (i / 8 + 0.006) + font * 0.8, { size: font, weight: 700, color: ink(i % 2 === 1) });
+    pen.text(files[i], x + size * ((i + 1) / 8 - 0.008), y + size * 0.991, { size: font, weight: 700, color: ink(i % 2 === 0), align: 'right' });
+    pen.text(String(orientation === 'w' ? 8 - i : i + 1), x + size * 0.007, y + size * (i / 8 + 0.008) + font * 0.74, { size: font, weight: 700, color: ink(i % 2 === 1) });
   }
 }
 
 /** White's expected points over the game as an area, with dots on the moments that matter. */
 export function paintGraph(pen: Pen, x: number, y: number, w: number, h: number, points: readonly { e: number; color?: string }[], options: { at?: number; radius?: number; dot?: number } = {}): void {
   const { ctx, ink } = pen;
-  const { radius = 8, dot = 7, at } = options;
+  const { radius = 8, dot = 6, at } = options;
   const last = Math.max(1, points.length - 1);
   const px = (i: number) => x + (i / last) * w;
   const py = (e: number) => y + (1 - e) * h;
@@ -273,10 +266,10 @@ export function paintGraph(pen: Pen, x: number, y: number, w: number, h: number,
   ctx.lineTo(px(points.length - 1), y + h);
   ctx.fillStyle = ink.whiteSide;
   ctx.fill();
-  ctx.fillStyle = ink.faint;
+  ctx.fillStyle = '#8f8c88';
   ctx.fillRect(x, y + h / 2 - 0.75, w, 1.5);
   if (at !== undefined) {
-    ctx.fillStyle = '#e0a12e';
+    ctx.fillStyle = '#f0932b';
     ctx.fillRect(px(at) - 1.5, y, 3, h);
   }
   ctx.restore();
@@ -286,8 +279,5 @@ export function paintGraph(pen: Pen, x: number, y: number, w: number, h: number,
     ctx.arc(Math.min(x + w - dot, Math.max(x + dot, px(i))), Math.min(y + h - dot, Math.max(y + dot, py(p.e))), dot, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
     ctx.fill();
-    ctx.lineWidth = dot * 0.4;
-    ctx.strokeStyle = ink.panel;
-    ctx.stroke();
   });
 }

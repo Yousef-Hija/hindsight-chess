@@ -7,11 +7,12 @@ import { timeLeft, usePlay, type PlayConfig } from '@/store/play';
 import { navigate } from '@/store/route';
 import { useSettings } from '@/store/settings';
 import { Board } from '@/ui/board/Board';
-import { MiniBoard } from '@/ui/board/MiniBoard';
 import { PlayerBar } from '@/ui/board/PlayerBar';
 import { BoardLayout } from '@/ui/common/BoardLayout';
 import { Dialog, Glyph } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
+import { NAV_ART } from '@/ui/common/navArt';
+import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
 import { San } from '@/ui/panels/San';
 
@@ -41,27 +42,29 @@ export default function PlayScreen() {
 
 function Setup() {
   const { config, setup, start } = usePlay();
+  const me = useSettings((x) => x.usernames[0]) ?? 'You';
   const [color, setColor] = useState<ColorChar | 'random'>(config.color);
   const custom = config.initialFen !== START_FEN;
   const begin = () => start({ ...config, color: color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color } satisfies PlayConfig);
+  const mine = color === 'b' ? 'b' : 'w';
+  const bar = (c: ColorChar) => <PlayerBar name={c === mine ? me : 'Computer'} rating={c === mine || config.strength >= FULL_STRENGTH ? null : config.strength} color={c} fen={config.initialFen} clock={config.base} />;
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
-      <h1 className="text-3xl md:text-4xl">Play the computer</h1>
-      <p className="mt-2 text-muted">Finished games go to your list, ready to review.</p>
-      <div className="panel mt-6 grid gap-6 p-5 md:p-6">
+    <BoardLayout orientation={mine} top={bar(mine === 'w' ? 'b' : 'w')} bottom={bar(mine)} board={<Board still fen={config.initialFen} orientation={mine} lastMove={null} movable="none" />}>
+      <PanelHead art={NAV_ART.play} title="Play the computer" />
+      <div className="thin-scroll grid min-h-0 flex-1 content-start gap-5 px-4 py-4 roomy:overflow-y-auto">
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <label className="label mb-0!" htmlFor="strength">Strength</label>
-            <output className="font-display text-2xl font-semibold" htmlFor="strength">{strengthName(config.strength)}</output>
+            <output className="font-display text-2xl font-extrabold" htmlFor="strength">{strengthName(config.strength)}</output>
           </div>
-          <input id="strength" type="range" min={MIN_STRENGTH} max={FULL_STRENGTH} step={100} value={config.strength} onChange={(e) => setup({ strength: Number(e.target.value) })} className="mt-2 w-full accent-[var(--text)]" />
+          <input id="strength" type="range" min={MIN_STRENGTH} max={FULL_STRENGTH} step={100} value={config.strength} onChange={(e) => setup({ strength: Number(e.target.value) })} className="mt-2 w-full" />
           <p className="text-sm text-muted">{describeStrength(config.strength)}</p>
         </div>
         <fieldset>
           <legend className="label">Your pieces</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {([['w', 'White'], ['b', 'Black'], ['random', 'Random']] as const).map(([v, label]) => (
-              <button key={v} type="button" className="chip min-h-12! px-4!" aria-pressed={color === v} onClick={() => setColor(v)}>
+              <button key={v} type="button" className="chip min-h-12! justify-center px-1!" aria-pressed={color === v} onClick={() => setColor(v)}>
                 {v !== 'random' && <Glyph type="k" side={v} size={24} />}{label}
               </button>
             ))}
@@ -69,24 +72,22 @@ function Setup() {
         </fieldset>
         <fieldset>
           <legend className="label">Clock</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {CLOCKS.map((c) => (
-              <button key={c.label} type="button" className="chip" aria-pressed={config.base === c.base && config.increment === c.increment} onClick={() => setup({ base: c.base, increment: c.increment })}>{c.label}</button>
+              <button key={c.label} type="button" className="chip min-h-10! justify-center" aria-pressed={config.base === c.base && config.increment === c.increment} onClick={() => setup({ base: c.base, increment: c.increment })}>{c.label}</button>
             ))}
           </div>
         </fieldset>
         {custom && (
-          <div className="flex items-center gap-3">
-            <MiniBoard fen={config.initialFen} orientation={color === 'b' ? 'b' : 'w'} size={88} />
-            <div>
-              <p className="font-semibold">Starting from your position</p>
-              <button type="button" className="btn btn-quiet -ml-3" onClick={() => setup({ initialFen: START_FEN })}>Use the normal start</button>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-raised py-1.5 pr-1.5 pl-3">
+            <p className="font-semibold">Starting from your position</p>
+            <button type="button" className="chip" onClick={() => setup({ initialFen: START_FEN })}>Use the normal start</button>
           </div>
         )}
-        <button type="button" className="btn btn-solid btn-lg" onClick={begin}>Start game</button>
+        <p className="text-sm text-muted">Finished games go to your list, ready to review.</p>
       </div>
-    </div>
+      <div className="bg-panel px-4 pt-2 pb-4 wide:rounded-b-lg flat:sticky flat:bottom-0 flat:z-10"><button type="button" className="btn btn-solid btn-lg w-full" onClick={begin}>Start game</button></div>
+    </BoardLayout>
   );
 }
 
@@ -131,10 +132,8 @@ function Game() {
       bottom={<ClockBar color={s.orientation} />}
       board={<Board fen={s.fen} orientation={s.orientation} lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null} movable={s.status === 'playing' ? s.config.color : 'none'} onMove={s.move} onIllegal={() => playMove('illegal')} />}
     >
-      <header className="border-b border-line px-4 py-3">
-        <h1 className="text-lg">{s.finish ? s.finish.reason : s.thinking ? 'The computer is thinking' : 'Your move'}</h1>
-        <p className="text-sm text-muted" role="status">{s.notice ?? `Computer strength: ${strengthName(s.config.strength)}`}</p>
-      </header>
+      <PanelHead art={NAV_ART.play} title={s.finish ? s.finish.reason : s.thinking ? 'The computer is thinking' : 'Your move'} />
+      <p className="border-b border-line px-4 py-2 text-center text-sm text-muted" role="status">{s.notice ?? `Computer strength: ${strengthName(s.config.strength)}`}</p>
       <ol className="thin-scroll min-h-40 flex-1 overflow-y-auto py-2 flat:max-h-56" aria-label="Moves">
         {rows.map((r) => (
           <li key={r.n} className="grid grid-cols-[3rem_1fr_1fr] px-3 py-1 odd:bg-raised/45">

@@ -56,11 +56,11 @@ describe('backup', () => {
     const answered = await fill();
     const b = await readBackup((await makeBackup()).blob);
     useTraining.getState().record(answered, 'again');
-    useSettings.getState().set({ board: 'plum', usernames: ['bert'] });
+    useSettings.getState().set({ board: 'purple', usernames: ['bert'] });
     expect(await restoreBackup(b, false)).toEqual({ games: 0, reviews: 0 });
     expect(useTraining.getState().puzzles.find((p) => p.id === answered)!.schedule.seen).toBe(2);
     expect(useTraining.getState().log).toHaveLength(2);
-    expect(useSettings.getState()).toMatchObject({ board: 'plum', usernames: ['bert'] });
+    expect(useSettings.getState()).toMatchObject({ board: 'purple', usernames: ['bert'] });
   });
   it('adds a review to a game that has none yet', async () => {
     await fill();

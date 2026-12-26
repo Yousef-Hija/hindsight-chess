@@ -107,6 +107,12 @@ export function GamesScreen() {
   );
 }
 
+const SIGNS = { win: 'M50 24V76M24 50H76', draw: 'M26 38H74M26 62H74', loss: 'M24 50H76' };
+/** A small square with plus, equals or minus. */
+const ResultMark = ({ outcome }: { outcome: keyof typeof SIGNS }) => (
+  <svg width="17" height="17" viewBox="0 0 100 100" className="shrink-0" aria-hidden="true"><rect width="100" height="100" rx="18" fill={`var(--${outcome})`} /><path d={SIGNS[outcome]} stroke="#fff" strokeWidth="15" /></svg>
+);
+
 function GameRow({ game: g, picked, onPick }: { game: GameRecord; picked: boolean; onPick: () => void }) {
   const finalFen = useMemo(() => gameFens(g).at(-1)!, [g]);
   const outcome = g.userColor ? outcomeFor(g, g.userColor) : null;
@@ -114,19 +120,21 @@ function GameRow({ game: g, picked, onPick }: { game: GameRecord; picked: boolea
   const accuracy = userAccuracy(g);
   const job = useReviews((s) => s.jobs[g.id]);
   return (
-    <li className="panel flex items-center gap-3 pr-3 [content-visibility:auto] [contain-intrinsic-size:auto_84px] hover:border-faint">
+    <li className="panel flex items-center gap-3 pr-3 [content-visibility:auto] [contain-intrinsic-size:auto_84px] hover:bg-raised">
       <label className="grid min-h-20 place-items-center self-stretch pl-3" htmlFor={`g-${g.id}`}>
-        <input id={`g-${g.id}`} type="checkbox" className="size-4 accent-[var(--text)]" checked={picked} onChange={onPick} aria-label={`Select ${g.white.name} vs ${g.black.name}`} />
+        <input id={`g-${g.id}`} type="checkbox" className="size-4" checked={picked} onChange={onPick} aria-label={`Select ${g.white.name} vs ${g.black.name}`} />
       </label>
       <button type="button" className="flex flex-1 items-center gap-3 py-2 text-left" onClick={() => navigate({ screen: 'review', id: g.id })}>
         <MiniBoard fen={finalFen} orientation={g.userColor ?? 'w'} size={64} />
         <span className="flex-1">
-          <span className="block truncate font-semibold">{g.white.name} <span className="num font-normal text-muted">{g.white.rating}</span></span>
-          <span className="block truncate font-semibold">{g.black.name} <span className="num font-normal text-muted">{g.black.rating}</span></span>
+          {(['w', 'b'] as const).map((c) => {
+            const p = c === 'w' ? g.white : g.black;
+            return <span key={c} className="flex items-center gap-2 font-semibold"><i className={`size-3 shrink-0 rounded-[2px] ring-1 ring-[var(--input-edge)] ${c === 'w' ? 'bg-white' : 'bg-[#45423e]'}`} /><span className="truncate">{p.name} <span className="num font-normal text-muted">{p.rating}</span></span></span>;
+          })}
           <span className="block truncate text-sm text-muted">{[g.opening ?? g.eco, describeTimeControl(g.timeControl), g.date].filter(Boolean).join(', ')}</span>
         </span>
         <span className="w-20 shrink-0 text-right">
-          <span className="block font-display text-lg font-semibold">{verdict}</span>
+          <span className="flex items-center justify-end gap-1.5 font-display text-[1.08rem] font-bold">{outcome && outcome !== 'unknown' && <ResultMark outcome={outcome} />}{verdict}</span>
           <span className="num block text-sm text-muted">{job?.state === 'running' ? `${Math.round((job.progress?.fraction ?? 0) * 100)}% done` : job?.state === 'queued' ? 'In the queue' : accuracy !== null ? `${accuracy.toFixed(1)}%` : g.review.state === 'partial' ? 'Paused' : plural(Math.ceil(g.moves.length / 2), 'move')}</span>
         </span>
       </button>
