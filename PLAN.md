@@ -43,7 +43,7 @@ produces data, `classifyGame()` turns data into labels plus a trace, and the deb
 
 ## Expected points
 
-$$E = \frac{1}{1 + e^{-k(r)\cdot cp}}, \qquad k(r) = 0.00368208 \cdot f(r), \qquad L = \max(0,\; E_{\text{best}} - E_{\text{played}})$$
+$$E = \frac{1}{1 + e^{-k(r)\cdot cp}}, \qquad k(r) = 0.00368208 \cdot f(r), \qquad L = \max(0, E_{\text{best}} - E_{\text{played}})$$
 
 $f(r)$ is a clamped linear function of the mover's rating: the same advantage converts less often at 900 than at 2300.
 A forced mate is $E = 1$ or $E = 0$. $E_{\text{played}}$ comes from the same MultiPV search when the move is in it
@@ -98,7 +98,7 @@ and game, at the Fast preset.
 
 ## Scores
 
-$$A = \mathrm{clamp}_{[0,100]}\left(103.1668\, e^{-0.04354 \cdot 100L} - 3.1669\right)$$
+$$A = \mathrm{clamp}_{[0,100]}\left(103.1668 \cdot e^{-0.04354 \cdot 100L} - 3.1669\right)$$
 
 Game accuracy is the average of the volatility-weighted mean and the harmonic mean of $A$. Every phase, and tactics and defense, are
 scored with the same formula over their own moves. A plain mean looked kinder but did not add up: in 101 of 140 cases a player's game
@@ -107,13 +107,13 @@ accuracy was outside the range of their three phases. Now it never is.
 The game rating starts from the player's own rating $R$ and moves by how far this game was from a typical one of theirs, less for a
 game with few judged moves $n$:
 
-$$R_{\text{game}} = R + \frac{n}{n + 8}\,\bigl(C(A) - U(R)\bigr)$$
+$$R_{\text{game}} = R + \frac{n}{n + 8} \bigl(C(A) - U(R)\bigr)$$
 
 $C$ is the rating whose typical game has accuracy $A$, fitted on 420 sides of Lichess games rated 800 to 2700, about
-$A = 53.9 + 15.8\,C/1000$. $U(R)$ is what $C$ gives for a typical game of a player rated $R$. On Lichess that is $R$ itself. On Chess.com
+$A = 53.9 + 15.8 \cdot C/1000$. $U(R)$ is what $C$ gives for a typical game of a player rated $R$. On Lichess that is $R$ itself. On Chess.com
 accuracy rises more slowly with the rating and beginners play better than their number suggests, so 450 sides rated 100 to 3400 gave
 
-$$U(R) = 894 + 0.411\,R$$
+$$U(R) = 894 + 0.411 \cdot R$$
 
 Without it, estimates for Chess.com games were 600 points too high for beginners and 900 too low for masters. A single game still says
 little: on games the fits had not seen, the typical miss is about 400 points for Lichess and 310 for Chess.com. The app always calls it
@@ -151,18 +151,18 @@ compared with the usual accuracy $U$ of players with the same overall accuracy $
 
 | Area | Usual accuracy |
 | --- | --- |
-| Opening | $U = 87.7 + 0.39\,(\bar{A} - 78.7)$ |
-| Middlegame | $U = 79.1 + 1.13\,(\bar{A} - 80.4)$ |
-| Endgame | $U = 83.8 + 0.89\,(\bar{A} - 82.1)$ |
-| Tactics | $U = 83.2 + 1.42\,(\bar{A} - 79.2)$ |
-| Defense | $U = 78.7 + 0.96\,(\bar{A} - 78.6)$ |
+| Opening | $U = 87.7 + 0.39 \cdot (\bar{A} - 78.7)$ |
+| Middlegame | $U = 79.1 + 1.13 \cdot (\bar{A} - 80.4)$ |
+| Endgame | $U = 83.8 + 0.89 \cdot (\bar{A} - 82.1)$ |
+| Tactics | $U = 83.2 + 1.42 \cdot (\bar{A} - 79.2)$ |
+| Defense | $U = 78.7 + 0.96 \cdot (\bar{A} - 78.6)$ |
 
 A summary of about 0.8 KB is stored with each reviewed game, so the dashboard never has to load whole reviews. The opening
 explorer finds games by position, so different move orders meet: 5,000 games take 0.8 s once and 13 ms per position after that.
 
 ## Progress and trouble
 
-- **Time left.** With three lines a search to depth $d$ costs about $1.5^{\,d-14}$, with one line $0.135 \cdot 1.72^{\,d-13}$, counted in
+- **Time left.** With three lines a search to depth $d$ costs about $1.5^{d-14}$, with one line $0.135 \cdot 1.72^{d-13}$, counted in
   searches at depth 14. Second looks are planned before they are known: about a quarter of the positions get one. What is left, spread
   over the workers, at the pace so far gives the time. On eight games the promise was right on average ($0.96$ to $1.10$ of the
   real time at every stage) and typically within a factor of $1.4$.

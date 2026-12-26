@@ -39,7 +39,7 @@ Press `?` in the app for the keyboard shortcuts. `M` lets you type a move instea
 
 An evaluation of $cp$ centipawns becomes the points a player can expect, from 0 to 1. A forced mate is $E = 1$ or $E = 0$.
 
-$$E = \frac{1}{1 + e^{-k \cdot cp}}, \qquad k = 0.00368208 \cdot f(\text{rating}), \qquad L = \max(0,\; E_{\text{best}} - E_{\text{played}})$$
+$$E = \frac{1}{1 + e^{-k \cdot cp}}, \qquad k = 0.00368208 \cdot f(\text{rating}), \qquad L = \max(0, E_{\text{best}} - E_{\text{played}})$$
 
 $f$ grows from $0.74$ at 1000 to $1.12$ at 2400, because stronger players convert the same advantage more often.
 The first label that fits is used:
@@ -57,13 +57,13 @@ The first label that fits is used:
 | 9 | Good | $L \le 0.05$ |
 | 10 | Inaccuracy `?!` | $L \le 0.10$ |
 | 11 | Mistake `?` | $L \le 0.20$ |
-| 12 | Blunder `??` | $L > 0.20$ |
+| 12 | Blunder `??` | $L \gt 0.20$ |
 
 Which replies are natural comes from [Maia](https://github.com/CSSLab/maia-chess), a network trained on human games. It runs in the browser too.
 
 The accuracy of a move, and from it the accuracy of the game:
 
-$$A = \mathrm{clamp}_{[0,100]}\left(103.1668\, e^{-0.04354 \cdot 100L} - 3.1669\right), \qquad A_{\text{game}} = \frac{1}{2}\left(\frac{\sum_i w_i A_i}{\sum_i w_i} + \frac{n}{\sum_i 1/A_i}\right)$$
+$$A = \mathrm{clamp}_{[0,100]}\left(103.1668 \cdot e^{-0.04354 \cdot 100L} - 3.1669\right), \qquad A_{\text{game}} = \frac{1}{2}\left(\frac{\sum_i w_i A_i}{\sum_i w_i} + \frac{n}{\sum_i 1/A_i}\right)$$
 
 The weight $w_i$ is the volatility of the evaluation around move $i$. The phases, tactics and defense are scored the same way.
 These numbers are close to Chess.com's but not the same: on 45 games that both had reviewed they were 4.5 points higher on average,
