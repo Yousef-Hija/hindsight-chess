@@ -1,4 +1,5 @@
 // The built app on a plain web server: threads without special headers, no network at all, and an update. Needs `npm run build`.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -10,7 +11,11 @@ const PGN = '[White "Ann"]\n[Black "Ben"]\n[Result "1-0"]\n\n1. e4 e5 2. Bc4 Nc6
 
 export default async function () {
   if (!existsSync(join(DIST, 'sw.js'))) return console.log('  skipped: run "npm run build" first');
-  let version = '';
+  const page0 = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const page1 = page0.replace('<title>', '<meta name="version" content="next" /><title>');
+  const hashOf = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
+  /** What the host has of the next version. */
+  const next = { worker: false, page: false };
   const asked = [];
   const serve = (req, res) => {
     // As a project page would be: below the root of the host, and without any extra headers.
@@ -19,9 +24,11 @@ export default async function () {
     asked.push(file);
     try {
       const name = file === '.' || file === '/' ? 'index.html' : file;
-      const body = readFileSync(join(DIST, name));
+      let body = readFileSync(join(DIST, name));
+      if (name === 'sw.js' && next.worker) body = body.toString().replace(hashOf(page0), hashOf(page1));
+      if (name === 'index.html' && next.page) body = page1;
       res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream' });
-      res.end(name === 'sw.js' ? body + version : body);
+      res.end(body);
     } catch {
       res.writeHead(404).end();
     }
@@ -65,16 +72,27 @@ export default async function () {
 
     // ---- a new version ----
     await context.setOffline(false);
-    version = '\n// next version';
+    next.worker = true;
     server = createServer(serve);
     await new Promise((r) => server.listen(port, r));
     asked.length = 0;
-    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    /** Looks for an update and tells what became of it. */
+    const update = () => page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const found = new Promise((r) => registration.addEventListener('updatefound', () => r(registration.installing), { once: true }));
+      await registration.update().catch(() => {});
+      const worker = await found;
+      while (worker.state === 'installing') await new Promise((r) => worker.addEventListener('statechange', r, { once: true }));
+      return worker.state;
+    });
+    check((await update()) === 'redundant' && (await page.getByText('A new version is ready.').count()) === 0, 'an update waits while the host still sends old files');
+    next.page = true;
+    check((await update()) === 'installed', 'and is taken once they are all there');
     await page.getByText('A new version is ready.').waitFor();
     check(!asked.some((f) => f.startsWith('assets/')), 'an update only downloads what changed');
     await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Reload', exact: true }).click()]);
     await page.locator('.board').waitFor();
-    check((await page.getByText('A new version is ready.').count()) === 0, 'it takes over when the reader says so');
+    check((await page.getByText('A new version is ready.').count()) === 0 && (await page.locator('meta[name=version]').count()) === 1, 'it takes over when the reader says so');
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();

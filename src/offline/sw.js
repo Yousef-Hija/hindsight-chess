@@ -13,10 +13,19 @@ const BASE = new URL('./', self.location.href);
 
 const keyOf = (file) => new URL(`${file}?v=${FILES[file]}`, BASE).href;
 
+/** As scripts/offline-plugin.ts writes it: the first 12 hex digits of SHA-256. */
+async function hashOf(res) {
+  const digest = await crypto.subtle.digest('SHA-256', await res.arrayBuffer());
+  return Array.from(new Uint8Array(digest, 0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function fetchInto(cache, file) {
   // Past the browser's own cache: it may still hold the previous version.
   const res = await fetch(new URL(file === 'index.html' ? './' : file, BASE), { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+  // So may the host's: GitHub Pages goes on sending old files for up to ten minutes. One kept by mistake would stay
+  // and mix two versions. Some servers unpack .gz files on the way, so those can't be compared.
+  if (!file.endsWith('.gz') && (await hashOf(res.clone())) !== FILES[file]) throw new Error(`${file}: not this version`);
   await cache.put(keyOf(file), res.clone());
   return res;
 }
