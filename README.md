@@ -4,6 +4,8 @@ Hindsight reviews your chess games in the browser. Import a game or play one, an
 You get a label for each move, a coach who explains it, and puzzles made from your own mistakes.
 There is no server and no account: games, reviews and training stay on your device.
 
+**[Open the app](https://yousef-hija.github.io/hindsight-chess/)**, or run it yourself as described below.
+
 ![A tricky move in a review, with the coach explaining the trap](docs/review.png)
 
 ## Start
@@ -88,6 +90,9 @@ review goes on where it stopped and a position is never searched twice.
 | Deep | 22 | 25 | 6 minutes |
 
 ## Put it online
+
+The website is the `gh-pages` branch of this repository. Every push to `main` is tested and built, and the result replaces that
+branch: see [`website.yml`](.github/workflows/website.yml). To put a copy somewhere else:
 
 ```bash
 npm run build

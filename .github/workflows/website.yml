@@ -1,0 +1,38 @@
+# Tests and builds the app, then puts the result on the gh-pages branch. GitHub Pages shows that branch as the website.
+name: Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: website
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Replace the gh-pages branch
+        working-directory: dist
+        env:
+          TARGET: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          touch .nojekyll
+          git init --quiet --initial-branch=gh-pages
+          git add --all
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --quiet --message="Website built from ${GITHUB_SHA::7}"
+          git push --force "$TARGET" gh-pages
