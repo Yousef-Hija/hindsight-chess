@@ -44,9 +44,9 @@
   --glyph-w-line: #6b6864;
   --glyph-b-line: #ffffff;
   /* The coach speaks in a light bubble, on dark panels too. */
-  --bubble: light-dark(#f1efec, #ffffff);
+  --bubble: #f1efec;
   /* Black's numbers stand on this, White's on white. */
-  --black-box: light-dark(#403d39, #33312d);
+  --black-box: #403d39;
   --white-side: #ffffff;
   --black-side: #403d39;
   --marker: #f0932b;
@@ -79,6 +79,8 @@
     --danger: #ff8d80;
     --glyph-w-line: #262522;
     --glyph-b-line: #a5a29e;
+    --bubble: #ffffff;
+    --black-box: #33312d;
   }
 }
 :root[data-theme='dark']:not([data-mode='light']), :root[data-mode='dark'] {
@@ -103,6 +105,8 @@
   --danger: #ff8d80;
   --glyph-w-line: #262522;
   --glyph-b-line: #a5a29e;
+  --bubble: #ffffff;
+  --black-box: #33312d;
 }
 
 /* What lies behind the panels. */
@@ -153,7 +157,6 @@
   p { text-wrap: pretty; }
   .num { font-variant-numeric: tabular-nums; }
   ::selection { background: var(--accent); color: #fff; }
-  input[type='range'] { accent-color: var(--accent); }
   input[type='checkbox'] { accent-color: var(--accent); }
 }
 
@@ -186,6 +189,16 @@
   .field::placeholder { color: var(--faint); }
   .field:focus { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 0; }
   textarea.field { line-height: 1.45; }
+  /* Browsers draw very different sliders, so this one is drawn here. With forced colours theirs serves better. */
+  .slider { height: 28px; cursor: pointer; accent-color: var(--accent); }
+  .slider:disabled { opacity: 0.45; cursor: default; }
+  @media (forced-colors: none) {
+    .slider { appearance: none; background: none; --track: linear-gradient(to right, var(--accent) calc(11px + (100% - 22px) * var(--at)), var(--switch-off) 0); --ring: 0 1px 4px rgb(0 0 0 / 0.45); }
+    .slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); }
+    .slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+    .slider::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 22px; height: 22px; margin-top: -8px; border: 4px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: var(--ring); }
+    .slider::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border: 4px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: var(--ring); }
+  }
   .panel { background: var(--panel); border-radius: 8px; }
   .chip {
     display: inline-flex; align-items: center; gap: 0.35rem; min-height: 34px; min-width: min-content; padding: 0 0.75rem; border-radius: 6px;

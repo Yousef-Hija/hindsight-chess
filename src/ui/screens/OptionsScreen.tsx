@@ -4,7 +4,7 @@ import { claimName, dropName } from '@/store/derived';
 import { useSettings } from '@/store/settings';
 import { showShortcuts } from '@/store/ui';
 import { Icon } from '@/ui/common/Icon';
-import { Toggle } from '@/ui/common/bits';
+import { Slider, Toggle } from '@/ui/common/bits';
 import { LookOptions } from '@/ui/look/LookOptions';
 import { About } from './options/About';
 import { CoachOptions } from './options/CoachOptions';
@@ -33,7 +33,7 @@ export default function OptionsScreen() {
       <Section title="Sound">
         <Toggle id="sound" label="Move and label sounds" checked={s.sound} onChange={(sound) => s.set({ sound })} />
         <label className="label mt-2" htmlFor="volume">Volume</label>
-        <input id="volume" type="range" min={0} max={1} step={0.05} value={s.volume} disabled={!s.sound} onChange={(e) => s.set({ volume: Number(e.target.value) })} onPointerUp={() => { playMove('move'); playLabel('best'); }} className="w-full" />
+        <Slider id="volume" min={0} max={1} step={0.05} value={s.volume} disabled={!s.sound} onChange={(e) => s.set({ volume: Number(e.target.value) })} onPointerUp={() => { playMove('move'); playLabel('best'); }} className="w-full" />
       </Section>
       <Section title="Your usernames">
         <p className="text-muted">Games with these names count as yours in training and insights.</p>

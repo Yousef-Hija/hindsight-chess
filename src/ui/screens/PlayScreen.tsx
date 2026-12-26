@@ -9,7 +9,7 @@ import { useSettings } from '@/store/settings';
 import { Board } from '@/ui/board/Board';
 import { PlayerBar } from '@/ui/board/PlayerBar';
 import { BoardLayout } from '@/ui/common/BoardLayout';
-import { Dialog, Glyph } from '@/ui/common/bits';
+import { Dialog, Glyph, Slider } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
@@ -57,7 +57,7 @@ function Setup() {
             <label className="label mb-0!" htmlFor="strength">Strength</label>
             <output className="font-display text-2xl font-extrabold" htmlFor="strength">{strengthName(config.strength)}</output>
           </div>
-          <input id="strength" type="range" min={MIN_STRENGTH} max={FULL_STRENGTH} step={100} value={config.strength} onChange={(e) => setup({ strength: Number(e.target.value) })} className="mt-2 w-full" />
+          <Slider id="strength" min={MIN_STRENGTH} max={FULL_STRENGTH} step={100} value={config.strength} onChange={(e) => setup({ strength: Number(e.target.value) })} className="mt-2 w-full" />
           <p className="text-sm text-muted">{describeStrength(config.strength)}</p>
         </div>
         <fieldset>

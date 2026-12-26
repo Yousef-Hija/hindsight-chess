@@ -4,7 +4,7 @@ import { COACH_ORDER, VOICES } from '@/core/coach/voices';
 import { useSettings } from '@/store/settings';
 import { CoachFace } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
-import { Toggle } from '@/ui/common/bits';
+import { Slider, Toggle } from '@/ui/common/bits';
 
 /** Who comments on the games, and whether you hear them. */
 export function CoachOptions() {
@@ -42,7 +42,7 @@ export function CoachOptions() {
               </select>
             </label>
             <label><span className="label">Speed <span className="num font-normal text-muted">{s.speechRate.toFixed(1)}×</span></span>
-              <input type="range" min={0.6} max={1.6} step={0.1} value={s.speechRate} onChange={(e) => s.set({ speechRate: Number(e.target.value) })} className="h-10 w-full" />
+              <Slider min={0.6} max={1.6} step={0.1} value={s.speechRate} onChange={(e) => s.set({ speechRate: Number(e.target.value) })} className="h-10 w-full" />
             </label>
             <button type="button" className="btn" onClick={() => (speaking ? stopSpeaking() : speak(`${VOICES[s.coach].hello[0].replace('{moments}', 'three key moments')} [[Nxe5]] was the best move.`, s.coach))}><Icon name={speaking ? 'mute' : 'sound'} size={18} />{speaking ? 'Stop' : 'Listen'}</button>
           </div>

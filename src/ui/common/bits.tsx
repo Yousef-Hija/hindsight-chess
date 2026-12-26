@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { LABELS, type LabelId } from '@/config/labels';
 import type { ColorChar, PieceChar } from '@/core/chess/position';
 import { useSettings } from '@/store/settings';
@@ -91,6 +91,11 @@ export function Toggle({ id, label, hint, checked, onChange }: { id: string; lab
     </label>
   );
 }
+
+/** A slider that looks alike in every browser. */
+export const Slider = ({ value, min, max, className = '', ...rest }: Omit<ComponentProps<'input'>, 'type' | 'value' | 'min' | 'max'> & { value: number; min: number; max: number }) => (
+  <input type="range" value={value} min={min} max={max} className={`slider ${className}`} style={{ '--at': (value - min) / (max - min) } as CSSProperties} {...rest} />
+);
 
 /** A row of choices where one is always on. */
 export function Pick<T extends string>({ legend, value, options, onChange }: { legend: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
