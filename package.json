@@ -1,0 +1,52 @@
+{
+  "name": "hindsight-chess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hindsight: a chess game review platform that runs entirely in the browser.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "openings": "tsx scripts/build-openings.ts",
+    "predev": "npm run assets",
+    "dev": "vite",
+    "prebuild": "npm run assets",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:engine": "vitest run --config vitest.engine.config.ts",
+    "test:e2e": "node e2e/run.mjs",
+    "corpus": "tsx scripts/corpus/run.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/besley": "^6.0.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.0",
+    "chess.js": "^1.4.0",
+    "gifenc": "^1.0.3",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stockfish": "^19.0.2",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.63.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

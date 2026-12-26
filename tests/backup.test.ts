@@ -1,0 +1,119 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { GameReview } from '@/core/review/types';
+import type { GameRecord } from '@/core/types';
+import { getDb, MemoryBackend, setDb } from '@/db/db';
+import { allGamesPgn, deleteEverything, makeBackup, readBackup, restoreBackup, storageFacts } from '@/store/backup';
+import { absorb } from '@/store/derived';
+import { useLibrary } from '@/store/library';
+import { DEFAULT_SETTINGS, knownSettings, useSettings } from '@/store/settings';
+import { useTraining } from '@/store/training';
+import { parsePgn } from '@/core/pgn/parse';
+
+const { game, review } = JSON.parse(readFileSync(new URL('../e2e/fixtures/trap.json', import.meta.url), 'utf8')) as { game: GameRecord; review: GameReview };
+const mine: GameRecord = { ...game, userColor: 'w', review: { state: 'none' } };
+const other: GameRecord = { ...mine, id: 'other', userColor: null, black: { name: 'Somebody else', rating: null } };
+
+async function fresh() {
+  setDb(new MemoryBackend());
+  useLibrary.setState({ loaded: false, games: [] });
+  useTraining.setState({ loaded: false, puzzles: [], log: [], session: null });
+  useSettings.setState({ ...DEFAULT_SETTINGS });
+}
+
+/** A library with one reviewed game, one plain one, and an answered puzzle. */
+async function fill() {
+  await useLibrary.getState().add([mine, other]);
+  await (await getDb()).put('reviews', mine.id, review);
+  await absorb(useLibrary.getState().get(mine.id)!, review);
+  const { puzzles, record } = useTraining.getState();
+  record(puzzles[0].id, 'good');
+  useSettings.getState().set({ board: 'walnut', coach: 'sable', usernames: ['anna'] });
+  return puzzles[0].id;
+}
+
+beforeEach(fresh);
+
+describe('backup', () => {
+  it('brings everything back in an empty browser', async () => {
+    const answered = await fill();
+    const before = { games: useLibrary.getState().games, puzzles: useTraining.getState().puzzles, log: useTraining.getState().log };
+    const { blob, name } = await makeBackup(new Date(2026, 11, 5).getTime());
+    expect(name).toBe('hindsight-2026-12-05.json.gz');
+    await fresh();
+    const b = await readBackup(blob);
+    expect([b.games.length, b.reviews.length, b.answers.length]).toEqual([2, 1, 1]);
+    expect(await restoreBackup(b, true)).toEqual({ games: 2, reviews: 1 });
+    const byId = <T extends { id: string }>(l: T[]) => [...l].sort((x, y) => x.id.localeCompare(y.id));
+    expect(byId(useLibrary.getState().games)).toEqual(byId(before.games));
+    expect(byId(useTraining.getState().puzzles)).toEqual(byId(before.puzzles));
+    expect(useTraining.getState().log).toEqual(before.log);
+    expect(useTraining.getState().puzzles.find((p) => p.id === answered)!.schedule.seen).toBe(1);
+    expect(await (await getDb()).get('reviews', mine.id)).toEqual(review);
+    expect(useSettings.getState()).toMatchObject({ board: 'walnut', coach: 'sable', usernames: ['anna'] });
+  });
+  it('leaves games and training alone that are here already', async () => {
+    const answered = await fill();
+    const b = await readBackup((await makeBackup()).blob);
+    useTraining.getState().record(answered, 'again');
+    useSettings.getState().set({ board: 'plum', usernames: ['bert'] });
+    expect(await restoreBackup(b, false)).toEqual({ games: 0, reviews: 0 });
+    expect(useTraining.getState().puzzles.find((p) => p.id === answered)!.schedule.seen).toBe(2);
+    expect(useTraining.getState().log).toHaveLength(2);
+    expect(useSettings.getState()).toMatchObject({ board: 'plum', usernames: ['bert'] });
+  });
+  it('adds a review to a game that has none yet', async () => {
+    await fill();
+    const b = await readBackup((await makeBackup()).blob);
+    await fresh();
+    await useLibrary.getState().add([mine]);
+    expect(await restoreBackup(b, false)).toEqual({ games: 1, reviews: 1 });
+    expect(useLibrary.getState().get(mine.id)!.review.state).toBe('done');
+  });
+  it('reads files that were not compressed', async () => {
+    await fill();
+    const { blob } = await makeBackup();
+    const text = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    expect((await readBackup(new Blob([text]))).games).toHaveLength(2);
+  });
+  it('refuses other files in plain words', async () => {
+    await expect(readBackup(new Blob(['hello']))).rejects.toThrow('not a Hindsight backup');
+    await expect(readBackup(new Blob(['{"app":"other"}']))).rejects.toThrow('not a Hindsight backup');
+    await expect(readBackup(new Blob([new Uint8Array([0x1f, 0x8b, 1, 2, 3])]))).rejects.toThrow('damaged');
+    await expect(readBackup(new Blob(['{"app":"hindsight","format":99}']))).rejects.toThrow('newer version');
+  });
+  it('skips damaged records and keeps the rest', async () => {
+    const reviewed: GameRecord = { ...mine, review: { state: 'done', preset: 'fast', at: 1, white: 70, black: 80 } };
+    const raw = {
+      app: 'hindsight', format: 1, made: 5, settings: { board: 'nope', coach: 'pip', sound: 'yes', extra: 1 },
+      games: [reviewed, { id: 'broken' }, null, 7, { ...other, moves: [{ san: 'e4' }] }],
+      reviews: [{ ...review, moves: review.moves.map((m, i) => (i === 3 ? { ...m, label: 'amazing' } : m)) }, {}],
+      puzzles: [{ id: 'p', gameId: 'gone', exercise: { fen: 'x' }, schedule: { due: 1 } }], answers: [{ id: 'a' }],
+    };
+    const b = await readBackup(new Blob([JSON.stringify(raw)]));
+    expect(b.games.map((g) => [g.id, g.review.state])).toEqual([[mine.id, 'none']]);
+    expect([b.reviews, b.puzzles, b.answers]).toEqual([[], [], []]);
+    expect(b.settings).toEqual({ coach: 'pip' });
+  });
+});
+
+describe('settings from elsewhere', () => {
+  it('keeps only what fits', () => {
+    // What the Share dialog was set to can come from a file as well.
+    expect(knownSettings({ share: { gifSize: 1e9, gifCount: 3, gifBest: 'yes', theme: 'light', pgn: { clocks: false, lines: 1 }, other: 1 } }).share).toEqual({ ...DEFAULT_SETTINGS.share, gifCount: 3, theme: 'light', pgn: { ...DEFAULT_SETTINGS.share.pgn, clocks: false } });
+    expect(knownSettings({ theme: 'dark', volume: '1', usernames: ['a', 3, null], pieces: 'club', share: null, debug: true })).toEqual({ theme: 'dark', usernames: ['a'], pieces: 'club', debug: true });
+    expect(knownSettings(null)).toEqual({});
+  });
+});
+
+describe('own data', () => {
+  it('can be counted, exported and deleted', async () => {
+    await fill();
+    expect(await storageFacts()).toMatchObject({ games: 2, reviews: 1, stored: false });
+    expect(parsePgn(await allGamesPgn().text())).toHaveLength(2);
+    await deleteEverything();
+    expect(await storageFacts()).toMatchObject({ games: 0, reviews: 0, puzzles: 0, evaluations: 0 });
+    expect([useLibrary.getState().games, useTraining.getState().puzzles, useTraining.getState().log, useSettings.getState().usernames]).toEqual([[], [], [], []]);
+    expect(useSettings.getState().board).toBe('walnut');
+  });
+});

@@ -1,0 +1,7 @@
+node_modules
+dist
+# Copied from node_modules by "npm run assets"
+public/engine
+# Reviews of real games kept by "npm run corpus"
+.corpus
+e2e/shots

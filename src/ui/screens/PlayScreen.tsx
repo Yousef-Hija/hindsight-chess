@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'react';
+import { playMove } from '@/audio/sound';
+import { START_FEN } from '@/core/chess/position';
+import { FULL_STRENGTH, MIN_STRENGTH, strengthName } from '@/core/play/opponent';
+import type { ColorChar } from '@/core/types';
+import { timeLeft, usePlay, type PlayConfig } from '@/store/play';
+import { navigate } from '@/store/route';
+import { useSettings } from '@/store/settings';
+import { Board } from '@/ui/board/Board';
+import { MiniBoard } from '@/ui/board/MiniBoard';
+import { PlayerBar } from '@/ui/board/PlayerBar';
+import { BoardLayout } from '@/ui/common/BoardLayout';
+import { Dialog, Glyph } from '@/ui/common/bits';
+import { Icon } from '@/ui/common/Icon';
+import { useKeys } from '@/ui/common/useKeys';
+import { San } from '@/ui/panels/San';
+
+const CLOCKS: { label: string; base: number | null; increment: number }[] = [
+  { label: 'No clock', base: null, increment: 0 },
+  { label: '3+2', base: 180, increment: 2 },
+  { label: '5+0', base: 300, increment: 0 },
+  { label: '10+0', base: 600, increment: 0 },
+  { label: '15+10', base: 900, increment: 10 },
+  { label: '30+0', base: 1800, increment: 0 },
+];
+
+const describeStrength = (r: number): string =>
+  r < 700 ? 'New to the game: misses most threats'
+    : r < 1100 ? 'Beginner: sees simple captures, hangs pieces'
+      : r < 1500 ? 'Casual: plays like many online players'
+        : r < 2000 ? 'Club player: solid, few free pieces'
+          : r < 2500 ? 'Expert: punishes most errors'
+            : r < FULL_STRENGTH ? 'Master: very hard to beat' : 'The engine with nothing held back';
+
+export default function PlayScreen() {
+  const status = usePlay((s) => s.status);
+  const resume = usePlay((s) => s.resume);
+  useEffect(() => resume(), [resume]);
+  return status === 'setup' ? <Setup /> : <Game />;
+}
+
+function Setup() {
+  const { config, setup, start } = usePlay();
+  const [color, setColor] = useState<ColorChar | 'random'>(config.color);
+  const custom = config.initialFen !== START_FEN;
+  const begin = () => start({ ...config, color: color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color } satisfies PlayConfig);
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
+      <h1 className="text-3xl md:text-4xl">Play the computer</h1>
+      <p className="mt-2 text-muted">Finished games go to your list, ready to review.</p>
+      <div className="panel mt-6 grid gap-6 p-5 md:p-6">
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <label className="label mb-0!" htmlFor="strength">Strength</label>
+            <output className="font-display text-2xl font-semibold" htmlFor="strength">{strengthName(config.strength)}</output>
+          </div>
+          <input id="strength" type="range" min={MIN_STRENGTH} max={FULL_STRENGTH} step={100} value={config.strength} onChange={(e) => setup({ strength: Number(e.target.value) })} className="mt-2 w-full accent-[var(--text)]" />
+          <p className="text-sm text-muted">{describeStrength(config.strength)}</p>
+        </div>
+        <fieldset>
+          <legend className="label">Your pieces</legend>
+          <div className="flex flex-wrap gap-2">
+            {([['w', 'White'], ['b', 'Black'], ['random', 'Random']] as const).map(([v, label]) => (
+              <button key={v} type="button" className="chip min-h-12! px-4!" aria-pressed={color === v} onClick={() => setColor(v)}>
+                {v !== 'random' && <Glyph type="k" side={v} size={24} />}{label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="label">Clock</legend>
+          <div className="flex flex-wrap gap-2">
+            {CLOCKS.map((c) => (
+              <button key={c.label} type="button" className="chip" aria-pressed={config.base === c.base && config.increment === c.increment} onClick={() => setup({ base: c.base, increment: c.increment })}>{c.label}</button>
+            ))}
+          </div>
+        </fieldset>
+        {custom && (
+          <div className="flex items-center gap-3">
+            <MiniBoard fen={config.initialFen} orientation={color === 'b' ? 'b' : 'w'} size={88} />
+            <div>
+              <p className="font-semibold">Starting from your position</p>
+              <button type="button" className="btn btn-quiet -ml-3" onClick={() => setup({ initialFen: START_FEN })}>Use the normal start</button>
+            </div>
+          </div>
+        )}
+        <button type="button" className="btn btn-solid btn-lg" onClick={begin}>Start game</button>
+      </div>
+    </div>
+  );
+}
+
+/** Player bar with a running clock. Ticks on its own so the board does not re-render ten times a second. */
+function ClockBar({ color }: { color: ColorChar }) {
+  const s = usePlay();
+  const [, tick] = useState(0);
+  const mine = s.config.color === color;
+  const active = s.status === 'playing' && s.fen.split(' ')[1] === color;
+  useEffect(() => {
+    if (!active || s.turnAt === null) return;
+    const t = setInterval(() => tick((n) => n + 1), 100);
+    return () => clearInterval(t);
+  }, [active, s.turnAt]);
+  const me = useSettings((x) => x.usernames[0]) ?? 'You';
+  const left = timeLeft(s, color);
+  return (
+    <PlayerBar name={mine ? me : 'Computer'} rating={mine ? null : s.config.strength >= FULL_STRENGTH ? null : s.config.strength} color={color} fen={s.fen}
+      clock={left === null ? null : left / 1000} active={active} note={!mine && s.thinking ? 'thinking' : undefined} />
+  );
+}
+
+function Game() {
+  const s = usePlay();
+  const [asking, setAsking] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const last = s.moves.at(-1);
+  useKeys({ f: s.flip });
+  const rows: { n: number; white?: string; black?: string }[] = [];
+  const offset = s.config.initialFen.split(' ')[1] === 'b' ? 1 : 0;
+  s.moves.forEach((m, i) => {
+    const slot = i + offset;
+    const row = Math.floor(slot / 2);
+    rows[row] ??= { n: Number(s.config.initialFen.split(' ')[5] ?? 1) + row };
+    rows[row][slot % 2 ? 'black' : 'white'] = m.san;
+  });
+  const flipped = s.orientation === 'w' ? 'b' : 'w';
+  return (
+    <BoardLayout
+      orientation={s.orientation}
+      top={<ClockBar color={flipped} />}
+      bottom={<ClockBar color={s.orientation} />}
+      board={<Board fen={s.fen} orientation={s.orientation} lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null} movable={s.status === 'playing' ? s.config.color : 'none'} onMove={s.move} onIllegal={() => playMove('illegal')} />}
+    >
+      <header className="border-b border-line px-4 py-3">
+        <h1 className="text-lg">{s.finish ? s.finish.reason : s.thinking ? 'The computer is thinking' : 'Your move'}</h1>
+        <p className="text-sm text-muted" role="status">{s.notice ?? `Computer strength: ${strengthName(s.config.strength)}`}</p>
+      </header>
+      <ol className="thin-scroll min-h-40 flex-1 overflow-y-auto py-2 flat:max-h-56" aria-label="Moves">
+        {rows.map((r) => (
+          <li key={r.n} className="grid grid-cols-[3rem_1fr_1fr] px-3 py-1 odd:bg-raised/45">
+            <span className="num text-sm text-faint">{r.n}.</span>
+            <span className="font-semibold">{r.white ? <San san={r.white} /> : '...'}</span>
+            <span className="font-semibold">{r.black && <San san={r.black} />}</span>
+          </li>
+        ))}
+      </ol>
+      {s.status === 'playing' ? (
+        asking ? (
+          <div className="flex items-center gap-2 border-t border-line p-3">
+            <span className="flex-1 font-semibold">Give up this game?</span>
+            <button type="button" className="btn text-danger" onClick={() => { setAsking(false); s.resign(); }}>Resign</button>
+            <button type="button" className="btn" onClick={() => setAsking(false)}>Keep playing</button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-4 gap-1.5 border-t border-line p-2">
+            <button type="button" className="btn px-1!" disabled={s.moves.length < 1} onClick={s.takeback}><Icon name="back" size={17} />Undo</button>
+            <button type="button" className="btn px-1!" onClick={() => void s.offerDraw()}>Draw</button>
+            <button type="button" className="btn px-1!" onClick={() => setAsking(true)}><Icon name="flag" size={17} />Resign</button>
+            <button type="button" className="btn px-1!" onClick={s.flip}><Icon name="flip" size={17} />Flip</button>
+          </div>
+        )
+      ) : (
+        <div className="grid gap-2 border-t border-line p-3"><EndButtons /></div>
+      )}
+      {s.finish && !dismissed && (
+        <Dialog title={s.finish.reason} onClose={() => setDismissed(true)}>
+          <p className="mb-4 text-muted">
+            {s.moves.length < 2 ? 'The game was too short to save.' : `${Math.ceil(s.moves.length / 2)} moves, saved to your games.`}
+          </p>
+          <div className="grid gap-2"><EndButtons /></div>
+        </Dialog>
+      )}
+    </BoardLayout>
+  );
+}
+
+function EndButtons() {
+  const { savedId, newGame } = usePlay();
+  return (
+    <>
+      {savedId && <button type="button" className="btn btn-solid btn-lg" onClick={() => navigate({ screen: 'review', id: savedId })}>Review this game</button>}
+      <button type="button" className="btn btn-lg" onClick={newGame}>New game</button>
+    </>
+  );
+}

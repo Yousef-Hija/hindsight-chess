@@ -1,0 +1,15 @@
+import { explore, gameKeys, openingOf } from '@/core/stats/explorer';
+import { START_FEN } from '@/core/chess/position';
+import { loadCorpus, sample, toGameRecord } from '../corpus/games';
+import { nodeBook } from '../lib/node-data';
+const games = sample(await loadCorpus(), 5000, 5).map(toGameRecord);
+let t = performance.now();
+games.forEach(gameKeys);
+console.log(`keys for ${games.length} games: ${(performance.now() - t).toFixed(0)} ms`);
+t = performance.now();
+const v = explore(games, START_FEN);
+console.log(`explore: ${(performance.now() - t).toFixed(1)} ms`, v.games, v.moves.slice(0, 4));
+const book = nodeBook();
+t = performance.now();
+const names = games.map((g) => openingOf(g, book)?.name);
+console.log(`names: ${(performance.now() - t).toFixed(1)} ms`, names.slice(0, 5), names.filter((n) => !n).length, 'without a name');

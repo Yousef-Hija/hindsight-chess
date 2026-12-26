@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react';
+import { download } from '@/share/deliver';
+import { useUi } from '@/store/ui';
+import { Icon } from './Icon';
+
+function Notice({ urgent, text, onClose, children }: { urgent?: boolean; text: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div role={urgent ? 'alert' : 'status'} className={`panel flex items-center justify-end gap-2 py-2 pr-2 pl-4 shadow-panel ${urgent ? 'max-sm:flex-wrap' : ''}`}>
+      <span className={`flex-1 ${urgent ? 'max-sm:basis-full max-sm:pt-1 max-sm:pr-2' : ''}`}>{text}</span>
+      {children}
+      <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Close this message" onClick={onClose}><Icon name="close" size={18} /></button>
+    </div>
+  );
+}
+
+const saveBackup = async (): Promise<void> => {
+  const { makeBackup } = await import('@/store/backup');
+  const { blob, name } = await makeBackup();
+  download(blob, name);
+};
+
+/** Messages that matter on every screen. */
+export function Notices() {
+  const { update, unsaved } = useUi();
+  if (!update && !unsaved) return null;
+  return (
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-30 grid w-max max-w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 gap-2 side:bottom-5">
+      {unsaved && (
+        <Notice urgent text="This browser has no space left. New games and reviews last only until you close the page." onClose={() => useUi.setState({ unsaved: false })}>
+          <button type="button" className="btn btn-solid min-h-9!" onClick={() => void saveBackup()}>Save a backup</button>
+        </Notice>
+      )}
+      {update && (
+        <Notice text="A new version is ready." onClose={() => useUi.setState({ update: null })}>
+          <button type="button" className="btn btn-solid min-h-9!" onClick={update}>Reload</button>
+        </Notice>
+      )}
+    </div>
+  );
+}

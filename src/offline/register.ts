@@ -1,0 +1,43 @@
+/** Starts the service worker, and tells the app when a new version is waiting. */
+import { MAIA_LEVELS } from '@/core/maia/predictor';
+import { useUi } from '@/store/ui';
+import { canThread } from '@/workers/engine';
+
+/** The large files this device will want, fetched early so the first review starts at once and works offline. */
+const engineFiles = (): string[] => {
+  // Reviews run the plain build in several workers. Live analysis runs the threaded one where it can.
+  const builds = ['stockfish-19-lite-single', ...(canThread() ? ['stockfish-19-lite'] : [])];
+  return [...builds.flatMap((b) => [`engine/${b}.js`, `engine/${b}.wasm`]), ...MAIA_LEVELS.map((l) => `maia/maia-${l}.pb.gz`)];
+};
+
+const savesData = (): boolean => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+export function startOffline(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  const { serviceWorker } = navigator;
+  let reloading = false;
+  const offer = (worker: ServiceWorker) =>
+    useUi.setState({
+      update: () => {
+        serviceWorker.addEventListener('controllerchange', () => {
+          if (!reloading) location.reload();
+          reloading = true;
+        });
+        worker.postMessage('take-over');
+      },
+    });
+  // Some frames and browser extensions forbid service workers. The app then simply needs a network.
+  serviceWorker.register(new URL('sw.js', document.baseURI), { updateViaCache: 'none' }).then((registration) => {
+    if (registration.waiting && serviceWorker.controller) offer(registration.waiting);
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => {
+        // Without a controller this is the first visit, not an update.
+        if (worker.state === 'installed' && serviceWorker.controller) offer(worker);
+      });
+    });
+  }).catch(() => {});
+  void serviceWorker.ready.then((registration) => setTimeout(() => {
+    if (!savesData()) registration.active?.postMessage({ keep: engineFiles() });
+  }, 4000));
+}

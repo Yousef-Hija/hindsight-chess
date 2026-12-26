@@ -1,0 +1,245 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { playMove } from '@/audio/sound';
+import { PRESETS } from '@/config/engine';
+import type { ColorChar } from '@/core/chess/position';
+import { coachScript } from '@/core/coach/comment';
+import type { GameReview, Score } from '@/core/review/types';
+import { graphPoints, phaseStarts, scoreAt } from '@/core/review/view';
+import type { GameRecord } from '@/core/types';
+import { openReview } from '@/store/derived';
+import { useLibrary } from '@/store/library';
+import { useReviews } from '@/store/reviews';
+import { navigate } from '@/store/route';
+import { boardView, useSession, type Mode } from '@/store/session';
+import { useSettings, type DepthPreset } from '@/store/settings';
+import { useSolver } from '@/store/solver';
+import type { Arrow } from '@/ui/board/Arrows';
+import { LINE_COLOR, lineArrows } from '@/ui/board/lineArrows';
+import { Board, type SquareMark } from '@/ui/board/Board';
+import { PlayerBar } from '@/ui/board/PlayerBar';
+import { EvalGraph } from '@/ui/charts/EvalGraph';
+import { BoardLayout } from '@/ui/common/BoardLayout';
+import { Icon } from '@/ui/common/Icon';
+import { CoachFace, CoachText } from '@/ui/common/Coach';
+import { Empty, LabelIcon, Progress } from '@/ui/common/bits';
+import { useKeys } from '@/ui/common/useKeys';
+import { useLive, type LiveState } from '@/ui/common/useLive';
+import { Controls, useAutoplay } from '@/ui/panels/Controls';
+import { MoveList } from '@/ui/panels/MoveList';
+import { CoachCard, showBestLine, showTrap } from '@/ui/review/CoachCard';
+import { DebugPanel } from '@/ui/review/DebugPanel';
+import { LinePanel } from '@/ui/review/LinePanel';
+import { ProgressPanel } from '@/ui/review/ProgressPanel';
+import { Report } from '@/ui/review/Report';
+import { RetryPanel } from '@/ui/review/RetryPanel';
+import { StoryPanel } from '@/ui/review/StoryPanel';
+import { solverBoard, THREAT_COLOR } from '@/ui/training/solverBoard';
+
+const ShareDialog = lazy(() => import('@/ui/share/ShareDialog'));
+
+const TABS: [Mode, string][] = [['summary', 'Report'], ['moves', 'Moves'], ['moments', 'Moments'], ['retry', 'Retry'], ['story', 'Story']];
+
+/** The clock of each side at a point in the game. */
+function clockAt(game: GameRecord, ply: number, color: ColorChar): number | null {
+  if (!game.moves.some((m) => m.clock !== undefined)) return null;
+  const offset = game.initialFen.split(' ')[1] === 'b' ? 1 : 0;
+  for (let i = ply - 1; i >= 0; i--) if ((i + offset) % 2 === (color === 'w' ? 0 : 1)) return game.moves[i].clock ?? null;
+  return game.timeControl.base;
+}
+
+export function ReviewScreen({ id }: { id: string }) {
+  const loaded = useLibrary((s) => s.loaded);
+  const game = useLibrary((s) => s.games.find((g) => g.id === id));
+  const open = useSession((s) => s.game?.id === id);
+  const state = game?.review.state;
+  // Open the game with its stored review. A review that finishes later arrives through the reviews store.
+  useEffect(() => {
+    if (!game) return;
+    if (useSession.getState().game?.id === game.id) return useSession.setState({ game });
+    useSession.getState().open(game, null);
+    if (game.review.state === 'none') {
+      if (useSettings.getState().autoReview) useReviews.getState().start(game.id);
+      return;
+    }
+    if (game.review.state !== 'done') return;
+    void openReview(game).then((r) => {
+      if (r && useSession.getState().game?.id === game.id) useSession.getState().setReview(r);
+    });
+  }, [game]);
+  useEffect(() => () => useSession.getState().close(), []);
+  if (loaded && !game)
+    return <Empty main title="Game not found" action={<button type="button" className="btn btn-solid" onClick={() => navigate({ screen: 'games' })}>Your games</button>}>It may have been deleted from this browser.</Empty>;
+  if (!game || !open) return <p className="p-8 text-muted">Opening the game</p>;
+  return <OpenGame game={game} pending={state === 'done'} />;
+}
+
+function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
+  const session = useSession();
+  const settings = useSettings();
+  const solver = useSolver();
+  const { review, ply, mode, orientation, variation, tour } = session;
+  const retrying = mode === 'retry' && solver.exercise !== null;
+  const { fen, lastMove } = boardView(session);
+  const live = useLive(fen, { enabled: variation !== null });
+  const index = ply - 1;
+  const move = review?.moves[index];
+  const [sharing, setSharing] = useState(false);
+  useAutoplay();
+  useKeys({
+    ArrowLeft: () => !retrying && session.step(-1),
+    ArrowRight: () => !retrying && session.step(1),
+    ArrowUp: () => !retrying && session.goto(0),
+    ArrowDown: () => !retrying && session.goto(session.fens.length - 1),
+    f: session.flip,
+    ' ': () => !retrying && session.setAutoplay(!session.autoplay),
+    Escape: () => (variation ? session.leaveVariation() : tour ? session.setTour(null) : undefined),
+    n: () => (tour ? session.tourStep(1) : review && session.setMode('moments')),
+    p: () => tour && session.tourStep(-1),
+    b: () => move && review && showBestLine(review, index),
+    t: () => move?.label === 'tricky' && review && showTrap(review, index),
+    r: () => move && review && session.startRetry(index),
+    h: () => retrying && solver.hint(),
+    s: () => setSharing(true),
+    d: () => settings.set({ debug: !settings.debug }),
+  });
+
+  // ---- what the board shows ----
+  const board = useMemo((): { fen: string; lastMove: { from: string; to: string } | null; label: GameReview['moves'][number]['label'] | null; arrows: Arrow[]; marks: SquareMark[]; movable: ColorChar | 'both' | 'none' } => {
+    if (retrying) return solverBoard(solver)!;
+    const arrows: Arrow[] = [];
+    if (variation) {
+      if (settings.bestArrow && live.result) arrows.push(...lineArrows(live.result.lines.slice(0, 1)));
+    } else if (review) {
+      const threat = review.moves[ply]?.threat;
+      if (settings.threatArrow && threat) arrows.push({ from: threat.uci.slice(0, 2), to: threat.uci.slice(2, 4), color: THREAT_COLOR, opacity: 0.7 });
+      if (settings.bestArrow && move?.bestUci && move.bestUci !== move.uci && !['best', 'brilliant', 'great', 'book', 'forced'].includes(move.label))
+        arrows.push({ from: move.bestUci.slice(0, 2), to: move.bestUci.slice(2, 4), color: LINE_COLOR });
+    }
+    return { fen, lastMove, label: variation ? null : (move?.label ?? null), arrows, marks: [], movable: 'both' };
+  }, [retrying, solver, variation, live.result, review, ply, move, fen, lastMove, settings.bestArrow, settings.threatArrow]);
+
+  // The bar keeps its last reading while the engine starts on a new position.
+  const lastScore = useRef<Score | null>(null);
+  const score = retrying ? null : variation ? (live.result?.score ?? lastScore.current) : review ? scoreAt(review, ply) : null;
+  if (!retrying) lastScore.current = score;
+
+  const bar = (color: ColorChar) => {
+    const p = color === 'w' ? game.white : game.black;
+    return (
+      <PlayerBar name={p.name} rating={p.rating} title={p.title} color={color} fen={board.fen} clock={clockAt(game, variation?.basePly ?? ply, color)}
+        active={board.fen.split(' ')[1] === color} note={game.userColor === color ? 'You' : undefined} />
+    );
+  };
+  return (
+    <BoardLayout
+      orientation={orientation}
+      score={settings.evalBar && !retrying && (review || variation) ? score : undefined}
+      top={bar(orientation === 'w' ? 'b' : 'w')}
+      bottom={bar(orientation)}
+      board={
+        <Board fen={board.fen} orientation={orientation} lastMove={board.lastMove} label={board.label} arrows={board.arrows} marks={board.marks} movable={board.movable}
+          onMove={(uci) => (retrying ? void solver.answer(uci) : session.play(uci))} onIllegal={() => playMove('illegal')} />
+      }
+    >
+      <header className="border-b border-line">
+        <div className="flex items-center gap-1 py-1.5 pr-3 pl-1.5">
+          <button type="button" className="btn btn-quiet btn-icon" aria-label="Back to games" onClick={() => navigate({ screen: 'games' })}><Icon name="back" /></button>
+          <h1 className="flex-1 truncate text-[1.05rem]">{game.opening ?? `${game.white.name} against ${game.black.name}`}</h1>
+          <button type="button" className="btn btn-quiet min-h-9! px-2.5!" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={18} />Share</button>
+        </div>
+        {review && (
+          <div role="tablist" aria-label="Review" className="flex gap-1 px-2 pb-2">
+            {TABS.map(([m, label]) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} className="chip flex-auto justify-center px-1! max-sm:text-[0.82rem]" onClick={(e) => { session.setMode(m); if (e.detail) e.currentTarget.blur(); }}>{label}</button>
+            ))}
+          </div>
+        )}
+      </header>
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />
+        </Suspense>
+      )}
+      {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : pending ? <p className="p-4 text-muted">Opening the review</p> : (
+        <>
+          {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : <ProgressPanel game={game} />}
+          <div className="min-h-40 flex-1 overflow-hidden border-t border-line *:h-full flat:*:max-h-72"><MoveList game={game} review={null} ply={ply} onPick={session.goto} /></div>
+          <Controls className="border-t border-line" />
+        </>
+      )}
+    </BoardLayout>
+  );
+}
+
+function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameReview; fen: string; live: LiveState }) {
+  const { mode, ply, variation, tour } = useSession();
+  const { goto, setTour, tourStep } = useSession.getState();
+  const debug = useSettings((s) => s.debug);
+  const points = useMemo(() => graphPoints(review), [review]);
+  const phases = useMemo(() => phaseStarts(review), [review]);
+  const coach = useSettings((s) => s.coach);
+  const script = useMemo(() => coachScript(game, review, coach), [game, review, coach]);
+  if (mode === 'retry') return <RetryPanel game={game} review={review} />;
+  const job = <RunningJob gameId={game.id} />;
+  let line: ReactNode = null;
+  if (variation) {
+    const m = review.moves[variation.basePly - 1];
+    const reply = variation.kind === 'trap' ? m?.trap?.replies[0] : null;
+    const note = reply && m.trap ? `${reply.san} ${reply.why}, so it is easy to play. It gives up ${reply.loss.toFixed(2)} expected points.${m.trap.sprung === null ? '' : m.trap.sprung ? ' In the game the opponent went wrong here.' : ' In the game the opponent saw through it.'}` : null;
+    line = <LinePanel variation={variation} fen={fen} live={live} note={note} />;
+  }
+  if (mode === 'summary' && !variation) return <>{job}<Report game={game} review={review} intro={<div className="flex items-center gap-3 px-4 py-3"><CoachFace size={52} /><p className="flex-1"><CoachText text={script[0]} /></p></div>} /><AboutReview game={game} review={review} /></>;
+  if (mode === 'story' && !variation) return <>{job}<StoryPanel game={game} review={review} /><Controls className="border-t border-line bg-panel flat:sticky flat:bottom-0 flat:z-10" /></>;
+  const stop = tour ? tour.plies.indexOf(ply) : -1;
+  return (
+    <>
+      {job}
+      {tour && !variation && (
+        <div className="flex items-center gap-1 border-b border-line bg-raised px-3 py-1">
+          {tour.label && <LabelIcon id={tour.label} size={18} />}
+          <p className="flex-1 pl-1 text-sm font-semibold">{tour.title}{stop >= 0 ? <span className="num font-normal text-muted">, {stop + 1} of {tour.plies.length}</span> : ''}</p>
+          <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Previous stop" disabled={!tour.plies.some((p) => p < ply)} onClick={() => tourStep(-1)}><Icon name="prev" size={18} /></button>
+          <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Next stop" disabled={!tour.plies.some((p) => p > ply)} onClick={() => tourStep(1)}><Icon name="next" size={18} /></button>
+          {mode !== 'moments' && <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="End this tour" onClick={() => setTour(null)}><Icon name="close" size={18} /></button>}
+        </div>
+      )}
+      {line ?? <div className="border-b border-line"><CoachCard game={game} review={review} ply={ply} text={script[ply]} /></div>}
+      <div className="thin-scroll flex min-h-0 flex-1 flex-col roomy:overflow-y-auto">
+        {debug && ply > 0 && !variation && <div className="border-b border-line"><DebugPanel game={game} review={review} index={ply - 1} /></div>}
+        <div className="px-3 pt-3 pb-1"><EvalGraph points={points} ply={variation?.basePly ?? ply} onPick={(p) => goto(p)} height={72} phases={phases} /></div>
+        <div className="min-h-44 flex-1 overflow-hidden *:h-full flat:*:max-h-72"><MoveList game={game} review={review} ply={variation?.basePly ?? ply} onPick={goto} highlight={tour?.plies} /></div>
+      </div>
+      <Controls className="border-t border-line bg-panel flat:sticky flat:bottom-0 flat:z-10" />
+    </>
+  );
+}
+
+/** A deeper review running while the finished one is on screen. */
+function RunningJob({ gameId }: { gameId: string }) {
+  const job = useReviews((s) => s.jobs[gameId]);
+  if (!job || job.state === 'failed') return null;
+  return (
+    <div className="flex items-center gap-3 border-b border-line px-4 py-2 text-sm">
+      <span className="whitespace-nowrap">{PRESETS[job.preset].label} review</span>
+      <div className="flex-1"><Progress value={job.progress?.fraction ?? 0} label="Review progress" /></div>
+      <button type="button" className="btn min-h-8! px-3! text-sm" onClick={() => useReviews.getState().cancel(gameId)}>Cancel</button>
+    </div>
+  );
+}
+
+function AboutReview({ game, review }: { game: GameRecord; review: GameReview }) {
+  const running = useReviews((s) => Boolean(s.jobs[game.id]));
+  const order = Object.keys(PRESETS) as DepthPreset[];
+  const deeper = order.slice(order.indexOf(review.preset as DepthPreset) + 1);
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-4 py-2 text-sm text-muted">
+      <span className="grow whitespace-nowrap">Depth {review.depth}, {review.engine}</span>
+      {game.url && <a href={game.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">Original game<Icon name="external" size={14} /></a>}
+      {!running && deeper.length > 0 && (
+        <span className="flex gap-3">
+          {deeper.map((p) => <button key={p} type="button" className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" onClick={() => useReviews.getState().start(game.id, p)}>Review at {PRESETS[p].label}</button>)}
+        </span>
+      )}
+    </p>
+  );
+}
