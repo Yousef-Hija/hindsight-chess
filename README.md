@@ -101,6 +101,8 @@ review goes on where it stopped and a position is never searched twice.
 | Standard | 18 | 21 | 2 minutes |
 | Deep | 22 | 25 | 6 minutes |
 
+A game with many mistakes takes longer, as more of its moves get a second look: 64 moves between players rated 600 took 5 minutes at Standard.
+
 ## Put it online
 
 The website is the `gh-pages` branch of this repository. Every push to `main` is tested and built, and the result replaces that
