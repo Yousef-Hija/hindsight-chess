@@ -97,7 +97,7 @@ for (const { name, record, review } of reviews) {
   const hits = review.moves.filter((m) => list.has(m.label));
   if (hits.length) console.log(`\n${name}`);
   for (const m of hits) {
-    console.log(`  ${LABELS[m.label].name.toUpperCase()} ${place(review, m)}  E ${m.before.toFixed(2)}>${m.after.toFixed(2)} second ${m.second?.toFixed(2)} L ${m.loss.toFixed(3)} score ${formatScore(m.score)} find ${m.likelihood === null ? '-' : `${Math.round(m.likelihood * 100)}%`}`);
+    console.log(`  ${LABELS[m.label].name.toUpperCase()} ${place(review, m)}  E ${m.before.toFixed(2)}>${m.after.toFixed(2)} second ${m.second?.toFixed(2)} L ${m.loss.toFixed(3)} score ${formatScore(m.score)}`);
     console.log(`    ${fens[m.index]}`);
     console.log(`    best ${text(fens[m.index], m.bestLine)}  | reply ${text(fens[m.index + 1], m.reply)}`);
     if (m.sacrifice && m.label === 'brilliant') console.log(`    offers ${m.sacrifice.piece} ${m.sacrifice.square} ${m.sacrifice.offered}-${m.sacrifice.regained}, accept ${text(fens[m.index + 1], m.sacrifice.line ?? [], 9)}`);
@@ -113,7 +113,7 @@ if (args.near) {
       const failed = rule.parts.filter((p) => !p.any && !p.ok);
       if (rule.passed || failed.length !== 1 || rule.parts.length < 3) continue;
       console.log(`  ${name} ${place(review, m)} is ${m.label}: ${failed[0].text}`);
-      console.log(`    ${review.positions[m.index].fen}  E ${m.before.toFixed(2)}>${m.after.toFixed(2)} second ${m.second?.toFixed(2)} find ${m.likelihood === null ? '-' : `${Math.round(m.likelihood * 100)}%`}`);
+      console.log(`    ${review.positions[m.index].fen}  E ${m.before.toFixed(2)}>${m.after.toFixed(2)} second ${m.second?.toFixed(2)}`);
       if (m.sacrifice) console.log(`    offers ${m.sacrifice.piece} ${m.sacrifice.square} ${m.sacrifice.offered}-${m.sacrifice.regained}, reply ${text(review.positions[m.index + 1].fen, m.reply, 9)}`);
     }
   }

@@ -7,8 +7,9 @@ import { EnginePool } from '@/core/engine/pool';
 
 const BIN = fileURLToPath(new URL('../../node_modules/stockfish/bin/stockfish-19-lite-single.js', import.meta.url));
 
-export function nodeTransport(): Transport {
-  const child = spawn(process.execPath, [BIN], { stdio: ['pipe', 'pipe', 'ignore'] });
+/** The bundled engine, or any other UCI engine by its path. */
+export function nodeTransport(engine?: string): Transport {
+  const child = spawn(engine ?? process.execPath, engine ? [] : [BIN], { stdio: ['pipe', 'pipe', 'ignore'] });
   let onLine: (l: string) => void = () => {};
   let onError: (e: Error) => void = () => {};
   createInterface({ input: child.stdout }).on('line', (l) => onLine(l.trim()));
@@ -23,5 +24,5 @@ export function nodeTransport(): Transport {
   };
 }
 
-export const nodeEngine = (hashMb = 32): EngineClient => new EngineClient(nodeTransport(), { threads: 1, hashMb });
-export const nodePool = (size: number, hashMb = 32): EnginePool => new EnginePool(() => nodeEngine(hashMb), size);
+export const nodeEngine = (hashMb = 32, engine?: string): EngineClient => new EngineClient(nodeTransport(engine), { threads: 1, hashMb });
+export const nodePool = (size: number, hashMb = 32, engine?: string): EnginePool => new EnginePool(() => nodeEngine(hashMb, engine), size);

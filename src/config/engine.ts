@@ -21,7 +21,7 @@ export const PRESETS: Record<DepthPreset, PresetConfig> = {
 /** What usually follows the first pass of a review, measured on real games. Only used to say how much time is left. */
 export const PACE = {
   /** Share of the positions still to be judged that will get a second look. */
-  recheckShare: 0.25,
+  recheckShare: 0.3,
   /** Searches per worker in the second round of second looks, on average. */
   secondRound: 0.5,
 } as const;

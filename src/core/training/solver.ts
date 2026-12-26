@@ -44,8 +44,10 @@ export const gradeFor = (o: { solved: boolean; misses: number; hints: number }):
 
 /** What an answer costs and how play goes on, from what the review has seen. Null when it takes a search. */
 export function knownAnswer(e: Exercise, uci: string): { loss: number; reply: string[] } | null {
+  // Moves the review has judged keep the cost it gave them.
+  const judged = e.known?.find((m) => m.uci === uci);
+  if (judged) return { loss: judged.loss, reply: judged.reply };
   const best = e.lines[0];
   const line = e.lines.find((l) => l.pv[0] === uci);
-  if (best && line) return { loss: Math.max(0, expectedPoints(best.score, e.side, e.k) - expectedPoints(line.score, e.side, e.k)), reply: line.pv.slice(1) };
-  return e.known?.find((m) => m.uci === uci) ?? null;
+  return best && line ? { loss: Math.max(0, expectedPoints(best.score, e.side, e.k) - expectedPoints(line.score, e.side, e.k)), reply: line.pv.slice(1) } : null;
 }

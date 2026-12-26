@@ -24,9 +24,9 @@ export async function launch({ width = 1360, height = 860, scale = 1, dark = tru
 
 export const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 
-/** Puts finished reviews into the browser's storage. Returns the first game's id. */
-export async function seed(page, ...names) {
-  const items = names.map(fixture);
+/** Puts finished reviews into the browser's storage: fixtures by name, or as they are given. Returns the first game's id. */
+export async function seed(page, ...wanted) {
+  const items = wanted.map((x) => (typeof x === 'string' ? fixture(x) : x));
   await page.goto(BASE);
   await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === 'hindsight'));
   await page.evaluate(async (list) => {

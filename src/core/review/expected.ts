@@ -14,6 +14,20 @@ export function expectedPoints(score: Score, side: ColorChar, k: number = EXPECT
   return side === 'w' ? white : 1 - white;
 }
 
-/** Move accuracy (0 to 100) from the expected points it lost. */
-export const moveAccuracy = (loss: number): number =>
-  Math.min(100, Math.max(0, ACCURACY.a * Math.exp(-ACCURACY.b * 100 * loss) - ACCURACY.c));
+export interface AccuracyCurve {
+  half: number;
+  power: number;
+  decay: number;
+}
+
+/** Expected points on the curve that accuracy is counted with: flat around equality, steepest one to three pawns ahead or behind. */
+export function accuracyPoints(score: Score, side: ColorChar, { half, power }: AccuracyCurve = ACCURACY): number {
+  if (score.cp === undefined) return expectedPoints(score, side);
+  const lead = Math.abs(score.cp / 100) ** power;
+  const edge = lead / (lead + half ** power) / 2;
+  return (score.cp > 0) === (side === 'w') ? 0.5 + edge : 0.5 - edge;
+}
+
+/** Accuracy of a move (0 to 100), from the score with best play and the score after it. */
+export const moveAccuracy = (best: Score, played: Score, side: ColorChar, curve: AccuracyCurve = ACCURACY): number =>
+  100 * Math.exp(-curve.decay * Math.max(0, accuracyPoints(best, side, curve) - accuracyPoints(played, side, curve)));

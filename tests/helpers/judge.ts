@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { START_FEN } from '@/core/chess/position';
 import { terminalEval, terminalScore } from '@/core/engine/terminal';
 import { classify, moveFacts, staticFacts, type GameFacts, type MoveFacts } from '@/core/review/classify';
-import type { PositionEval, Score, TraceEntry, TrapCheck } from '@/core/review/types';
+import type { PositionEval, Score, ThreatInfo, TraceEntry, TrapCheck } from '@/core/review/types';
 import type { LabelId } from '@/config/labels';
 import type { GameMove } from '@/core/types';
 
@@ -40,9 +40,9 @@ export function judge(o: {
   then?: Lines;
   ratings?: [number | null, number | null];
   theory?: boolean[];
-  likelihood?: number[];
-  glance?: boolean[];
   traps?: (TrapCheck | null)[];
+  /** What each move threatens. Without it, nobody has looked. */
+  threats?: (ThreatInfo | null)[];
 }): Judged {
   const chess = new Chess(o.fen ?? START_FEN);
   for (const san of o.setup?.split(' ') ?? []) chess.move(san);
@@ -61,7 +61,7 @@ export function judge(o: {
     ratings: { w: o.ratings?.[0] ?? 1500, b: o.ratings?.[1] ?? 1500 },
   };
   const facts: MoveFacts[] = [];
-  moves.forEach((_, i) => facts.push(moveFacts(g, i, staticFacts(g, i), { previous: facts[i - 1], likelihood: o.likelihood?.[i], glance: o.glance?.[i], trap: o.traps?.[i] })));
+  moves.forEach((_, i) => facts.push(moveFacts(g, i, staticFacts(g, i), { previous: facts[i - 1], trap: o.traps?.[i], threat: o.threats?.[i] })));
   const judged = facts.map(classify);
   return {
     labels: judged.map((j) => j.label), facts, traces: judged.map((j) => j.trace),

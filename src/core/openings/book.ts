@@ -3,7 +3,10 @@ import { positionKey } from '../chess/position';
 export interface BookData {
   /** "ECO|Name" */
   names: string[];
-  /** Position key to index in `names`, or -1 for a position on a known line without its own name. */
+  /**
+   * Position key to index in `names`, or -1 for a position on a known line without its own name. A name that is only
+   * reached through a move too bad to be theory is stored as -2 - index.
+   */
   positions: Record<string, number>;
 }
 
@@ -14,6 +17,8 @@ export interface OpeningName {
 
 export interface BookEntry {
   opening: OpeningName | null;
+  /** False for openings with a name that no good move leads to: they are recognised, but not book moves. */
+  theory: boolean;
 }
 
 export class OpeningBook {
@@ -37,7 +42,8 @@ export class OpeningBook {
   byKey(key: string): BookEntry | null {
     const id = this.positions.get(key);
     if (id === undefined) return null;
-    return { opening: id < 0 ? null : this.names[id] };
+    if (id <= -2) return { opening: this.names[-2 - id], theory: false };
+    return { opening: id < 0 ? null : this.names[id], theory: true };
   }
 
   /** The most specific name reached by a sequence of positions, with the ply it was reached at. */

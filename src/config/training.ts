@@ -24,15 +24,15 @@ export const SRS = {
 
 /**
  * Usual accuracy in each area for a player with a given overall accuracy: at + slope * (overall - from).
- * Measured on 140 sides of real games with scripts/corpus/areas.ts. Openings score higher than middlegames
+ * Measured on 278 sides of real games with scripts/corpus/areas.ts. Openings score higher than middlegames
  * for everybody, so a weakness is a gap to this line and not the lowest number.
  */
 export const USUAL: Record<SkillArea, { at: number; from: number; slope: number }> = {
-  opening: { at: 87.7, from: 78.7, slope: 0.39 },
-  middlegame: { at: 79.1, from: 80.4, slope: 1.13 },
-  endgame: { at: 83.8, from: 82.1, slope: 0.89 },
-  tactics: { at: 83.2, from: 79.2, slope: 1.42 },
-  defense: { at: 78.7, from: 78.6, slope: 0.96 },
+  opening: { at: 81.5, from: 74.4, slope: 0.78 },
+  middlegame: { at: 70.2, from: 75.5, slope: 1.19 },
+  endgame: { at: 81.3, from: 78.4, slope: 0.81 },
+  tactics: { at: 76.3, from: 75.0, slope: 1.49 },
+  defense: { at: 69.4, from: 73.5, slope: 1.12 },
 };
 /** An area needs this many moves before the dashboard judges it. */
 export const AREA_MIN_MOVES = 20;

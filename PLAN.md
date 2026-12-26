@@ -46,25 +46,25 @@ produces data, `classifyGame()` turns data into labels plus a trace, and the deb
 $$E = \frac{1}{1 + e^{-k(r)\cdot cp}}, \qquad k(r) = 0.00368208 \cdot f(r), \qquad L = \max(0, E_{\text{best}} - E_{\text{played}})$$
 
 $f(r)$ is a clamped linear function of the mover's rating: the same advantage converts less often at 900 than at 2300.
-A forced mate is $E = 1$ or $E = 0$. $E_{\text{played}}$ comes from the same MultiPV search when the move is in it
-(equal depth, fair comparison), otherwise from the search of the resulting position.
+A forced mate is $E = 1$ or $E = 0$. $E_{\text{played}}$ comes from the search of the position after the move. Only the engine's first
+choice is taken at its word: it loses nothing, even when the search after it sees further.
 
 ## Labels, in priority order
 
 | # | Label | Rule |
 | --- | --- | --- |
-| 1 | Book | The resulting position is in the lichess chess-openings dataset |
+| 1 | Book | The resulting position is in the lichess chess-openings dataset, and sound moves lead there from the start |
 | 2 | Forced | One legal move |
 | 3 | Brilliant | Near-best and offers at least 2 pawns of material by exchange evaluation, less what is won straight back anywhere on the board. The offer is voluntary (another move would have kept the material), the position is fine afterwards, and it was not already completely winning without the sacrifice. If another move wins as well, it has to be the best one. Limits loosen for low ratings. |
-| 4 | Great | Best move, not an obvious recapture or free capture, and either every alternative is much worse or it changes the outcome (losing to equal, equal to winning) |
-| 5 | Miss | The opponent just erred and the chance was handed back, or a win or short mate was let go, without becoming lost |
-| 6 | Tricky | $0.02 \le L \le 0.10$, at most two replies hold, and a natural reply loses at least $0.15$ |
-| 7 | Best | Engine's first choice |
+| 4 | Great | Best move, not a plain recapture, and either every alternative is much worse or it changes the outcome (losing to equal, equal to winning) |
+| 5 | Miss | The opponent just erred, which gave the player at least an even game, and the chance was handed back. Or a win or short mate was let go, without becoming lost |
+| 6 | Tricky | $0.02 \le L \le 0.10$, at most two replies hold, and a natural reply loses at least $0.15$. The move offers a piece, or threatens mate or to win at least 2 in material. The best move does not do the same, at most half of the players at that rating would choose it, and it is no retreat or plain recapture |
+| 7 | Best | Engine's first choice, or $L \lt 0.005$ as long as no mate is on the board |
 | 8-12 | Excellent, Good, Inaccuracy, Mistake, Blunder | $L$ up to $0.02$, $0.05$, $0.10$, $0.20$, above |
 
 Candidates for Brilliant, Great, Tricky and Blunder are searched again at higher depth before the label is final.
-Maia, a network trained on human games, says how likely a player of a given rating is to choose a move. Great uses it to
-rule out obvious moves, and Tricky to find the replies people actually play. Without Maia a depth 3 search stands in.
+Maia, a network trained on human games, says how likely a player of a given rating is to choose a move. Tricky uses it to find
+the replies people actually play, and to tell whether the move itself is a surprise. Without Maia a depth 3 search stands in.
 
 Threats are found by letting the side that is waiting move at once. That counts as a threat when it gains at least $0.10$ and mates or wins
 material: one pawn is enough for a capture or a check, a quiet move has to win two. Castling, or moving a piece that hangs, saves
@@ -79,50 +79,77 @@ and game, at the Fast preset.
 | | 40 tuning games | 30 unseen games | 45 Chess.com games |
 | --- | --- | --- | --- |
 | Brilliant | 0.03 | 0.00 | 0.04 |
-| Great | 0.29 | 0.42 | 0.33 |
-| Tricky | 0.20, 7 of 16 sprung | 0.17, 5 of 10 sprung | 0.31, 10 of 28 sprung |
-| Miss | 0.69 | 0.92 | 0.54 |
-| Median accuracy | 81.0 | 78.8 | 83.9 |
+| Great | 1.14 | 1.42 | 1.07 |
+| Tricky | 0.06, 1 of 5 sprung | 0.03, 2 of 2 sprung | 0.08, 3 of 7 sprung |
+| Miss | 0.68 | 0.85 | 0.42 |
+| Median accuracy | 78.6 | 79.4 | 79.1 |
 
-- **What tuning removed.** About 15 of 39 Great moves were captures or replies anybody would play, and 10 of 25 Tricky moves
-  had an obvious reply that was also right. Great now needs a move that at most 55% of players would find (40% for
-  captures). Tricky needs at least 35% of players to go wrong, and more to go wrong than right.
-- **What the third sample changed.** Its Great and Tricky moves held up, but 3 of its 7 Brilliant moves did not. Two only looked like
+- **What tuning removed.** 10 of 25 Tricky moves had an obvious reply that was also right. Tricky now needs at least 35% of players to
+  go wrong, and more to go wrong than right.
+- **What the third sample changed.** Its Tricky moves held up, but 3 of its 7 Brilliant moves did not. Two only looked like
   offers: the piece that could take was pinned to the queen, or taking uncovered a rook. The third was not needed, as a better move won
   as well. Such moves are now refused, and with them a false brilliancy in Levitsky against Marshall.
 - **Brilliant is rare but not too strict.** All near misses (16, 18 and 28 sacrifices that failed one check) were rightly
   refused, mostly because the player was losing anyway. Eight famous games act as a regression test: the Opera Game, the
   Evergreen Game, the Game of the Century, Kasparov against Topalov and others get their known brilliancies.
-- **Depth.** Between Fast and Standard, 74% of moves keep their label and 97% stay within one step. Accuracy moves by 0.8 on average.
-- **Without Maia** the fallback is cautious: 10 Great moves instead of 23, and 3 Tricky moves instead of 16.
+- **Depth.** Between Fast and Standard, 75% of moves keep their label and 97% stay within one step. Accuracy moves by 1.6 on average.
+  Tricky has the most limits to pass at once, so it depends most on a single search: reviewed twice more from scratch, the label came back
+  in 17 of 30 cases. What a review has found is kept, so a game does not change its labels by itself.
+- **Without Maia** the fallback for Tricky is cautious: 1 move instead of 5. The other labels don't need it.
+
+## Next to Chess.com
+
+Readers compare a review with the one they know, so the scores follow Chess.com where it can be measured. It does not publish its formulas,
+but its API gives the accuracy of every game that was reviewed there.
+
+- **Accuracy.** First came the formula of Lichess, with a volatility-weighted and a harmonic mean. Next to Chess.com it was 4.5 points too
+  high on average and typically 5.8 points off. So 425 games were evaluated, and the curve that explains their 850 accuracies best is the one
+  under [Scores](#scores) (`scripts/corpus/fit-accuracy.ts`). On the 45 games of the third sample, which it had never seen, there is no difference on
+  average, typically it is 2.2 points, and 90% are within 5. On 24 games of players below 1000 it is 2.5 points, and 77% are within 5. Two depths of
+  the same engine already differ by 1.6.
+- **Book.** The dataset names traps and plain errors too: 1. e4 e5 2. Nf3 Bc5 has a name, but it just loses a pawn. Every move of the
+  dataset was judged once by Stockfish 17.1, and one that loses more than $0.08$ is no theory, nor is what follows it. But Chess.com goes by a list
+  and not by a limit: the Englund Gambit is on it, the Tennison Gambit is not. A book move is perfect there, so the accuracy of a short game tells
+  whether one doubtful move was judged. 814 short games settled 43 openings (`data/openings/theory.tsv`, `scripts/corpus/fit-book.ts`).
+- **Labels.** The API has none, so they were compared on a game reviewed on both sites, along with what Chess.com says about its rules. That
+  led to five changes. Great no longer asks whether a move was hard to find: only a plain recapture is left out, which makes it one move
+  per player and game instead of one in three games. Newer players get full credit for a piece they move into a capture, even when taking it loses
+  more. A Miss needs a chance that was worth something. A move that costs next to nothing is called Best, whether or not it was the first choice.
+  And Tricky needs a point, as it does there: a sacrifice or a real threat that the best move does not make as well, and that most players would not
+  find. That left 15 of 57 moves in 139 games, and 7 of the 15 worked.
+- **What stays different.** Another engine at another depth sees other moves as best, and the exact limits there are unknown.
 
 ## Scores
 
-$$A = \mathrm{clamp}_{[0,100]}\left(103.1668 \cdot e^{-0.04354 \cdot 100L} - 3.1669\right)$$
+The accuracy has a win chance $W$ of its own, for a player who is $x$ pawns ahead, the same for every rating. Behind, it is $1 - W$, and a
+mate is certain:
 
-Game accuracy is the average of the volatility-weighted mean and the harmonic mean of $A$. Every phase, and tactics and defense, are
-scored with the same formula over their own moves. A plain mean looked kinder but did not add up: in 101 of 140 cases a player's game
-accuracy was outside the range of their three phases. Now it never is.
+$$W = \frac{1}{2} + \frac{1}{2} \cdot \frac{x^{1.75}}{x^{1.75} + 2.9^{1.75}}, \qquad A = 100 \cdot e^{-5.4 \cdot (W_{\text{best}} - W_{\text{played}})}$$
 
-The game rating starts from the player's own rating $R$ and moves by how far this game was from a typical one of theirs, less for a
-game with few judged moves $n$:
+A game, a phase, and tactics and defense are scored alike, from the mean $\bar{A}$ over their moves. Book moves count as perfect, and forced moves
+don't count:
 
-$$R_{\text{game}} = R + \frac{n}{n + 8} \bigl(C(A) - U(R)\bigr)$$
+$$A_{\text{game}} = \max(0, 2 \bar{A} - 100)$$
 
-$C$ is the rating whose typical game has accuracy $A$, fitted on 420 sides of Lichess games rated 800 to 2700, about
-$A = 53.9 + 15.8 \cdot C/1000$. $U(R)$ is what $C$ gives for a typical game of a player rated $R$. On Lichess that is $R$ itself. On Chess.com
-accuracy rises more slowly with the rating and beginners play better than their number suggests, so 450 sides rated 100 to 3400 gave
+So the game always lies between its phases.
 
-$$U(R) = 894 + 0.411 \cdot R$$
+The game rating starts from the player's own rating $R$ and moves by how far the accuracy was from $U(R)$, the usual one at that rating. It
+moves less for a game with few judged moves $n$, and levels off at 900 points:
 
-Without it, estimates for Chess.com games were 600 points too high for beginners and 900 too low for masters. A single game still says
-little: on games the fits had not seen, the typical miss is about 400 points for Lichess and 310 for Chess.com. The app always calls it
-an estimate.
+$$R_{\text{game}} = R + \frac{n}{n + 8} \cdot 900 \cdot \tanh\left(\frac{77 \cdot (A - U(R))}{900}\right)$$
 
-**Next to Chess.com's own numbers.** On 45 games between players rated 1000 to 3450 that Chess.com had reviewed too, the accuracy here is
-4.5 points higher on average and typically within 6 points of theirs (correlation $0.72$). The two sites agree on who played better: in 34 of
-the 35 games where Chess.com sees one player at least 5 points ahead, the same player is ahead here. Chess.com does not publish its formula, so
-the numbers can be close but not equal.
+$U$ is not the same for both sites, as their ratings are not either. For Lichess it is the median accuracy at each rating, from 420 sides of rated
+games. For Chess.com it is the mean accuracy at each rating over 41,000 sides from its public archives, lowered by 5 points, because the
+game rating there mostly lies above the player's own. By how much is a guess from a few published examples.
+
+| Rating $R$ | 500 | 1000 | 1500 | 2000 | 2500 |
+| --- | --- | --- | --- | --- | --- |
+| $U$ for Chess.com | 63.8 | 67.2 | 69.8 | 72.8 | 77.2 |
+| $U$ for Lichess | 56.4 | 63.5 | 72.5 | 81.4 | 87.4 |
+
+A player without a rating starts from 1500 and moves towards the rating at which this accuracy is usual. A single game says little: on games
+that played no part in this, the estimate typically lands 350 points from the player's own rating on Chess.com and 430 on Lichess. The app
+always calls it an estimate.
 
 ## Reading games
 
@@ -147,15 +174,15 @@ by $0.15$. Failing brings the puzzle back the same day, starts the gaps over and
 Practising before a puzzle is due never stretches its gap.
 
 **The weakest phase is not the lowest number.** Openings score higher than middlegames for everybody, so each area is
-compared with the usual accuracy $U$ of players with the same overall accuracy $\bar{A}$, measured on 140 sides of real games:
+compared with the usual accuracy $U$ of players with the same overall accuracy $A$, measured on 278 sides of real games:
 
 | Area | Usual accuracy |
 | --- | --- |
-| Opening | $U = 87.7 + 0.39 \cdot (\bar{A} - 78.7)$ |
-| Middlegame | $U = 79.1 + 1.13 \cdot (\bar{A} - 80.4)$ |
-| Endgame | $U = 83.8 + 0.89 \cdot (\bar{A} - 82.1)$ |
-| Tactics | $U = 83.2 + 1.42 \cdot (\bar{A} - 79.2)$ |
-| Defense | $U = 78.7 + 0.96 \cdot (\bar{A} - 78.6)$ |
+| Opening | $U = 81.5 + 0.78 \cdot (A - 74.4)$ |
+| Middlegame | $U = 70.2 + 1.19 \cdot (A - 75.5)$ |
+| Endgame | $U = 81.3 + 0.81 \cdot (A - 78.4)$ |
+| Tactics | $U = 76.3 + 1.49 \cdot (A - 75.0)$ |
+| Defense | $U = 69.4 + 1.12 \cdot (A - 73.5)$ |
 
 A summary of about 0.8 KB is stored with each reviewed game, so the dashboard never has to load whole reviews. The opening
 explorer finds games by position, so different move orders meet: 5,000 games take 0.8 s once and 13 ms per position after that.
@@ -163,7 +190,7 @@ explorer finds games by position, so different move orders meet: 5,000 games tak
 ## Progress and trouble
 
 - **Time left.** With three lines a search to depth $d$ costs about $1.5^{d-14}$, with one line $0.135 \cdot 1.72^{d-13}$, counted in
-  searches at depth 14. Second looks are planned before they are known: about a quarter of the positions get one. What is left, spread
+  searches at depth 14. Second looks are planned before they are known: about three in ten positions get one. What is left, spread
   over the workers, at the pace so far gives the time. On eight games the promise was right on average ($0.96$ to $1.10$ of the
   real time at every stage) and typically within a factor of $1.4$.
 - **Storage can fail.** On a full disk the kept evaluations go first. What still doesn't fit stays in memory, and the app says so and

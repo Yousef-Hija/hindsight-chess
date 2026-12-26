@@ -16,13 +16,14 @@ const OUT = new URL('../e2e/fixtures/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
 /** Invented clock times, as the corpus has none: thoughtful at first, then short of time. */
-function withClocks(game: GameRecord): GameRecord {
-  const timeControl = parseTimeControl('300+0');
-  const left = [300, 300];
+function withClocks(game: GameRecord, control: string): GameRecord {
+  const timeControl = parseTimeControl(control);
+  const { base, increment } = timeControl as { base: number; increment: number };
+  const left = [base, base];
   const moves = game.moves.map((m, i) => {
     const wave = 2 + ((i * 7919) % 13) * (i > 10 && i < 44 ? 1.6 : 0.4);
     const side = i % 2;
-    left[side] = Math.max(3, left[side] - Math.min(wave * (side ? 1.35 : 1), left[side] * 0.3));
+    left[side] = Math.max(3, left[side] - Math.min(wave * (side ? 1.35 : 1), left[side] * 0.3)) + increment;
     return { ...m, clock: Math.round(left[side] * 10) / 10 };
   });
   fillTimeSpent(moves, timeControl);
@@ -33,12 +34,12 @@ const pool = nodePool(Number(process.argv[2] ?? 2), 32);
 const caches = Object.fromEntries(['timing', 'main'].map((n) => [n, new EvalCache(new DiskDb(new URL(n === 'main' ? 'evals-fast.jsonl' : `evals-fast-${n}.jsonl`, CACHE_DIR)), ENGINE.id)]));
 const deps = { pool, book: nodeBook(), maia: new NodeMaia() };
 const corpus = await loadCorpus();
-const real = (id: string, userColor: 'w' | 'b'): GameRecord => ({ ...withClocks(toGameRecord(corpus.find((g) => g.id === id)!)), userColor });
+const real = (id: string, userColor: 'w' | 'b', control = '300+0'): GameRecord => ({ ...withClocks(toGameRecord(corpus.find((g) => g.id === id)!), control), userColor });
 const fixtures: [string, GameRecord, string][] = [
   ['club', real('rxqktfCJ', 'b'), 'timing'],
   ['opera', toRecord(parsePgn(SAMPLES[0].pgn)[0], 'sample'), 'timing'],
   // A trap that worked, and a brilliant move with a great one right after it.
-  ['trap', real('JHPufzRb', 'b'), 'main'],
+  ['trap', real('HVG3gobh', 'b', '300+3'), 'timing'],
   ['brilliant', real('4umyaMxl', 'b'), 'main'],
 ];
 const only = process.argv.slice(3);

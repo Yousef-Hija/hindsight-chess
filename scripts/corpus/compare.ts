@@ -1,12 +1,16 @@
-/** Compares the labels of two dumps of the same games: npx tsx scripts/corpus/compare.ts a std */
+/** Compares the labels of two dumps of the same games, both under the current rules: npx tsx scripts/corpus/compare.ts a std */
 import { readFileSync } from 'node:fs';
+import { relabel } from '@/core/review/explain';
 import type { GameReview } from '@/core/review/types';
 import { moveName } from '@/core/review/view';
 import type { GameRecord } from '@/core/types';
+import { nodeBook } from '../lib/node-data';
 import { CACHE_DIR } from './games';
 
 type Dump = { game: GameRecord; review: GameReview }[];
-const read = (n: string): Dump => JSON.parse(readFileSync(new URL(`dump-${n}.json`, CACHE_DIR), 'utf8')) as Dump;
+const book = nodeBook();
+const read = (n: string): Dump =>
+  (JSON.parse(readFileSync(new URL(`dump-${n}.json`, CACHE_DIR), 'utf8')) as Dump).map(({ game, review }) => ({ game, review: relabel(game, review, book) }));
 const [one, two] = [read(process.argv[2]), read(process.argv[3])];
 const RANK = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
 let same = 0, near = 0, all = 0, acc = 0, sides = 0;

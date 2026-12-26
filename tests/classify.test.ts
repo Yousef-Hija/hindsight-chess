@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { byRating, GREAT } from '@/config/classification';
 import { LABEL_ORDER } from '@/config/labels';
 import { RULES } from '@/core/review/classify';
-import { expectedPoints, kFor, moveAccuracy } from '@/core/review/expected';
-import type { TrapCheck } from '@/core/review/types';
+import { accuracyPoints, expectedPoints, kFor, moveAccuracy } from '@/core/review/expected';
+import type { Score, ThreatInfo, TrapCheck } from '@/core/review/types';
 import { judge } from './helpers/judge';
 
 const LEGAL = 'e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3 Bh5';
@@ -29,10 +30,33 @@ describe('expected points', () => {
     expect(kFor(1500)).toBeGreaterThan(kFor(900));
     expect(kFor(null)).toBe(kFor(1500));
   });
-  it('gives the accuracy of the formula, clamped', () => {
-    expect(moveAccuracy(0)).toBeCloseTo(100, 3);
-    expect(moveAccuracy(0.1)).toBeCloseTo(103.1668 * Math.exp(-0.4354) - 3.1669, 6);
-    expect(moveAccuracy(1)).toBe(0);
+});
+
+describe('move accuracy', () => {
+  it('has a win chance of its own, the same for every rating', () => {
+    expect(accuracyPoints({ cp: 0 }, 'w')).toBe(0.5);
+    expect(accuracyPoints({ cp: 290 }, 'w')).toBeCloseTo(0.75, 10);
+    expect(accuracyPoints({ cp: 290 }, 'b')).toBeCloseTo(0.25, 10);
+    expect(accuracyPoints({ cp: -290 }, 'b')).toBeCloseTo(0.75, 10);
+    expect([accuracyPoints({ mate: 5 }, 'w'), accuracyPoints({ mate: -5 }, 'w'), accuracyPoints({ final: 0.5 }, 'b')]).toEqual([1, 0, 0.5]);
+  });
+  it('is flat around equality and steep one to three pawns away from it', () => {
+    const cost = (from: number, to: number) => 100 - moveAccuracy({ cp: from }, { cp: to }, 'w');
+    expect(cost(30, 0)).toBeLessThan(6);
+    expect(cost(200, 150)).toBeGreaterThan(cost(50, 0));
+    expect(cost(1200, 900)).toBeLessThan(cost(300, 0) / 5);
+  });
+  it('follows the formula and never rewards a gain', () => {
+    expect(moveAccuracy({ cp: 290 }, { cp: 0 }, 'w')).toBeCloseTo(100 * Math.exp(-5.4 * 0.25), 6);
+    expect(moveAccuracy({ cp: -290 }, { cp: 0 }, 'b')).toBeCloseTo(100 * Math.exp(-5.4 * 0.25), 6);
+    expect(moveAccuracy({ cp: 0 }, { cp: 290 }, 'w')).toBe(100);
+    expect(moveAccuracy({ mate: 2 }, { mate: -1 }, 'w')).toBeLessThan(1);
+  });
+  it('is full for the first choice, whatever the search after it says', () => {
+    const j = judge({ fen: QUIET, play: [{ move: 'h3', lines: { h3: 100, 'O-O': 90 } }, { move: 'h6', lines: { d6: 100, h6: 90 } }], then: { a3: 180 } });
+    expect(j.facts[0].accuracy).toBe(100);
+    // Any other move is judged by the score after it, as the formula was fitted.
+    expect(j.facts[1].accuracy).toBeCloseTo(moveAccuracy({ cp: 100 }, { cp: 180 }, 'b'), 10);
   });
 });
 
@@ -92,13 +116,14 @@ describe('Brilliant', () => {
     expect(j.labels).toEqual(['best']);
     expect(j.why(0, 'brilliant').failed.join()).toMatch(/best other move/);
   });
-  it('has to be the best move when another one wins as well', () => {
-    expect(legalsMate(1500, 520, 500).labels).toEqual(['brilliant']);
-    const near = legalsMate(1500, 490, 510);
+  it('has to be the best move when another one wins as well, except for newer players', () => {
+    expect(legalsMate(2000, 420, 400).labels).toEqual(['brilliant']);
+    const near = legalsMate(2000, 390, 410);
     expect(near.facts[0].loss).toBeLessThan(0.02);
     expect(near.labels).toEqual(['excellent']);
-    // While the game is open, near the best is good enough.
-    expect(legalsMate(1500, 90, 110).labels).toEqual(['brilliant']);
+    expect(legalsMate(800, 390, 410).labels).toEqual(['brilliant']);
+    // While the game is open, near the best is good enough for everybody.
+    expect(legalsMate(2000, 90, 110).labels).toEqual(['brilliant']);
   });
   it('ignores trades', () => {
     // Queens come off: White takes on d8 and is taken back.
@@ -119,6 +144,26 @@ describe('Brilliant', () => {
     expect(j.facts[0].sacrifice).toMatchObject({ square: 'e5', offered: 3, regained: 9 });
     expect(j.labels).not.toContain('brilliant');
   });
+  it('gives newer players credit for a piece they move into a capture, even when taking it loses more', () => {
+    // From a real game: Bxc7 is answered by Bxf7+, which wins the queen.
+    const play = (rating: number) => judge({
+      fen: 'r1b1k1nr/pppp1qpp/1bn5/3N4/2BPP3/8/PPP2PPP/R1BQK2R w KQkq - 0 9',
+      play: [{ move: 'Nxc7+', lines: { 'Nxb6': 700, 'Nxc7+': 600, 'Nf4': 560 } }], then: { Bxc7: 600 }, ratings: [rating, rating],
+    });
+    expect(play(600).facts[0].sacrifice).toMatchObject({ piece: 'knight', square: 'c7', offered: 2, regained: 6 });
+    expect(play(600).labels).toEqual(['brilliant']);
+    expect(play(1900).labels).not.toEqual(['brilliant']);
+    expect(play(1900).why(0, 'brilliant').failed.join()).toMatch(/won straight back/);
+  });
+  it('gives nobody credit for a piece merely left hanging when taking it loses more', () => {
+    // From a real game: after Qd2 the bishop on d3 can be taken, but then the queen on a5 falls.
+    const j = judge({
+      fen: 'r4rk1/pp4pp/2p1pn2/q2p1b2/3P4/3BP1B1/PP3PPP/R2QK2R w KQ - 2 15',
+      play: [{ move: 'Qd2', lines: { Qd2: 30, Ke2: 10 } }], then: { 'Qxd2+': 30 }, ratings: [700, 700],
+    });
+    expect(j.facts[0].sacrifice).toMatchObject({ square: 'd3', regained: 9 });
+    expect(j.labels).toEqual(['best']);
+  });
   it('is not a capture that only looks like an offer', () => {
     // From a real game: the only knight that can take on d4 is pinned to the queen, so Nxd4 just wins a pawn.
     const pinned = 'r2qk2r/ppp2ppp/2n2n2/2bp4/3P1Pb1/1B3N2/PPP3PP/RNBQ1RK1 b kq - 0 8';
@@ -136,45 +181,35 @@ describe('Brilliant', () => {
 });
 
 describe('Great', () => {
-  const pick = (first: number | string, second: number | string, o: { likelihood?: number; rating?: number } = {}) =>
-    judge({ fen: QUIET, play: [{ move: 'Bg5', lines: { Bg5: first, h3: second, a3: second } }], then: { h6: first }, likelihood: o.likelihood === undefined ? undefined : [o.likelihood], ratings: [o.rating ?? 1500, 1500] });
+  const pick = (first: number | string, second: number | string, rating = 1500) =>
+    judge({ fen: QUIET, play: [{ move: 'Bg5', lines: { Bg5: first, h3: second, a3: second } }], then: { h6: first }, ratings: [rating, 1500] });
+
+  const gap = (j: ReturnType<typeof pick>) => j.facts[0].after - j.facts[0].second!;
+  const enough = (rating: number) => byRating(GREAT.onlyGap, rating);
 
   it('is the only good move', () => {
     expect(pick(20, -220).labels).toEqual(['great']);
     expect(pick(20, -60).labels).toEqual(['best']);
   });
+  it('is more generous with low-rated players', () => {
+    const [low, high] = [pick(30, -130, 800), pick(30, -85, 2300)];
+    expect([gap(low), gap(high)].every((g) => g > enough(800) && g < enough(2300))).toBe(true);
+    expect(low.labels).toEqual(['great']);
+    expect(high.labels).toEqual(['best']);
+  });
   it('turns a loss into a level game', () => {
-    const j = pick(-60, -210);
-    expect(j.facts[0].after - j.facts[0].second!).toBeLessThan(0.15);
+    const j = pick(-30, -165, 2200);
+    expect(gap(j)).toBeLessThan(enough(2200));
     expect(j.labels).toEqual(['great']);
   });
   it('turns a level game into a win', () => {
-    const j = pick(310, 115);
-    expect(j.facts[0].after - j.facts[0].second!).toBeLessThan(0.15);
+    const j = pick(245, 100, 2200);
+    expect(gap(j)).toBeLessThan(enough(2200));
     expect(j.labels).toEqual(['great']);
   });
   it('is not given for the slowest way to lose or one of many ways to win', () => {
     expect(pick(-300, -900).labels).toEqual(['best']);
     expect(pick('#4', 700).labels).toEqual(['best']);
-  });
-  it('is not given for a move most players find', () => {
-    expect(pick(20, -220, { likelihood: 0.92 }).labels).toEqual(['best']);
-    expect(pick(20, -220, { likelihood: 0.2 }).labels).toEqual(['great']);
-  });
-  it('asks more of a capture, which everyone looks at first', () => {
-    const capture = (likelihood: number) =>
-      judge({ fen: QUIET, play: [{ move: 'Bxf7+', lines: { 'Bxf7+': 20, h3: -220, a3: -220 } }], then: { Kxf7: 20 }, likelihood: [likelihood] });
-    // The same chance is fine for a quiet move.
-    expect(pick(20, -220, { likelihood: 0.5 }).labels).toEqual(['great']);
-    expect(capture(0.5).why(0, 'great').passed).toBe(false);
-    expect(capture(0.5).why(0, 'great').failed.join()).toMatch(/for a capture/);
-    expect(capture(0.3).why(0, 'great').passed).toBe(true);
-  });
-  it('without Maia, is not given for what a very shallow search plays at once', () => {
-    const at = (glance: boolean) => judge({ fen: QUIET, play: [{ move: 'Bg5', lines: { Bg5: 20, h3: -220, a3: -220 } }], then: { h6: 20 }, glance: [glance] });
-    expect(at(true).labels).toEqual(['best']);
-    expect(at(true).why(0, 'great').failed.join()).toMatch(/already finds it/);
-    expect(at(false).labels).toEqual(['great']);
   });
   it('is not given for simply taking back', () => {
     const j = judge({
@@ -214,6 +249,14 @@ describe('Miss', () => {
     const j = pair({ error: 60, reply: -120 });
     expect(j.labels[1]).toBe('mistake');
   });
+  it('needs a chance worth having', () => {
+    // Black erred, but White still stood worse with the best reply: there was nothing to win.
+    const j = pair({ start: -500, error: -200, reply: -420 });
+    expect(j.facts[0].loss).toBeGreaterThan(0.1);
+    expect(j.facts[1].before).toBeLessThan(0.5);
+    expect(j.labels[1]).toBe('mistake');
+    expect(j.why(1, 'miss').failed.join()).toMatch(/The chance was E 0\.3\d, needs 0\.50/);
+  });
   it('is a missed mate', () => {
     const mate = (into: number | string, n = 2) => judge({ fen: QUIET, play: [{ move: 'a3', lines: { 'O-O': `#${n}`, a3: into } }], then: { d6: into } });
     expect(mate(500).labels).toEqual(['miss']);
@@ -241,8 +284,11 @@ describe('Tricky', () => {
     replies: [{ uci: 'c5f2', san: 'Bxf2+', prob: o.prob === undefined ? 0.45 : o.prob, loss: o.loss ?? 0.3, why: 'takes a pawn', first: true, line: ['c5f2'] }],
     ...o,
   });
-  const play = (cp: number, t: TrapCheck | null) =>
-    judge({ fen: QUIET, play: [{ move: 'Bg5', lines: { 'O-O': 30, a3: 25, Bg5: cp } }], then: { d6: cp }, traps: [t] }).labels[0];
+  /** What White would do next if Black let them. */
+  const threat = (san: string, uci: string, score: Score = { cp: 300 }): ThreatInfo => ({ uci, san, pv: [uci], gain: 0.3, score });
+  const MATE = threat('Nd5', 'c3d5', { mate: 2 });
+  const play = (cp: number, t: TrapCheck | null, next?: ThreatInfo | null, move = 'Bg5') =>
+    judge({ fen: QUIET, play: [{ move, lines: { 'O-O': 30, a3: 25, [move]: cp } }], then: { d6: cp }, traps: [t], ...(next === undefined ? {} : { threats: [next] }) }).labels[0];
 
   it('needs a small price, few safe replies and a tempting mistake', () => {
     expect(play(-30, trap())).toBe('tricky');
@@ -265,6 +311,38 @@ describe('Tricky', () => {
     expect(play(-30, trap({ fallFor: 0.4, holdFor: 0.4 }))).toBe('tricky');
     expect(play(-30, trap({ fallFor: 0.4, holdFor: 0.56 }))).toBe('good');
   });
+  it('needs a sacrifice, or a threat to mate or to win more than a pawn', () => {
+    expect(play(-30, trap(), null)).toBe('good');
+    expect(play(-30, trap(), threat('Bxf7+', 'c4f7'))).toBe('good');
+    expect(play(-30, trap(), threat('Bxf6', 'g5f6'))).toBe('tricky');
+    expect(play(-30, trap(), MATE)).toBe('tricky');
+    // The knight takes a pawn that is guarded.
+    expect(play(-30, trap(), null, 'Nxe5')).toBe('tricky');
+  });
+  it('needs a point that the best move lacks', () => {
+    expect(play(-30, trap({ instead: ['mate'] }), MATE)).toBe('good');
+    expect(play(-30, trap({ instead: ['material'] }), MATE)).toBe('tricky');
+    expect(play(-30, trap({ instead: ['mate'] }), MATE, 'Nxe5')).toBe('tricky');
+  });
+  it('is not a trick when most players would do the same', () => {
+    expect(play(-30, trap({ found: 0.6 }), MATE)).toBe('good');
+    expect(play(-30, trap({ found: 0.4 }), MATE)).toBe('tricky');
+    expect(play(-30, trap({ found: null }), MATE)).toBe('tricky');
+  });
+  it('is neither a retreat nor a plain recapture', () => {
+    expect(play(-30, trap(), MATE, 'Bb3')).toBe('good');
+    const j = judge({
+      fen: QUIET, traps: [null, null, trap()], threats: [null, null, MATE],
+      play: [{ move: 'Nd5', lines: { 'O-O': 30, Nd5: 20 } }, { move: 'Nxd5', lines: { Nxd5: 20, d6: 25 } }, { move: 'exd5', lines: { Bxd5: 30, exd5: -30 } }], then: { Na5: -30 },
+    });
+    expect(j.facts[2].recapture).toBe(true);
+    expect(j.labels[2]).toBe('good');
+  });
+  it('sees what a check attacks along with the king', () => {
+    const next = (fen: string, move: string) => judge({ fen, play: [{ move, lines: { [move]: 0 } }], then: { Kd7: 0 }, threats: [null] }).facts[0].threat;
+    expect(next('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'Nc7+')).toBe(5);
+    expect(next('4k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'Nc7+')).toBe(0);
+  });
   it('works without Maia, when the reply that looks best is the wrong one', () => {
     const t = trap({ fallFor: null, holdFor: null, prob: null });
     expect(play(-30, t)).toBe('tricky');
@@ -273,11 +351,11 @@ describe('Tricky', () => {
 });
 
 describe('Best down to Blunder', () => {
-  it('is Best for the first choice and for an exact tie with it', () => {
-    const j = (move: string) => judge({ fen: QUIET, play: [{ move, lines: { 'O-O': 30, h3: 30, a3: 29 } }], then: { d6: 30 } }).labels[0];
-    expect(j('O-O')).toBe('best');
-    expect(j('h3')).toBe('best');
-    expect(j('a3')).toBe('excellent');
+  it('is Best for the first choice, for a tie with it and for whatever rounds to no loss', () => {
+    const j = (move: string) => judge({ fen: QUIET, play: [{ move, lines: { 'O-O': 30, h3: 30, a3: move === 'a3' ? 25 : 20 } }], then: { d6: 30 } }).labels[0];
+    expect([j('O-O'), j('h3'), j('a3')]).toEqual(['best', 'best', 'best']);
+    expect(quietLoss(5).labels).toEqual(['best']);
+    expect(quietLoss(8).labels).toEqual(['excellent']);
   });
   it('steps through the bands as the loss grows', () => {
     // Centipawns to L at 1500: 24 is 0.019, 30 is 0.024, 61 is 0.049, 64 is 0.051, 124 is 0.099, 128 is 0.102, 260 is 0.198, 265 is 0.202.
@@ -292,6 +370,12 @@ describe('Best down to Blunder', () => {
     expect(good(0.05) && !good(0.0501)).toBe(true);
     expect(inaccuracy(0.1) && mistake(0.2) && !mistake(0.2001)).toBe(true);
     expect(blunder(0.2001)).toBe(true);
+  });
+  it('judges a move by the search after it, but takes the first choice at its word', () => {
+    const j = (move: string) => judge({ fen: QUIET, play: [{ move, lines: { 'O-O': 30, h3: 20, a3: 10 } }], then: { d6: -80 } });
+    expect(j('h3').labels).toEqual(['inaccuracy']);
+    expect(j('O-O').labels).toEqual(['best']);
+    expect(j('O-O').facts[0]).toMatchObject({ loss: 0, accuracy: 100 });
   });
   it('uses the search after the move for moves outside the engine lines', () => {
     const j = judge({ fen: QUIET, play: [{ move: 'Nxe5', lines: { 'O-O': 30, h3: 25, a3: 20 } }], then: { Nxe5: -350 } });

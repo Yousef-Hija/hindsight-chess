@@ -20,7 +20,7 @@ export interface LabelMeta {
 export const LABELS: Record<LabelId, LabelMeta> = {
   brilliant: { id: 'brilliant', name: 'Brilliant', symbol: '!!', nag: 3, color: '#12b3a3', phrase: 'is brilliant', hint: 'A sound sacrifice that was the best, or nearly the best, move' },
   great: { id: 'great', name: 'Great', symbol: '!', nag: 1, color: '#4b87db', phrase: 'is a great move', hint: 'The only good move, or one that changed the outcome' },
-  best: { id: 'best', name: 'Best', symbol: '', color: '#3f9a4b', phrase: 'is best', hint: "The engine's first choice" },
+  best: { id: 'best', name: 'Best', symbol: '', color: '#3f9a4b', phrase: 'is best', hint: "The engine's first choice, or a move just as good" },
   excellent: { id: 'excellent', name: 'Excellent', symbol: '', color: '#6fae4a', phrase: 'is excellent', hint: 'As good as the best move for practical purposes' },
   good: { id: 'good', name: 'Good', symbol: '', color: '#95a660', phrase: 'is good', hint: 'A small step down from the best move' },
   book: { id: 'book', name: 'Book', symbol: '', color: '#a37d59', phrase: 'is a book move', hint: 'A known opening position' },
@@ -34,7 +34,7 @@ export const LABELS: Record<LabelId, LabelMeta> = {
 
 /** Display order in tables, best to worst. */
 export const LABEL_ORDER: readonly LabelId[] = [
-  'brilliant', 'great', 'best', 'excellent', 'good', 'book', 'forced', 'tricky', 'inaccuracy', 'miss', 'mistake', 'blunder',
+  'brilliant', 'great', 'tricky', 'book', 'best', 'excellent', 'good', 'forced', 'inaccuracy', 'mistake', 'miss', 'blunder',
 ];
 
 /** Labels that mark an error worth retrying. */

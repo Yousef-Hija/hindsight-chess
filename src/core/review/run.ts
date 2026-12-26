@@ -10,14 +10,14 @@ import type { MaiaPredictor } from '../maia/predictor';
 import type { OpeningBook } from '../openings/book';
 import type { ColorChar, GameRecord } from '../types';
 import { evaluateAll, type Searcher, type Want } from './analyze';
-import { classify, couldBeBrilliant, couldBeGreat, couldBeTricky, moveFacts, needsRecheck, staticFacts, type GameFacts, type MoveFacts, type StaticFacts } from './classify';
-import { expectedPoints, kFor, moveAccuracy } from './expected';
+import { aimsInstead, classify, couldBeTricky, moveFacts, needsRecheck, staticFacts, type GameFacts, type MoveFacts, type StaticFacts } from './classify';
+import { expectedPoints, kFor } from './expected';
 import { detectPhases } from './phase';
 import { ProgressTracker, searchCost, type ReviewProgress, type ReviewStage } from './progress';
 import { isDefensive, isTactical, keyMoments, sidesOf, timePressure } from './scores';
 import { isThreat, materialSwing } from './threat';
 import { buildTrap, holdingReplies, naturalFromPolicy, naturalFromSearch, type NaturalReply } from './trap';
-import type { GameReview, MoveReview, PositionEval, ThreatInfo, TrapCheck } from './types';
+import type { GameReview, MoveReview, PositionEval, Score, ThreatInfo, TrapCheck } from './types';
 
 export interface ReviewDeps {
   pool: Searcher;
@@ -62,10 +62,8 @@ class ReviewRun {
   private readonly deep = new Set<number>();
   private readonly traps = new Map<number, TrapCheck>();
   private readonly natural = new Map<number, NaturalReply[]>();
-  private readonly likelihood = new Map<number, number>();
-  /** Without Maia: whether a very shallow search already plays the move. */
-  private readonly glance = new Map<number, boolean>();
-  private readonly threats = new Map<number, ThreatInfo>();
+  /** What the waiting side threatens in each position. Null until it was looked for. */
+  private threats: Map<number, ThreatInfo> | null = null;
   private readonly tracker: ProgressTracker;
   private readonly threatWork: number;
   /** Moves judged while the first pass still runs, and the positions they send back for a second look. */
@@ -76,7 +74,7 @@ class ReviewRun {
   constructor(private readonly game: GameRecord, private readonly deps: ReviewDeps, private readonly options: ReviewOptions) {
     this.fens = gameFens(game);
     const entries = this.fens.map((f) => deps.book.lookup(f));
-    this.theory = entries.map((e) => e !== null);
+    this.theory = entries.map((e) => e?.theory ?? false);
     this.openings = entries.map((e) => (e?.opening ? `${e.opening.eco} ${e.opening.name}` : null));
     this.ratings = { w: game.white.rating, b: game.black.rating };
     this.maiaWorks = deps.maia !== null;
@@ -123,7 +121,12 @@ class ReviewRun {
     const g = this.gameFacts;
     this.facts = [];
     for (let i = 0; i < this.game.moves.length; i++)
-      this.facts.push(moveFacts(g, i, this.fixed(i), { previous: this.facts[i - 1], likelihood: this.likelihood.get(i), glance: this.glance.get(i), trap: this.traps.get(i) }));
+      this.facts.push(moveFacts(g, i, this.fixed(i), { previous: this.facts[i - 1], trap: this.traps.get(i), threat: this.threatAfter(i) }));
+  }
+
+  /** What a move threatens. The last one is left out, as the review has no answer to keep it with. */
+  private threatAfter(i: number): ThreatInfo | null | undefined {
+    return this.threats ? ((i + 1 < this.game.moves.length ? this.threats.get(i + 1) : null) ?? null) : undefined;
   }
 
   private labels(): LabelId[] {
@@ -144,20 +147,6 @@ class ReviewRun {
   /** What a position looks like at first glance. Stands in for Maia. */
   private shallow(fens: string[]): Promise<PositionEval[]> {
     return evaluateAll(fens.map((fen) => ({ fen, depth: TRICKY.shallowDepth, multipv: 8 })), this.deps, { signal: this.options.signal });
-  }
-
-  /** How many players at this level find the move. Asked where the answer matters. */
-  private async updateLikelihoods(): Promise<void> {
-    const blind: MoveFacts[] = [];
-    for (const f of this.facts) {
-      if (this.likelihood.has(f.index) || this.glance.has(f.index) || f.theory || f.legal < 2) continue;
-      if (!couldBeGreat(f) && !couldBeBrilliant(f) && f.loss < 0.1) continue;
-      const policy = await this.policy(f.index, f.rating);
-      if (policy) this.likelihood.set(f.index, policy.find((p) => p.uci === f.uci)?.prob ?? 0);
-      else if (couldBeGreat(f)) blind.push(f);
-    }
-    const looks = await this.shallow(blind.map((f) => this.fens[f.index]));
-    looks.forEach((e, i) => this.glance.set(blind[i].index, e.lines[0]?.pv[0] === blind[i].uci));
   }
 
   /** Looks at how the opponent could answer each move that cost a little. */
@@ -200,29 +189,42 @@ class ReviewRun {
     }
   }
 
-  /** What each side threatens: let it move again and see what it wins. */
-  private async findThreats(): Promise<void> {
-    const at: number[] = [];
-    const wants: Want[] = [];
-    this.fens.forEach((fen, ply) => {
-      if (this.theory[ply] || !this.positions[ply].lines.length) return;
-      const passed = nullMove(parseFen(fen));
-      if (!passed) return;
-      at.push(ply);
-      wants.push({ fen: toFen(passed), depth: ENGINE.threatDepth, multipv: 1, capMs: 2000 });
-    });
+  /** What the waiting side threatens in some positions: let it move again and see what it wins. `score` is how things stand. */
+  private async threatsIn(positions: { fen: string; score: Score }[]): Promise<(ThreatInfo | null)[]> {
+    const passed = positions.map((p) => nullMove(parseFen(p.fen)));
+    const wants = passed.flatMap((p): Want[] => (p ? [{ fen: toFen(p), depth: ENGINE.threatDepth, multipv: 1, capMs: 2000 }] : []));
     const evals = await this.search('replies', wants);
-    evals.forEach((e, i) => {
+    let at = 0;
+    return positions.map(({ fen, score }, i) => {
+      if (!passed[i]) return null;
+      const e = evals[at++];
       const line = e.lines[0];
-      if (!line) return;
-      const ply = at[i];
+      if (!line) return null;
       const side = e.fen.split(' ')[1] as ColorChar;
       const k = kFor(this.ratings[side]);
-      const gain = expectedPoints(line.score, side, k) - expectedPoints(this.positions[ply].score, side, k);
-      if (gain < THREAT.minGain) return;
-      if (!isThreat(this.fens[ply], line.pv, line.score)) return;
-      this.threats.set(ply, { uci: line.pv[0], san: sanOf(e.fen, line.pv[0]), pv: line.pv, gain, score: line.score });
+      const gain = expectedPoints(line.score, side, k) - expectedPoints(score, side, k);
+      if (gain < THREAT.minGain || !isThreat(fen, line.pv, line.score)) return null;
+      return { uci: line.pv[0], san: sanOf(e.fen, line.pv[0]), pv: line.pv, gain, score: line.score };
     });
+  }
+
+  private async findThreats(): Promise<void> {
+    const plies = this.fens.flatMap((_, ply) => (this.theory[ply] || !this.positions[ply].lines.length ? [] : [ply]));
+    const found = await this.threatsIn(plies.map((ply) => ({ fen: this.fens[ply], score: this.positions[ply].score })));
+    this.threats = new Map(plies.flatMap((ply, i) => (found[i] ? [[ply, found[i]] as const] : [])));
+  }
+
+  /** The last questions about a tricky move, asked only when everything else fits: would others play it, and does the best move do the same? */
+  private async finishTraps(): Promise<void> {
+    const open = this.facts.filter((f) => f.best && classify(f).label === 'tricky');
+    if (!open.length) return;
+    const after = open.map((f) => ({ fen: toFen(applyMove(parseFen(this.fens[f.index]), uciToMove(f.best!.pv[0]))), score: f.best!.score }));
+    const threats = await this.threatsIn(after);
+    for (const [i, f] of open.entries()) {
+      const policy = await this.policy(f.index, this.ratings[f.color] ?? 1500);
+      const found = policy && (policy.find((p) => p.uci === f.uci)?.prob ?? 0);
+      this.traps.set(f.index, { ...f.trap!, found, instead: aimsInstead(this.gameFacts, f, threats[i]) });
+    }
   }
 
   async run(): Promise<GameReview> {
@@ -236,7 +238,6 @@ class ReviewRun {
 
     for (let round = 0; ; round++) {
       this.updateFacts();
-      await this.updateLikelihoods();
       await this.updateTraps();
       this.updateFacts();
       if (round === RECHECK.rounds) break;
@@ -257,6 +258,9 @@ class ReviewRun {
       });
     }
     await this.findThreats();
+    this.updateFacts();
+    await this.finishTraps();
+    this.updateFacts();
     const labels = this.labels();
     const accepted = await this.acceptedLines(labels);
     this.tracker.begin('finish', []);
@@ -267,7 +271,7 @@ class ReviewRun {
     return {
       gameId: game.id, rules: RULES_VERSION, preset: options.preset, depth: cfg.depth, engine: ENGINE.name, at: Date.now(), opening,
       positions: this.positions, moves,
-      sides: sidesOf(game, moves, this.positions),
+      sides: sidesOf(game, moves),
       moments: keyMoments(moves),
     };
   }
@@ -287,17 +291,17 @@ class ReviewRun {
     const i = f.index;
     const before = this.positions[i];
     const after = this.positions[i + 1];
-    const threat = this.threats.get(i);
+    const threat = this.threats?.get(i);
     const trap = this.traps.get(i);
     const next = this.facts[i + 1];
     const quiet = label === 'book' || label === 'forced';
     return {
       index: i, color: f.color, san: f.san, uci: f.uci, label,
       before: f.before, after: f.after, second: f.second, loss: quiet ? 0 : f.loss,
-      accuracy: quiet ? 100 : moveAccuracy(f.loss),
+      accuracy: quiet ? 100 : f.accuracy,
       score: f.score, bestScore: f.best?.score ?? before.score,
       bestUci: f.best?.pv[0] ?? null, bestSan: f.best ? sanOf(before.fen, f.best.pv[0]) : null, bestLine: f.best?.pv ?? [],
-      reply: after.lines[0]?.pv ?? [], likelihood: f.likelihood, ...(f.glance === null ? {} : { glance: f.glance }), phase,
+      reply: after.lines[0]?.pv ?? [], phase,
       tactical: !f.theory && isTactical(before, f.color, f.k, materialSwing(before.fen, f.best?.pv ?? []) >= 2),
       defensive: !f.theory && isDefensive(f.before, threat !== undefined),
       timePressure: timePressure(this.game, i),

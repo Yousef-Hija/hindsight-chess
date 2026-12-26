@@ -119,7 +119,7 @@ export function Report({ game, review, intro }: { game: GameRecord; review: Game
             <ScoreTile game={game} review={review} color="w" />
             <ScoreTile game={game} review={review} color="b" />
           </div>
-          <p className="mt-2 text-sm text-muted">The rating is an estimate from one game. It is typically off by about {RATING.typicalMiss} points.</p>
+          <p className="mt-2 text-sm text-muted">The rating is an estimate of how strong this one game was. It is typically about {RATING.typicalMiss} points away from the player's own.</p>
         </div>
         <SidePrompt game={game} />
         <Section title="Every move, by label">

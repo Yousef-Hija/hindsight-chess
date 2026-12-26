@@ -90,10 +90,10 @@ describe('puzzles from a review', () => {
   });
   it('turn a Tricky move into a trap to spot, seen by the side it was set for', () => {
     const [trap] = puzzles.filter((p) => p.kind === 'trap');
-    expect(trap).toMatchObject({ move: '16... d4', by: 'b' });
+    expect(trap).toMatchObject({ move: '31... Qf8', by: 'b' });
     expect(trap.exercise.side).toBe('w');
     expect(trap.bait.map((b) => b.uci)).toContain(trap.exercise.avoid);
-    expect(trap.why).toMatch(/^\[\[Bxd4\]\] takes back and looks natural, but then \[\[/);
+    expect(trap.why).toMatch(/^\[\[Qxe7\+\]\] wins a bishop and looks natural, but \[\[Qxe7\]\]/);
     // Only one or two replies hold, or it would not be a trap.
     expect(trap.answers).toBeGreaterThan(0);
     expect(trap.answers).toBeLessThanOrEqual(2);

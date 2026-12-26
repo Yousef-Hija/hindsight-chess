@@ -3,7 +3,8 @@ import { BASE, check, drag, fixture, launch, seed } from './lib.mjs';
 
 const { game, review } = fixture('trap');
 const count = (label, color) => review.moves.filter((m) => m.label === label && m.color === color).length;
-const name = (i) => `${Math.floor(i / 2) + 1}${i % 2 ? '...' : '.'} ${game.moves[i].san}`;
+/** The one Tricky move of the game, which the opponent fell for. */
+const trick = review.moves.find((m) => m.label === 'tricky');
 
 export default async function () {
   const { browser, page, errors } = await launch({ settings: { debug: false } });
@@ -45,12 +46,16 @@ export default async function () {
     check((await card.innerText()).length > 20, 'the coach says something about the move');
     await page.getByRole('button', { name: 'Read comments aloud' }).click();
     await page.waitForFunction(() => window.__said.length > 0);
-    await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(() => window.__said.some((t) => /b4|pawn|mistake|bishop/i.test(t)));
+    // 5... Nc6 threatens Nxd4.
+    for (let ply = 2; ply < 10; ply++) await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => window.__said.some((t) => t.includes('knight takes d4')));
     check(!(await page.evaluate(() => window.__said.join(' '))).match(/\[\[|\b[KQRBN]x?[a-h][1-8]/), 'the coach reads moves as words');
     await page.getByRole('button', { name: 'Stop reading comments aloud' }).click();
 
     // ---- why this label ----
+    await tab('Report').click();
+    await mistakes.click();
+    check(await current() === stops[0], 'a tour can start again');
     await page.getByRole('button', { name: 'Why this label?' }).click();
     const why = page.getByRole('region', { name: 'Why this label' });
     const rules = (await why.locator('ol > li > p').allInnerTexts()).map((t) => t.split('\n')[0].trim());
@@ -64,9 +69,9 @@ export default async function () {
     await page.waitForFunction(() => document.querySelectorAll('section[aria-label="Best line"] [aria-current=step]').length === 1, null, { timeout: 5000 });
     check(true, 'the best line plays itself out');
     await page.getByRole('button', { name: 'Return to game' }).click();
-    check(await current() === game.moves[2].san, 'returning goes back to the same move');
-    // After 2. b4 the bishop can take. Try something else instead: a pawn move the game does not have.
-    await drag(page, 'a7', 'a5', 'b');
+    check(await current() === stops[0], 'returning goes back to the same move');
+    // Black took back on h1. Try something else instead: a pawn move the game does not have here.
+    await drag(page, 'a6', 'a5', 'b');
     await page.getByRole('heading', { name: 'Your line' }).waitFor();
     await page.waitForFunction(() => /depth \d+/i.test(document.querySelector('section[aria-label="Your line"]')?.textContent ?? ''), null, { timeout: 20_000 });
     check(true, 'an own move starts a line with live engine analysis');
@@ -85,7 +90,7 @@ export default async function () {
     await page.getByRole('button', { name: 'Show the trap' }).click();
     await page.getByRole('heading', { name: 'The trap' }).waitFor();
     check(await page.getByText('In the game the opponent went wrong here.').isVisible(), 'the trap viewer says what happened in the game');
-    check((await page.locator('section[aria-label="The trap"] .sr-only').first().textContent()) === review.moves[31].trap.replies[0].san, 'the trap starts with the tempting reply');
+    check((await page.locator('section[aria-label="The trap"] .sr-only').first().textContent()) === trick.trap.replies[0].san, 'the trap starts with the tempting reply');
     await page.getByRole('button', { name: 'Return to game' }).click();
 
     // ---- retry ----
@@ -119,7 +124,6 @@ export default async function () {
     await tab('Report').click();
     check(await page.getByRole('heading', { name: 'Time', exact: true }).isVisible(), 'the report has a time section');
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
-    check(name(31) === '16... d4', 'the fixture is the game this test was written for');
   } finally {
     await browser.close();
   }

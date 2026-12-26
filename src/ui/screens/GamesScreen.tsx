@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { gameFens } from '@/core/chess/replay';
 import { outcomeFor } from '@/core/import/online';
 import { describeTimeControl } from '@/core/pgn/time';
 import { plural } from '@/core/plural';
 import type { GameRecord, SpeedClass } from '@/core/types';
+import { refreshDerived } from '@/store/derived';
 import { useGamesView, type GamesSort } from '@/store/gamesView';
 import { useLibrary } from '@/store/library';
 import { useReviews } from '@/store/reviews';
@@ -25,6 +26,8 @@ export function GamesScreen() {
   const jobs = useReviews((s) => s.jobs);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
+  // The list shows accuracies. Those worked out by an older version are brought up to date.
+  useEffect(() => void refreshDerived(), []);
 
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

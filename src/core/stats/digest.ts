@@ -5,7 +5,7 @@
 import { RULES_VERSION } from '@/config/classification';
 import { SERIOUS_ERRORS, ERROR_LABELS, type LabelId } from '@/config/labels';
 import { diagnose, type Theme } from '../coach/ideas';
-import { accuracyOf, movesByArea, volatilityWeights } from '../review/scores';
+import { accuracyOf, movesByArea } from '../review/scores';
 import type { GameReview, MoveReview, SkillArea } from '../review/types';
 import type { ColorChar } from '../types';
 
@@ -63,9 +63,8 @@ function sideDigest(review: GameReview, color: ColorChar): SideDigest {
     rushed: mine.filter((m) => m.timePressure && ERROR_LABELS.has(m.label)).length,
     traps: mine.filter((m) => m.label === 'tricky' && m.trap).map((m) => ({ index: m.index, san: m.san, sprung: m.trap!.sprung })),
   };
-  const weights = volatilityWeights(review.positions);
   for (const [area, moves] of Object.entries(movesByArea(mine)) as [SkillArea, MoveReview[]][]) {
-    if (moves.length) out.areas[area] = [round(accuracyOf(moves, weights)), moves.length];
+    if (moves.length) out.areas[area] = [round(accuracyOf(moves)), moves.length];
   }
   for (const m of mine) {
     if (!SERIOUS_ERRORS.has(m.label)) continue;

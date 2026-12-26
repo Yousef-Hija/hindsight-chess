@@ -48,31 +48,43 @@ The first label that fits is used:
 
 | | Label | When |
 | --- | --- | --- |
-| 1 | Book | The position is in the lichess opening dataset |
+| 1 | Book | The position is in the lichess opening dataset, and sound moves lead there |
 | 2 | Forced | There was only one legal move |
 | 3 | Brilliant `!!` | A sound sacrifice that was not needed to win |
-| 4 | Great `!` | The only good move, or one that changes the outcome, and not an obvious one |
+| 4 | Great `!` | The only good move, or one that changes the outcome |
 | 5 | Miss | The opponent's error, a win or a mate was let go |
-| 6 | Tricky `!?` | $0.02 \le L \le 0.10$, at most two replies hold, and a natural reply loses at least $0.15$ |
-| 7 | Best | The engine's first choice |
+| 6 | Tricky `!?` | A sacrifice or threat that most players would not find, for a small price: $0.02 \le L \le 0.10$. At most two replies hold, and a natural one loses at least $0.15$ |
+| 7 | Best | The engine's first choice, or a move just as good: $L \lt 0.005$ |
 | 8 | Excellent | $L \le 0.02$ |
 | 9 | Good | $L \le 0.05$ |
 | 10 | Inaccuracy `?!` | $L \le 0.10$ |
 | 11 | Mistake `?` | $L \le 0.20$ |
 | 12 | Blunder `??` | $L \gt 0.20$ |
 
-Which replies are natural comes from [Maia](https://github.com/CSSLab/maia-chess), a network trained on human games. It runs in the browser too.
+Brilliant and Great are easier to get for newer players. Which replies are natural, and what most players would do, comes from
+[Maia](https://github.com/CSSLab/maia-chess), a network trained on human games. It runs in the browser too.
 
-The accuracy of a move, and from it the accuracy of the game:
+The accuracy has a win chance $W$ of its own, for a player who is $x$ pawns ahead, the same for every rating. Behind, it is $1 - W$:
 
-$$A = \mathrm{clamp}_{[0,100]}\left(103.1668 \cdot e^{-0.04354 \cdot 100L} - 3.1669\right), \qquad A_{\text{game}} = \frac{1}{2}\left(\frac{\sum_i w_i A_i}{\sum_i w_i} + \frac{n}{\sum_i 1/A_i}\right)$$
+$$W = \frac{1}{2} + \frac{1}{2} \cdot \frac{x^{1.75}}{x^{1.75} + 2.9^{1.75}}, \qquad A = 100 \cdot e^{-5.4 \cdot (W_{\text{best}} - W_{\text{played}})}, \qquad A_{\text{game}} = \max(0, 2 \bar{A} - 100)$$
 
-The weight $w_i$ is the volatility of the evaluation around move $i$. The phases, tactics and defense are scored the same way.
-These numbers are close to Chess.com's but not the same: on 45 games that both had reviewed they were 4.5 points higher on average,
-and agreed in 34 of 35 clear cases on who played better.
+$\bar{A}$ is the mean over all moves that were not forced. The phases, tactics and defense are scored the same way.
 
-The estimated rating starts from the player's own and moves by how far this game was from a typical one at that rating. One game says
-little about a player: it is typically off by about 400 points.
+The game rating starts from the player's own rating and moves by how far the accuracy was from a usual one at that rating. It says how
+strong this one game was, and typically lands about 400 points away from the player's own number.
+
+### Next to Chess.com
+
+Chess.com does not publish its formulas. The one above was worked out from the accuracies in its public game archives, and so was the list of
+doubtful openings that count as book. On 45 games that played no part in this, between players rated 1000 to 3450:
+
+- the accuracy is the same on average, typically $2.2$ points apart, and within 5 points for 90% of the players,
+- in all 35 games where Chess.com sees one player at least 5 points ahead, the same player is ahead here.
+
+Below 1000 there are more errors to judge, and so more to disagree about: on 24 games the accuracy is typically $2.5$ points apart, and within 5 for 77%.
+
+The labels follow the rules that Chess.com describes, but its engine and its exact limits are its own, so some moves get another label there.
+The game rating is the least certain part, as there are hardly any examples to compare with.
 
 **To change a threshold,** edit [`src/config/classification.ts`](src/config/classification.ts), the only place where they live.
 **To see why a move got its label,** press "Why this label?" in a review: it lists every check with the numbers it saw.
@@ -135,7 +147,8 @@ src/offline    service worker
 public         engine, Maia networks, opening book
 ```
 
-`npm run openings` rebuilds the opening book from the files in `data/openings`, a copy of the lichess dataset.
+`npm run openings` rebuilds the opening book from the files in `data/openings`: a copy of the lichess dataset, and two lists that say which
+of its moves are not sound enough to count as book.
 
 ## Licence
 

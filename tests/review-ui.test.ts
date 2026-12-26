@@ -16,14 +16,15 @@ const TRAP = review.moves.findIndex((m) => m.label === 'tricky');
 
 describe('views of a review', () => {
   it('names moves with their number', () => {
-    expect(moveName(review, 0)).toBe('1. e3');
-    expect(moveName(review, TRAP)).toBe('16... d4');
+    expect(moveName(review, 0)).toBe('1. e4');
+    expect(moveName(review, TRAP)).toBe('31... Qf8');
   });
   it('has one graph point per position, with dots on key moments only', () => {
     const points = graphPoints(review);
     expect(points).toHaveLength(review.moves.length + 1);
     expect(points.filter((p) => p.key)).toHaveLength(review.moments.length);
-    expect(points[TRAP + 1]).toMatchObject({ label: 'tricky', key: true });
+    expect(points[TRAP + 1]).toMatchObject({ label: 'tricky', key: review.moments.includes(TRAP) });
+    for (const i of review.moments) expect(points[i + 1]).toMatchObject({ label: review.moves[i].label, key: true });
   });
   it('finds the moves behind a label count', () => {
     for (const c of ['w', 'b'] as const) for (const [label, n] of Object.entries(review.sides[c].counts)) expect(labelPlies(review, label as 'best', c)).toHaveLength(n);
@@ -40,8 +41,9 @@ describe('views of a review', () => {
     for (const i of retryable(mild, 'w')) expect(mild.moves[i].label).toBe('inaccuracy');
   });
   it('lists errors made short of time with the clock before the move', () => {
-    const late: GameReview = { ...review, moves: review.moves.map((m) => ({ ...m, timePressure: m.index === 32 })) };
-    expect(pressureErrors(game, late)).toEqual([{ move: late.moves[32], left: game.moves[30].clock }]);
+    const error = retryable(review, 'w')[0];
+    const late: GameReview = { ...review, moves: review.moves.map((m) => ({ ...m, timePressure: m.index === error || m.label === 'best' })) };
+    expect(pressureErrors(game, late)).toEqual([{ move: late.moves[error], left: game.moves[error - 2].clock }]);
   });
   it('teaches the side the reader played', () => {
     expect(studentSide(game, review)).toBe('b');
@@ -62,7 +64,7 @@ describe('exercises', () => {
     for (const i of retryable(review, 'b')) {
       const e = mistakeExercise(game, review, i);
       const known = knownAnswer(e, e.avoid!)!;
-      expect(known.loss).toBeGreaterThan(CLOSE_LOSS);
+      expect(known.loss).toBe(review.moves[i].loss);
       expect(known.reply[0]).toBe(review.positions[i + 1].lines[0].pv[0]);
     }
     const trap = trapExercise(game, review, TRAP);

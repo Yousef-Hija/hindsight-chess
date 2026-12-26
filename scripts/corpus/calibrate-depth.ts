@@ -3,20 +3,19 @@ import { readFileSync } from 'node:fs';
 import { ENGINE } from '@/config/engine';
 import { EvalCache } from '@/core/engine/cache';
 import { evaluateAll } from '@/core/review/analyze';
-import { moveFacts, staticFacts, type GameFacts } from '@/core/review/classify';
-import { moveAccuracy } from '@/core/review/expected';
-import { gameAccuracy, volatilityWeights } from '@/core/review/scores';
+import { relabel } from '@/core/review/explain';
 import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
 import { nodeBook } from '../lib/node-data';
 import { nodePool } from '../lib/node-engine';
 import { CACHE_DIR } from './games';
+import { quickSides } from './quick';
 
 const all = JSON.parse(readFileSync(new URL(`dump-${process.argv[2] ?? 'a'}.json`, CACHE_DIR), 'utf8')) as { game: GameRecord; review: GameReview }[];
 const engines = Number(process.argv[3] ?? 1);
 const pool = nodePool(engines, 32);
-const book = nodeBook();
 const cache = new EvalCache(null, ENGINE.id);
+const book = nodeBook();
 const pairs: [number, number][] = [];
 let next = 0;
 await Promise.all(Array.from({ length: engines }, async () => {
@@ -24,13 +23,10 @@ await Promise.all(Array.from({ length: engines }, async () => {
     const { game, review } = all[next++];
     const fens = review.positions.map((p) => p.fen);
     const positions = await evaluateAll(fens.map((fen) => ({ fen, depth: 10, multipv: 3, capMs: 3000 })), { pool, cache });
-    const facts: GameFacts = { fens, moves: game.moves, positions, theory: fens.map((f) => book.lookup(f) !== null), openings: fens.map(() => null), ratings: { w: game.white.rating, b: game.black.rating } };
-    const moves = game.moves.map((_, i) => moveFacts(facts, i, staticFacts(facts, i)));
-    const weights = volatilityWeights(positions);
-    for (const color of ['w', 'b'] as const) {
-      const mine = moves.filter((m) => m.color === color);
-      pairs.push([gameAccuracy(mine.map((m) => (m.theory || m.legal === 1 ? 100 : moveAccuracy(m.loss))), mine.map((m) => weights[m.index])), review.sides[color].accuracy]);
-    }
+    const quick = quickSides(game, positions);
+    // Under today's rules, whatever they were when the game was reviewed.
+    const { sides } = relabel(game, review, book);
+    for (const color of ['w', 'b'] as const) pairs.push([quick[color].accuracy, sides[color].accuracy]);
   }
 }));
 pool.dispose();

@@ -1,0 +1,44 @@
+book	games	moves	first line with it
+no	100	1. e4 e5 2. Qh5	C20 King's Pawn Game: Wayward Queen Attack
+yes	67	1. e4 d5	A06 Zukertort Opening: Tennison Gambit
+no	60	1. e4 e5 2. Qf3	C20 King's Pawn Game: Napoleon Attack
+yes	41	1. d4 e5	A40 Englund Gambit
+yes	30	1. e4 Nf6	B02 Alekhine Defense
+no	26	1. e4 d5 2. Nf3	A06 Zukertort Opening: Tennison Gambit
+no	17	1. e4 e5 2. Nf3 Bc5	C40 King's Pawn Game: Busch-Gass Gambit
+yes	14	1. e4 d5 2. Nc3	B01 Van Geet Opening: Grünfeld Defense
+no	14	1. Nf3 e5	A04 Zukertort Opening: Ross Gambit
+yes	12	1. f4	A02 Bird Opening
+yes	11	1. e4 b6	B00 Owen Defense
+yes	9	1. e3 e5 2. Bc4	A00 Van't Kruijs Opening: Bouncing Bishop Variation
+no	9	1. e4 Nf6 2. Bc4	B02 Alekhine Defense: Krejcik Variation
+yes	8	1. d4 d5 2. e4	D00 Blackmar-Diemer Gambit
+no	8	1. h4	A00 Kádas Opening
+no	8	1. e4 e5 2. Bc4 d5	C23 Bishop's Opening: Khan Gambit
+no	8	1. e4 e5 2. Nf3 Qf6	C40 King's Pawn Game: La Bourdonnais Gambit
+yes	7	1. g4	A00 Grob Opening
+yes	6	1. e4 e5 2. f4	C25 Vienna Gambit, with Max Lange Defense: Hamppe-Allgaier Gambit, Thorold Variation
+no	6	1. e4 e5 2. Nf3 d5	C40 Elephant Gambit
+no	6	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5	C57 Italian Game: Two Knights Defense, Fegatello Attack, Leonhardt Variation
+yes	5	1. e4 e5 2. Qh5 Nc6 3. Bc4 Nh6	C20 King's Pawn Game: Wayward Queen Attack, Mellon Gambit
+yes	5	1. g4 e5	A00 Grob Opening: London Defense
+no	5	1. e4 c6 2. Bc4	B10 Caro-Kann Defense: Hillbilly Attack
+no	5	1. d4 e5 2. e3	A40 Englund Gambit Declined: Reversed French
+no	5	1. d4 e5 2. Nf3	A40 Englund Gambit Declined: Reversed Alekhine
+no	4	1. e4 e5 2. Nf3 Qf6 3. Bc4	C40 King's Pawn Game: La Bourdonnais Gambit
+no	4	1. e4 a5	B00 Ware Defense
+no	4	1. e4 e5 2. Nf3 Nf6 3. Bc4	C27 Bishop's Opening: Boden-Kieseritzky Gambit
+no	4	1. e4 f6	B00 Barnes Defense
+yes	3	1. d4 e5 2. dxe5 Qh4	A40 Englund Gambit: Mosquito Gambit
+yes	3	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 Bc5	C57 Italian Game: Two Knights Defense, Traxler Counterattack
+no	3	1. f3	A00 Barnes Opening
+no	3	1. Nf3 Nf6 2. e4	A05 Zukertort Opening: Lemberger Gambit
+no	3	1. e4 e5 2. b3	C20 King's Pawn Opening
+no	3	1. e4 e5 2. f3	C20 King's Pawn Game: King's Head Opening
+no	3	1. e4 e5 2. Nf3 f6	C40 King's Pawn Game: Damiano Defense
+yes	2	1. e4 Nh6	B00 Hippopotamus Defense
+no	2	1. e4 d5 2. Nf3 dxe4 3. Ng5 Nf6	A06 Zukertort Opening: Tennison Gambit, Brigg's Trap
+no	2	1. e4 h5	B00 Goldsmith Defense
+no	2	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4	C50 Italian Game: Blackburne-Kostić Gambit
+no	2	1. e4 e5 2. Nf3 f6 3. Nxe5 fxe5	C40 King's Pawn Game: Damiano Defense, Damiano Gambit
+no	2	1. e4 e5 2. Nf3 Nc6 3. Nxe5	C44 Irish Gambit

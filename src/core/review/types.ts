@@ -80,6 +80,9 @@ export interface TrapReply {
   line: string[];
 }
 
+/** What a trick is built on: a piece given up, or a threat to mate or to win material. */
+export type Aim = 'sacrifice' | 'mate' | 'material';
+
 /** What the opponent can do after a possible trap. */
 export interface TrapCheck {
   /** SAN of the replies that hold. */
@@ -92,6 +95,10 @@ export interface TrapCheck {
   fallFor: number | null;
   /** Total chance of a natural reply that holds, when Maia ran. */
   holdFor: number | null;
+  /** Chance that a player of the mover's rating plays the move at all, when Maia ran. Only asked when everything else fits. */
+  found?: number | null;
+  /** What the best move would have been built on. Only asked when everything else fits. */
+  instead?: Aim[];
 }
 
 export interface TrapInfo extends TrapCheck {
@@ -129,10 +136,6 @@ export interface MoveReview {
   bestLine: string[];
   /** Expected play after the move, starting with the opponent's reply. */
   reply: string[];
-  /** Chance that a player of this rating plays the move, when Maia ran. */
-  likelihood: number | null;
-  /** Without Maia: a very shallow search already plays the move. */
-  glance?: boolean;
   /** Name of the known opening this move reaches, when the position has one. */
   opening?: string;
   phase: Phase;

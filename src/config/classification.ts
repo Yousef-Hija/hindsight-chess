@@ -6,8 +6,8 @@
  * E of the move played, never below 0.
  */
 
-/** Bump when a rule changes, so stored reviews are offered a refresh. */
-export const RULES_VERSION = 2;
+/** Bump when a rule changes, so stored reviews are brought up to date. */
+export const RULES_VERSION = 3;
 
 /** A value that depends on rating: linear between two ratings and flat outside them. */
 export interface ByRating {
@@ -37,10 +37,21 @@ export const EXPECTED = {
 
 /** Upper limits of L for the plain labels. Anything above the last one is a Blunder. */
 export const LOSS = {
+  /** Below this L rounds to 0.00: as good as the engine's first choice, and also called Best. */
+  best: 0.005,
   excellent: 0.02,
   good: 0.05,
   inaccuracy: 0.1,
   mistake: 0.2,
+} as const;
+
+export const BOOK = {
+  /**
+   * A named opening move that loses more than this (E at the plain k, whatever the rating) is not theory, and nothing
+   * after it is. Settled once by scripts/build-openings.ts, which marks such positions in public/data/openings.json. For the
+   * common doubtful openings it goes by what Chess.com counts as book instead: see data/openings/theory.tsv.
+   */
+  maxLoss: 0.08,
 } as const;
 
 export const BRILLIANT = {
@@ -48,6 +59,11 @@ export const BRILLIANT = {
   maxLoss: { ratings: [1000, 2200], values: [0.05, 0.02] } as ByRating,
   /** Net pawns really on offer, after what the move itself captured and what is won straight back. */
   minOffer: 2,
+  /**
+   * How much of what is won straight back counts against a piece that moves to where it can be taken. Newer players get full
+   * credit for the offer, even when taking it loses more. For a piece merely left hanging all of it always counts.
+   */
+  regainedShare: { ratings: [1000, 1800], values: [0, 1] } as ByRating,
   /** Giving up the queen counts even when almost her full value comes back in other pieces. */
   minQueenOffer: 1,
   /** Another legal move would have kept at least this much of the offer. */
@@ -55,18 +71,18 @@ export const BRILLIANT = {
   /** E after the move. Lower means the position is bad afterwards. */
   minAfter: { ratings: [1000, 2200], values: [0.42, 0.46] } as ByRating,
   /** E of the best other move. Higher means the player was completely winning without it. */
-  maxWithout: { ratings: [1000, 2200], values: [0.9, 0.86] } as ByRating,
+  maxWithout: { ratings: [1000, 2200], values: [0.92, 0.86] } as ByRating,
   /** The same for a sacrifice that is only near the best. With a better move that wins as well, there was no need for it. */
-  maxWithoutNear: 0.8,
+  maxWithoutNear: { ratings: [1000, 1800], values: [0.92, 0.8] } as ByRating,
 } as const;
 
 export const GREAT = {
   /** The move has to be the engine's choice, or tie with it. */
   maxLoss: 0.005,
-  /** The only good move: every other one gives up at least this much E. */
-  onlyGap: 0.15,
+  /** The only good move: every other one gives up at least this much E. Newer players get it for a smaller gap. */
+  onlyGap: { ratings: [1000, 2200], values: [0.1, 0.15] } as ByRating,
   /** E after the move, so the best way to lose slowly is not called great. */
-  minAfter: 0.4,
+  minAfter: 0.37,
   /** E of the second-best move. Higher means the alternative was winning too. */
   maxSecond: 0.8,
   /** Outcome bands for "turns a loss into a level game" and "turns a level game into a win". */
@@ -74,10 +90,6 @@ export const GREAT = {
   level: 0.43,
   levelTop: 0.6,
   winning: 0.72,
-  /** Chance that a player of this rating finds the move anyway. Higher means it was obvious. */
-  maxObvious: 0.55,
-  /** The same for captures, which everyone looks at first. */
-  maxObviousCapture: 0.4,
 } as const;
 
 export const MISS = {
@@ -85,6 +97,8 @@ export const MISS = {
   opponentError: 0.1,
   /** L of the reply that let it go. */
   minLoss: 0.1,
+  /** E the opponent's error had given the player. Less means the game was still going badly, so nothing was there to win. */
+  minChance: 0.5,
   /** The player must be no worse off than before the opponent's error, give or take this much E. */
   slack: 0.05,
   /** Longest mate (in moves) that a player is expected to see. */
@@ -92,7 +106,7 @@ export const MISS = {
   /** L needed for a missed mate, so +15 instead of mate in 3 is not held against anyone. */
   mateMinLoss: 0.02,
   /** A win was there (E at least this)... */
-  winning: 0.85,
+  winning: 0.8,
   /** ...and afterwards the game is roughly level: E between these. */
   levelFrom: 0.4,
   levelTo: 0.72,
@@ -102,6 +116,10 @@ export const TRICKY = {
   /** L range. Below it the move is simply good, above it the trap costs too much. */
   minLoss: 0.02,
   maxLoss: 0.1,
+  /** Like Chess.com, it takes a sacrifice or a threat to call a move tricky: mate, or at least this much material. */
+  minThreat: 2,
+  /** A move that more players of that rating than this would choose is not tricky either. */
+  maxFound: 0.5,
   /** A reply "holds" when it costs the opponent less than this. */
   holds: 0.04,
   /** At most this many replies may hold. */
@@ -143,17 +161,17 @@ export const THREAT = {
   quietMaterial: 2,
 } as const;
 
+/**
+ * Accuracy the way Chess.com counts it. The formula is not public: this one was worked out from the accuracies in its public
+ * game archives with scripts/corpus/fit-accuracy.ts. It has a win chance of its own, x pawns ahead, the same for every rating:
+ * E = 1/2 + 1/2 * x^power / (x^power + half^power), mirrored for the side that is behind. A mate counts as a certain win.
+ */
 export const ACCURACY = {
-  /** A = a * exp(-b * 100 L) - c, clamped to 0..100 */
-  a: 103.1668,
-  b: 0.04354,
-  c: 3.1669,
-  /** Sliding window for volatility: one tenth of the game, within these bounds. */
-  windowMin: 2,
-  windowMax: 8,
-  /** Weight limits: standard deviation of 100 E inside the window. */
-  weightMin: 0.5,
-  weightMax: 12,
+  /** Pawns ahead at which three quarters of the point are expected. */
+  half: 2.9,
+  power: 1.75,
+  /** Accuracy of a move: A = 100 * exp(-decay * L), where L is lost on the curve above. The game's is 2 * mean(A) - 100, at least 0. */
+  decay: 5.4,
 } as const;
 
 /** Lowest accuracy for each grade. */
@@ -195,18 +213,25 @@ export const MOMENTS = {
   max: 10,
 } as const;
 
+/** Straight lines between points, level beyond the first and the last. */
+export type Curve = readonly (readonly [x: number, y: number])[];
+
 export const RATING = {
-  /**
-   * Game accuracy to rating: a typical (median) game of a player with that rating. Fitted on 420 sides of real rated
-   * games, 800 to 2700, with scripts/corpus/fit-rating.ts and calibrate-depth.ts. Straight lines between points.
-   */
-  curve: [[57, 200], [70, 1020], [81, 1715], [89, 2220], [96, 2660], [100, 2920]] as readonly (readonly [number, number])[],
-  /**
-   * Accuracy says less about the rating on Chess.com, where beginners play better than their number suggests. Players with a
-   * rating there typically reach the accuracy of a Lichess rating of at + slope * theirs. Fitted on 450 sides of rated games,
-   * 100 to 3400, with scripts/corpus/fit-scale.ts.
-   */
-  chesscom: { at: 894, slope: 0.411 },
+  /** The accuracy, by rating, with which a player's game rating equals their own rating. */
+  usual: {
+    /**
+     * Follows the mean accuracy of 41,000 sides of games in Chess.com's public archives, lowered by 5 points: there the game
+     * rating mostly lies above the player's own. Neither formula nor examples are published, so by how much is a guess from
+     * a few reviews.
+     */
+    chesscom: [[100, 57], [500, 63.8], [1000, 67.2], [1500, 69.8], [2000, 72.8], [2500, 77.2], [3000, 82]] as Curve,
+    /** Median of 420 sides of rated Lichess games between 1000 and 2200, with scripts/corpus/fit-rating.ts. The ends are drawn on by hand. */
+    other: [[400, 55], [1000, 63.5], [2200, 85], [2700, 89], [3000, 91]] as Curve,
+  },
+  /** Rating points for each point of accuracy above or below the usual... */
+  perPoint: 77,
+  /** ...levelling off at this many: one game never says a player is somebody else. */
+  reach: 900,
   min: 100,
   max: 3500,
   /** Fewer judged moves than this give no estimate. */

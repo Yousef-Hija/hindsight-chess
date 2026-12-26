@@ -4,15 +4,16 @@ import { EvalCache } from '@/core/engine/cache';
 import { OpeningBook, type BookData } from '@/core/openings/book';
 import { getDb } from '@/db/db';
 
+async function loadBook(): Promise<OpeningBook> {
+  const r = await fetch(new URL('data/openings.json', document.baseURI));
+  if (!r.ok) throw new Error(`Opening data: HTTP ${r.status}`);
+  return new OpeningBook((await r.json()) as BookData);
+}
+
 let book: Promise<OpeningBook> | null = null;
 
 export function openingBook(): Promise<OpeningBook> {
-  book ??= fetch(new URL('data/openings.json', document.baseURI))
-    .then((r) => {
-      if (!r.ok) throw new Error(`Opening data: HTTP ${r.status}`);
-      return r.json() as Promise<BookData>;
-    })
-    .then((d) => new OpeningBook(d));
+  book ??= loadBook();
   book.catch(() => (book = null));
   return book;
 }

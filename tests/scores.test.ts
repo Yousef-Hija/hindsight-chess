@@ -1,43 +1,46 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ACCURACY, GRADES, MOMENTS, RATING } from '@/config/classification';
+import { GRADES, MOMENTS, RATING } from '@/config/classification';
 import { START_FEN } from '@/core/chess/position';
 import { gameFens } from '@/core/chess/replay';
 import { parsePgn, toRecord } from '@/core/pgn/parse';
 import { detectPhases } from '@/core/review/phase';
-import { estimateRating, gameAccuracy, gradeFor, isDefensive, isTactical, keyMoments, playedOnChesscom, sidesOf, timePressure, volatilityWeights } from '@/core/review/scores';
+import { accuracyOf, estimateRating, gameAccuracy, gradeFor, isDefensive, isTactical, keyMoments, movesByArea, playedOnChesscom, sidesOf, timePressure } from '@/core/review/scores';
 import type { GameReview, MoveReview, PositionEval } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
 
 const at = (cp: number): PositionEval => ({ fen: START_FEN, depth: 14, asked: 14, multipv: 3, lines: [], score: { cp } });
 
+/** A move with only what the scores look at. */
+const move = (accuracy: number, o: Partial<MoveReview> = {}) => ({ accuracy, label: 'good', phase: 'opening', tactical: false, defensive: false, ...o }) as unknown as MoveReview;
+const FIXTURES = ['club', 'opera', 'trap', 'brilliant'].map((name) =>
+  JSON.parse(readFileSync(new URL(`../e2e/fixtures/${name}.json`, import.meta.url), 'utf8')) as { game: GameRecord; review: GameReview });
+
 describe('game accuracy', () => {
-  it('gives calm stretches little weight and swings a lot', () => {
-    const calm = Array.from({ length: 41 }, () => at(20));
-    const wild = calm.map((p, i) => (i >= 20 ? at(i % 2 ? 600 : -600) : p));
-    const w = volatilityWeights(wild);
-    expect(w).toHaveLength(40);
-    expect(w[5]).toBe(ACCURACY.weightMin);
-    expect(w[30]).toBe(ACCURACY.weightMax);
+  it('is an average that counts every error double', () => {
+    expect(gameAccuracy([100, 100, 100])).toBe(100);
+    expect(gameAccuracy([100, 90])).toBe(90);
+    // Nine perfect moves and one that throws everything away: (9 * 100 - 100) / 10.
+    expect(gameAccuracy([...Array<number>(9).fill(100), 0])).toBe(80);
   });
-  it('gives every move a weight in very short games', () => {
-    for (const moves of [1, 2, 3, 5]) expect(volatilityWeights(Array.from({ length: moves + 1 }, (_, i) => at(i * 50)))).toHaveLength(moves);
+  it('stays between 0 and 100', () => {
+    expect(gameAccuracy([30, 40])).toBe(0);
+    expect(gameAccuracy([])).toBe(0);
   });
-  it('averages the weighted and the harmonic mean', () => {
-    expect(gameAccuracy([100, 100, 100], [1, 5, 1])).toBeCloseTo(100, 6);
-    // Weighted mean 75, harmonic mean 2 / (1/100 + 1/50) = 66.67
-    expect(gameAccuracy([100, 50], [1, 1])).toBeCloseTo((75 + 200 / 3) / 2, 6);
-    // One disaster drags a game down but does not zero it.
-    const one = gameAccuracy([98, 97, 99, 0, 98, 99], [1, 1, 1, 1, 1, 1]);
-    expect(one).toBeGreaterThan(35);
-    expect(one).toBeLessThan(70);
+  it('leaves out moves without a choice', () => {
+    const forced = move(100, { label: 'forced' });
+    expect(accuracyOf([move(80), move(100), forced, forced])).toBe(80);
+    expect(accuracyOf([forced])).toBe(100);
+    expect(accuracyOf([])).toBe(0);
+    expect(movesByArea([move(80), forced]).opening).toHaveLength(1);
   });
-  it('is zero without moves', () => expect(gameAccuracy([], [])).toBe(0));
+  it('counts book moves as perfect', () => {
+    for (const { review } of FIXTURES) for (const m of review.moves) if (m.label === 'book') expect(m.accuracy).toBe(100);
+  });
   it('lies between the scores of the phases', () => {
     let compared = 0;
-    for (const name of ['club', 'opera', 'trap', 'brilliant']) {
-      const { game, review } = JSON.parse(readFileSync(new URL(`../e2e/fixtures/${name}.json`, import.meta.url), 'utf8')) as { game: GameRecord; review: GameReview };
-      for (const side of Object.values(sidesOf(game, review.moves, review.positions))) {
+    for (const { game, review } of FIXTURES) {
+      for (const side of Object.values(sidesOf(game, review.moves))) {
         const phases = [side.areas.opening, side.areas.middlegame, side.areas.endgame].filter((a) => a.moves > 0);
         if (phases.some((a) => a.accuracy === null)) continue;
         expect(side.accuracy).toBeGreaterThanOrEqual(Math.min(...phases.map((a) => a.accuracy!)) - 1e-6);
@@ -67,21 +70,27 @@ describe('grades and rating', () => {
     expect(estimateRating(99, 3, 1200)).toBeNull();
     expect(Math.abs(estimateRating(99, 8, 1200)! - 1200)).toBeLessThan(Math.abs(estimateRating(99, 60, 1200)! - 1200));
   });
-  it('gives a typical game the rating of the player, on both sites', () => {
-    /** The accuracy at which the estimate for a long game reaches the player's own rating. */
-    const typical = (rating: number, onChesscom: boolean) => {
-      for (let a = 50; a <= 100; a += 0.1) if (estimateRating(a, 40, rating, onChesscom)! >= rating) return a;
-      return Infinity;
-    };
-    for (const onChesscom of [false, true]) for (const r of [900, 1500, 2100, 2700]) expect(typical(r, onChesscom)).toBeLessThan(typical(r + 100, onChesscom));
-    // Beginners on Chess.com play better than the same number on Lichess, and nobody there has to be perfect to play like a master.
-    expect(typical(600, true)).toBeGreaterThan(typical(600, false) + 5);
-    expect(typical(1500, true)).toBeCloseTo(typical(1500, false), 0);
-    expect(typical(3200, true)).toBeLessThan(93);
-    // Real games: a 3400 at 82.6 played below themselves, not like a 2000. A 600 at 75 played well.
-    expect(estimateRating(82.6, 60, 3400, true)).toBe(3000);
-    expect(estimateRating(75, 30, 600, true)).toBe(750);
+  it('gives a usual game the rating of the player', () => {
+    for (const usual of Object.values(RATING.usual)) {
+      const onChesscom = usual === RATING.usual.chesscom;
+      for (const [rating, accuracy] of usual) if (rating >= RATING.min) expect(Math.abs(estimateRating(accuracy, 60, rating, onChesscom)! - rating)).toBeLessThanOrEqual(25);
+      // Stronger players usually score higher.
+      for (const at of [0, 1] as const) expect(usual.map((p) => p[at])).toEqual([...usual.map((p) => p[at])].sort((a, b) => a - b));
+    }
+  });
+  it('matches the game ratings Chess.com gave to a real game', () => {
+    expect([estimateRating(71.0, 61, 594, true), estimateRating(65.2, 63, 608, true)]).toEqual([1000, 650]);
+  });
+  it('never strays without limit from the known rating', () => {
+    for (const rating of [600, 1500, 2400]) for (const accuracy of [0, 40, 100]) {
+      expect(Math.abs(estimateRating(accuracy, 1e6, rating, true)! - rating)).toBeLessThanOrEqual(RATING.reach);
+    }
     expect([estimateRating(0, 40, 200, true), estimateRating(100, 60, 3400, true)]).toEqual([RATING.min, RATING.max]);
+  });
+  it('goes by accuracy alone when nobody knows the rating', () => {
+    const [low, high] = [RATING.usual.other[1], RATING.usual.other.at(-2)!];
+    expect(Math.abs(estimateRating(low[1], 1e6, null)! - low[0])).toBeLessThanOrEqual(25);
+    expect(Math.abs(estimateRating(high[1], 1e6, null)! - high[0])).toBeLessThanOrEqual(25);
   });
   it('knows a game from Chess.com by its source, its site or its link', () => {
     const from = (o: Partial<GameRecord>) => playedOnChesscom({ source: 'file', headers: {}, ...o });
@@ -134,9 +143,9 @@ describe('areas and moments', () => {
     expect(timePressure({ ...game, timeControl: { ...game.timeControl, base: null } }, 4)).toBe(false);
   });
   it('picks a limited number of moments in game order', () => {
-    const move = (index: number, label: string, loss: number, before = 0.5) => ({ index, label, loss, before, after: before - loss }) as unknown as MoveReview;
-    const many = Array.from({ length: 40 }, (_, i) => move(i, i % 3 ? 'mistake' : 'blunder', 0.15 + (i % 7) / 50));
-    const picked = keyMoments([...many, move(40, 'brilliant', 0), move(41, 'best', 0)]);
+    const at = (index: number, label: string, loss: number, before = 0.5) => ({ index, label, loss, before, after: before - loss }) as unknown as MoveReview;
+    const many = Array.from({ length: 40 }, (_, i) => at(i, i % 3 ? 'mistake' : 'blunder', 0.15 + (i % 7) / 50));
+    const picked = keyMoments([...many, at(40, 'brilliant', 0), at(41, 'best', 0)]);
     expect(picked).toHaveLength(MOMENTS.max);
     expect(picked).toEqual([...picked].sort((a, b) => a - b));
     expect(picked).toContain(40);

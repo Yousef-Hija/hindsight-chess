@@ -60,7 +60,7 @@ describe('annotated PGN', () => {
     expect(full(game, review)).not.toContain('The trap.');
     const seen: GameReview = { ...review, moves: review.moves.map((m) => (m.index === TRAP ? { ...m, trap: { ...trap, sprung: false } } : m)) };
     const text = full(game, seen).replace(/\n/g, ' ');
-    expect(text).toMatch(new RegExp(`\\( 17\\. ${bait.san.replace('+', '\\+')} \\$[24] \\{ The trap\\. \\} 17\\.\\.\\. \\S+`));
+    expect(text).toMatch(new RegExp(`\\( 32\\. ${bait.san.replace('+', '\\+')} \\$[24] \\{ The trap\\. \\} 32\\.\\.\\. \\S+`));
     expect(parsePgn(full(game, seen))[0].moves).toHaveLength(game.moves.length);
   });
   it('leaves out what is not wanted', () => {

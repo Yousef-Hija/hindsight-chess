@@ -1,0 +1,957 @@
+loss	moves	first line with it
+0.468	1. e4 d5 2. Nf3 dxe4 3. Ng5 Nf6 4. Nc3 Bf5 5. Qe2 Qd4	A06 Zukertort Opening: Tennison Gambit, Brigg's Trap
+0.402	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. Bxf7+ Kxf7 8. d4 Qxd4+ 9. Be3 Qf6 10. Nc3 fxe3	C37 King's Gambit Accepted: Double Muzio Gambit, Young Gambit
+0.330	1. e4 e5 2. Nf3 f5 3. g4	C40 Latvian Gambit: Lobster Gambit
+0.307	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. dxe5 Be6 9. c3 Be7 10. Re1 O-O 11. Nd4 Qd7	C83 Ruy Lopez: Open, Tarrasch Trap
+0.288	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. Bxf7+	C50 Italian Game: Jerome Gambit
+0.279	1. e4 g6 2. d4 Bg7 3. Nc3 c5 4. Nf3 Qa5 5. Bc4	B06 Pterodactyl Defense: Sicilian, Siroccopteryx
+0.276	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 Bg7 5. h4 h6 6. d4 d6 7. Nc3 c6 8. hxg5 hxg5 9. Rxh8 Bxh8 10. Ne5	C38 King's Gambit Accepted: Greco Gambit
+0.275	1. e4 e5 2. Nf3 Nc6 3. Nxe5	C44 Irish Gambit
+0.256	1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Nxe5 Nxe5 5. d4 Nc6 6. d5 Ne5 7. f4 Ng6 8. e5 Ng8 9. d6 cxd6 10. exd6 Qf6 11. Nb5 Rb8	C47 Four Knights Game: Halloween Gambit, Plasma Variation
+0.245	1. e4 e6 2. d4 d5 3. Qe2 e5 4. f4	C00 French Defense: Hoffmann Gambit
+0.238	1. e4 e5 2. f4 g5	C30 King's Gambit Declined: Zilbermints Double Countergambit
+0.234	1. e4 e5 2. Nf3 Nc6 3. c4 Nf6 4. Nxe5	C44 Dresden Opening: The Goblin
+0.228	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 b5 5. Bb3 d6 6. d4 Nxd4 7. Nxd4 exd4 8. Qxd4	C71 Ruy Lopez: Noah's Ark Trap
+0.228	1. a4 e5 2. Ra3	A00 Ware Opening: Meadow Hay Trap
+0.228	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. d4 Nxd4 9. Nxd4 exd4 10. Qxd4	C88 Ruy Lopez: Noah's Ark Trap
+0.227	1. e4 d5 2. b4	B01 Scandinavian Defense: Zilbermints Gambit
+0.226	1. h4 g5	A00 Kádas Opening: Schneider Gambit
+0.225	1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 Bb4 5. d5 Nd4	C47 Four Knights Game: Scotch Variation, Oxford Gambit
+0.224	1. h4 d5 2. Rh3	A00 Kádas Opening: Beginner's Trap
+0.222	1. e4 e5 2. Nc3 Nc6 3. d4 f5	C25 Vienna Game: Philidor Countergambit
+0.222	1. e4 e5 2. Nf3 Nc6 3. Bb5 d5 4. Nxe5 Qg5 5. Nxc6	C60 Ruy Lopez: Spanish Countergambit, Harding Gambit
+0.222	1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. Nxe5	C65 Ruy Lopez: Halloween Attack
+0.214	1. e4 Nc6 2. d4 d5 3. exd5 Nb4	B00 Nimzowitsch Defense: Scandinavian Variation, Aachen Gambit
+0.214	1. f4 d5 2. g4	A03 Bird Opening: Dutch Variation, Dudweiler Gambit
+0.212	1. e4 e5 2. Nf3 f5 3. b4	C40 Latvian Gambit: Senechaud Gambit
+0.206	1. h3 h5 2. g4	A00 Clemenz Opening: Spike Lee Gambit
+0.206	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O Qe7	C37 King's Gambit Accepted: Muzio Gambit, Kling and Horwitz Counterattack
+0.205	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. b5 Na5 6. Nxe5 Qg5 7. Qf3	C51 Italian Game: Evans Gambit Declined, Hicken Variation
+0.205	1. e4 e5 2. Bc4 Bc5 3. Qe2 Nc6 4. c3 Nf6 5. f4	C23 Bishop's Opening: Lopez Gambit
+0.197	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Nc6	C37 King's Gambit Accepted: Muzio Gambit, Holloway Defense
+0.197	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. d4 g4 6. Bc4 gxf3 7. O-O d5	C25 Vienna Game: Pierce Gambit, Rushmere Attack
+0.196	1. d4 Nf6 2. Nc3 e5	A45 Indian Defense: Maddigan Gambit
+0.196	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. d4 g4 6. Bc4 gxf3 7. O-O d5 8. exd5 Bg4 9. dxc6	C25 Vienna Game: Pierce Gambit, Rushmere Attack
+0.194	1. d4 Nf6 2. Nf3 b6 3. c3 e5	A47 Indian Defense: Schnepper Gambit
+0.192	1. d4 d5 2. g4	D00 Queen's Pawn Game: Zurich Gambit
+0.190	1. e4 e5 2. Nf3 d6 3. d4 f5 4. Bc4 exd4 5. Ng5 Nh6 6. Nxh7	C41 Philidor Defense: Lopez Countergambit, Jaenisch Variation
+0.190	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 Qe7 6. d4 f5	C39 King's Gambit Accepted: Kieseritzky, Salvio Defense, Cozio Variation
+0.188	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 8. Nc3 Nb4 9. Qe4	C57 Italian Game: Two Knights Defense, Fegatello Attack, Leonhardt Variation
+0.188	1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Nxe5	C47 Four Knights Game: Halloween Gambit
+0.187	1. d4 g5	A40 Borg Defense: Borg Gambit
+0.185	1. g4 f5	A00 Grob Opening: Alessi Gambit
+0.184	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. c4 Nb6 5. c5	B03 Alekhine Defense: Hunt Variation
+0.183	1. g4 g5 2. f4	A00 Grob Opening: Double Grob, Coca-Cola Gambit
+0.180	1. e4 e5 2. f4 exf4 3. Be2 f5 4. exf5 d6	C33 King's Gambit Accepted: Tartakower Gambit, Weiss Defense
+0.176	1. g3 e5 2. Nf3 e4 3. Ng1 Nf6 4. b4	A00 Hungarian Opening: Reversed Brooklyn Defense, Brooklyn Benko Gambit
+0.176	1. f4 e5 2. d4	A02 Bird Opening: Siegener Gambit
+0.176	1. d4 Nf6 2. c4 d6 3. g4	A53 Old Indian Defense: Aged Gibbon Gambit
+0.174	1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Ne7 5. Nxe5	C65 Ruy Lopez: Berlin Defense, Anti-Berlin Variation, Mortimer Trap
+0.174	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 Nxe4	C57 Italian Game: Two Knights Defense, Ponziani-Steinitz Gambit
+0.174	1. e4 e5 2. f4 f6	C30 King's Gambit Declined: Soller-Zilbermints Gambit
+0.173	1. e4 e5 2. f4 Bc5 3. Nf3 g5	C30 King's Gambit Declined: Senechaud Countergambit
+0.172	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 Nf6	C52 Italian Game: Evans Gambit, Laroche Variation
+0.171	1. d4 f5 2. Nf3 e5	A80 Dutch Defense: Omega-Isis Gambit
+0.170	1. e4 e5 2. f4 exf4 3. Kf2	C33 King's Gambit Accepted: Tumbleweed
+0.170	1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7	B15 Caro-Kann Defense: Alien Gambit
+0.168	1. e4 e5 2. Nf3 d6 3. d4 Nf6 4. Nc3 Nbd7 5. Bc4 Be7 6. Bxf7+	C41 Philidor Defense: Lion Variation, Bishop Sacrifice
+0.168	1. e4 e5 2. Ke2	C20 Bongcloud Attack
+0.168	1. Nc3 c5 2. b4	A00 Van Geet Opening: Düsseldorf Gambit
+0.168	1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Bd6 7. O-O O-O 8. c4 Bg4 9. cxd5 f5 10. Re1	C42 Petrov's Defense: Classical Attack, Marshall Trap
+0.168	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 b6	D00 Blackmar-Diemer Gambit Accepted: Ritter Defense
+0.167	1. d4 e5 2. Nf3	A40 Englund Gambit Declined: Reversed Alekhine
+0.166	1. e4 c5 2. Nf3 g6 3. d4 f5	B27 Sicilian Defense: Frederico Variation
+0.165	1. g4 g5	A00 Grob Opening: Double Grob
+0.164	1. e4 e6 2. d4 d5 3. Qe2 e5 4. f4 exf4	C00 French Defense: Hoffmann Gambit
+0.164	1. e4 g6 2. d4 Bg7 3. c4 c5 4. Nc3	B06 Pterodactyl Defense: Central, Anhanguera
+0.163	1. e4 e5 2. Bc4 Bc5 3. c3 Nf6 4. d4 exd4 5. e5 d5 6. exf6	C23 Bishop's Opening: Pratt Variation
+0.160	1. e4 e5 2. Nf3 Nc6 3. b4	C44 King's Pawn Game: Pachman Wing Gambit
+0.157	1. e4 e5 2. f4 exf4 3. Ne2	C33 King's Gambit Accepted: Paris Gambit
+0.156	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e5	D00 Blackmar-Diemer Gambit Declined: Elbert Countergambit
+0.156	1. e4 e5 2. Nc3 Nf6 3. Bc4 Nxe4 4. Qh5 Nd6 5. Bb3 Nc6	C27 Vienna Game: Adams' Gambit
+0.156	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ng5 Nf6	C39 King's Gambit Accepted: Allgaier, Schlechter Defense
+0.155	1. e4 d5 2. b3	B01 Scandinavian Defense
+0.155	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. Bxf7+	C37 King's Gambit Accepted: Double Muzio Gambit, Young Gambit
+0.154	1. e4 c6 2. d4 f5	B12 Caro-Kann Defense: Massachusetts Defense
+0.153	1. e4 e5 2. Nc3 Nf6 3. Bc4 Nxe4 4. Qh5 Nd6 5. Bb3 Nc6 6. d4	C27 Vienna Game: Adams' Gambit
+0.153	1. e4 c5 2. Nf3 Nc6 3. d4 e6	B32 Sicilian Defense: Franco-Sicilian Variation
+0.153	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. e5 Ne4	C54 Italian Game: Classical Variation, Ghulam-Kassim Variation
+0.153	1. e4 c5 2. Nf3 d6 3. g3 b5	B50 Sicilian Defense: Kotov Gambit
+0.151	1. b3 e5 2. Bb2 Nc6 3. f4	A01 Nimzo-Larsen Attack: Pachman Gambit
+0.151	1. e4 g6 2. d4 f5	B06 Modern Defense: Fianchetto Gambit
+0.150	1. e4 e5 2. d4 d5	C20 King's Pawn Game: Beyer Gambit
+0.150	1. e3 e5 2. Bc4 b5	A00 Van't Kruijs Opening: Bouncing Bishop Variation
+0.149	1. e4 c6 2. b4 d5 3. b5	B10 Caro-Kann Defense: Labahn Attack, Double Gambit
+0.149	1. d4 e5 2. d5	A40 Englund Gambit Declined
+0.149	1. e4 Nf6 2. Bc4	B02 Alekhine Defense: Krejcik Variation
+0.149	1. a3 a5 2. b4	A00 Anderssen's Opening: Polish Gambit
+0.148	1. e4 d5 2. Nf3	A06 Zukertort Opening: Tennison Gambit
+0.148	1. g4	A00 Grob Opening
+0.147	1. e4 e5 2. d3 Nf6 3. f4 Bc5	C20 King's Pawn Game: Clam Variation, Radisch Gambit
+0.147	1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng5 Bg6 6. N1f3 h6 7. Ne6	B18 Caro-Kann Defense: Martian Gambit
+0.147	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. Re1 d5	C80 Ruy Lopez: Open, Skipworth Gambit
+0.146	1. e4 Nc6 2. d4 d5 3. Nc3 g6	B00 Nimzowitsch Defense: Scandinavian Variation, Bogoljubow Variation, Erben Gambit
+0.146	1. e4 g6 2. d4 Bg7 3. c4 c5 4. Nc3 d6	B06 Pterodactyl Defense: Central, Anhanguera
+0.146	1. c4 e5 2. Nc3 Nf6 3. Nf3 e4 4. Ng5 Ng4	A22 English Opening: King's English, Erbenheimer Gambit
+0.145	1. e4 e6 2. d4 d5 3. Qe2 e5	C00 French Defense: Hoffmann Gambit
+0.145	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. c4	C80 Ruy Lopez: Open, Harksen Gambit
+0.144	1. Nf3 d5 2. b3 Nf6 3. Bb2 c5 4. e4	A06 Nimzo-Larsen Attack: Norfolk Gambit
+0.143	1. e4 e5 2. Nf3 f5 3. Bc4 fxe4 4. Nxe5 Qg5 5. Nf7	C40 Latvian Gambit: Behting Variation
+0.141	1. Nf3 d5 2. c4 d4 3. Rg1	A09 Réti Opening: Penguin Variation
+0.141	1. e4 e6 2. d4 b5	C00 French Defense: Baeuerle Gambit
+0.141	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3 Nxe4 5. Bxf7+	C47 Four Knights Game: Italian Variation, Noa Gambit
+0.140	1. e4 e5 2. Bc4 Bc5 3. b4 Bxb4 4. f4	C23 Bishop's Opening: Four Pawns Gambit
+0.140	1. e4 e5 2. f4 exf4 3. b3	C33 King's Gambit Accepted: Orsini Gambit
+0.140	1. e3 e5 2. Bc4 b5 3. Bb3	A00 Van't Kruijs Opening: Bouncing Bishop Variation
+0.139	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 b5	C51 Italian Game: Evans Gambit, Fontaine Countergambit
+0.139	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Nxc3 9. bxc3 Bxc3	C54 Italian Game: Giuoco Piano, Aitken Variation
+0.139	1. e4 e6 2. b4	C00 French Defense: Banzai-Leong Gambit
+0.138	1. e4 e5 2. Bc4 Nf6 3. f3	C24 Bishop's Opening: Krejcik Gambit
+0.138	1. e4 e5 2. Qh5 Nc6 3. Bc4 Nh6 4. d3 g6 5. Qf3 f6 6. Ne2 d5	C20 King's Pawn Game: Wayward Queen Attack, Mellon Gambit
+0.138	1. Nf3 d5 2. c4 b5	A09 Réti Opening: Zilbermints Gambit
+0.137	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 Nf6 6. Bc4 d5 7. exd5 Bd6 8. d4 Nh5 9. Bxf4	C39 King's Gambit Accepted: Kieseritzky Gambit, Anderssen-Cordel Gambit
+0.137	1. e4 e5 2. Nf3 f5 3. Nxe5 Qf6 4. d4 d6 5. Nc4 fxe4 6. Qh5+	C40 Latvian Gambit Accepted: Bronstein Gambit
+0.137	1. e4 e5 2. f4 Qh4+	C30 King's Gambit Declined: Keene Defense
+0.137	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. c3 Nge7 7. Qd2 d5 8. Nb5 Bxe3 9. Qxe3 O-O 10. Nxc7 Rb8 11. Nxd5	C45 Scotch Game: Gottschall Variation
+0.136	1. Na3 g6 2. g4	A00 Sodium Attack: Chenoboskion Variation
+0.136	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 Be7	C39 King's Gambit Accepted: Kieseritzky, Polerio Defense
+0.136	1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 Qe7	C21 Danish Gambit Accepted: Chigorin Defense
+0.136	1. e4 g5	B00 Borg Defense
+0.136	1. e4 c5 2. Nf3 b5	B27 Sicilian Defense: Polish Gambit
+0.136	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 d6 5. O-O Bg4 6. h3 h5 7. hxg4	C37 King's Gambit Accepted: Middleton Countergambit
+0.135	1. e4 e5 2. f4 Qf6	C30 King's Gambit Declined: Norwalde Variation
+0.135	1. c4 e5 2. e3 Nf6 3. f4	A20 English Opening: King's English Variation, Kahiko-Hula Gambit
+0.134	1. d4 c5 2. b4	A43 Benoni Defense: Zilbermints-Benoni Gambit
+0.134	1. e4 c5 2. Nf3 e5	B27 Sicilian Defense: Jalalabad Variation
+0.134	1. e4 e5 2. Nf3 Bc5	C40 King's Pawn Game: Busch-Gass Gambit
+0.133	1. e4 e5 2. Nf3 d6 3. Bc4 f5	C41 Philidor Defense: Lopez Countergambit
+0.133	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. h4	C37 King's Gambit Accepted: Australian Gambit
+0.133	1. e4 b6 2. d4 Bb7 3. Nf3	B00 Owen Defense: Smith Gambit
+0.132	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. b5 Na5 6. Nxe5 Nh6 7. d4	C51 Italian Game: Evans Gambit Declined, Pavlov Variation
+0.132	1. a4 b5	A00 Ware Opening: Wing Gambit
+0.131	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. d5	C80 Ruy Lopez: Open, Richter Variation
+0.131	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d4 exd4 5. O-O Bc5 6. e5 d5 7. exf6 dxc4 8. Re1+ Be6 9. Ng5 Qd5 10. Nc3 Qf5 11. g4 Qg6 12. Nce4 Bb6 13. f4 O-O-O	C56 Italian Game: Two Knights Defense, Max Lange Attack, Berger Variation
+0.130	1. e4 e5 2. f4 exf4 3. g3	C33 King's Gambit Accepted: Gaga Gambit
+0.130	1. e4 e5 2. f4 f5	C30 King's Gambit Declined: Panteldakis Countergambit
+0.130	1. e4 e5 2. f4 d5 3. exd5 e4 4. d3 Nf6 5. dxe4 Nxe4 6. Nf3 Bc5 7. Qe2 Bf2+	C32 King's Gambit Declined: Falkbeer Countergambit, Alapin Variation
+0.129	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 Na5 9. Bc2 c5 10. d4 Qc7 11. h3 Nc6 12. d5 Nb8 13. Nbd2 g5	C88 Ruy Lopez: Closed, Leonhardt Variation
+0.129	1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. Nf3 Bg7 5. Qb3 dxc4 6. Qxc4 O-O 7. e4 b6	D97 Grünfeld Defense: Russian Variation, Levenfish Variation
+0.129	1. e4 e5 2. Nf3 Nc6 3. Bb5 d5 4. Nxe5 Qg5 5. O-O	C60 Ruy Lopez: Spanish Countergambit, Harding Countergambit, Fricke Gambit
+0.129	1. e4 g6 2. d4 Bg7 3. c4 c5 4. Nc3 d6 5. dxc5 Qa5	B06 Pterodactyl Defense: Central, Quetzalcoatlus Gambit
+0.129	1. e4 d6 2. g4	B00 Rat Defense: Spike Attack
+0.129	1. e4 e5 2. d4 exd4 3. f4	C21 Center Game: Halasz-McDonnell Gambit
+0.129	1. e4 c6 2. d4 d5 3. Bd3 Nf6	B12 Caro-Kann Defense: Mieses Attack, Landau Gambit
+0.127	1. e4 e5 2. Bc4 b5	C23 Bishop's Opening: Anderssen Gambit
+0.126	1. f4 d5 2. e4	A03 Bird Opening: Williams Gambit
+0.126	1. e4 e5 2. f4 f5 3. exf5 exf4 4. Nf3	C30 King's Gambit Declined: Panteldakis Countergambit, Symmetrical Variation
+0.125	1. e4 g6 2. d4 Bg7 3. Bd3	B06 Modern Defense: Wind Gambit
+0.125	1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Ng4	C65 Ruy Lopez: Berlin Defense, Fishing Pole Variation
+0.125	1. e4 e5 2. Bc4 Bc5 3. b4 Bxb4 4. f4 exf4 5. Nf3 Be7	C23 Bishop's Opening: Four Pawns Gambit
+0.124	1. d4 Nf6 2. c4 g5	A50 Indian Defense: Medusa Gambit
+0.124	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O b5	C52 Italian Game: Evans Gambit, Johner Defense
+0.124	1. e4 e6 2. d4 d5 3. e5 c5 4. b4	C02 French Defense: Advance Variation, Frenkel Gambit
+0.124	1. g3 d5 2. Nf3 g5	A07 Hungarian Opening: Wiedenhagen-Beta Gambit
+0.124	1. e4 e5 2. f4 exf4 3. Bb5	C33 King's Gambit Accepted: Schurig Gambit, with Bb5
+0.124	1. e4 e5 2. f4 exf4 3. Qh5	C33 King's Gambit Accepted: Carrera Gambit
+0.124	1. e4 e5 2. f4 exf4 3. Nf3 h5	C34 King's Gambit Accepted: Wagenbach Defense
+0.124	1. e3 e5 2. Nc3 Nf6 3. f4	A00 Van't Kruijs Opening: Keoni-Hiva Gambit, Akahi Variation
+0.123	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Bg5 Nbd7 7. Bc4 Qa5 8. Qd2 e6 9. O-O-O b5 10. Bb3 Bb7 11. Rhe1 Nc5 12. e5	B94 Sicilian Defense: Najdorf Variation, Ivkov Variation
+0.123	1. e4 c5 2. Na3 Nc6 3. d4	B20 Sicilian Defense: Kronberger Variation, Nemeth Gambit
+0.123	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4 5. Nf5	C45 Scotch Game: Paulsen Variation
+0.123	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 f5 5. exf5	C70 Ruy Lopez: Morphy Defense, Schliemann Defense Deferred, Jaenisch Gambit Deferred
+0.122	1. c4 Nf6 2. e4	A10 English Opening: Achilles-Omega Gambit
+0.122	1. c4 e6 2. Nf3 Nf6 3. Nc3 c5 4. d4 Nc6	A33 English Opening: Symmetrical Variation, Anti-Benoni Variation, Geller Variation
+0.122	1. e4 e5 2. Nf3 f5 3. c4	C40 Latvian Gambit: Diepstraten Countergambit
+0.121	1. e4 e5 2. c4 d5	C20 King's Pawn Game: Bavarian Gambit
+0.120	1. Nc3 d5 2. e3 e5 3. d4 Bb4	A00 Van Geet Opening: Sleipnir Gambit
+0.119	1. e4 e5 2. Bc4 Nf6 3. Nc3 b5	C26 Bishop's Opening: Horwitz Gambit
+0.119	1. e4 e5 2. f4 f5 3. exf5 Bc5	C30 King's Gambit Declined: Panteldakis Countergambit, Schiller's Defense
+0.119	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. exf6	D44 Semi-Slav Defense: Botvinnik Variation, Ekstrom Variation
+0.119	1. e4 e5 2. f3	C20 King's Pawn Game: King's Head Opening
+0.119	1. f4 g5	A02 Bird Opening: Hobbs Gambit
+0.118	1. e4 d6 2. d4 Nf6 3. Nf3	B00 Pirc Defense: Roscher Gambit
+0.118	1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nxf7	C42 Petrov's Defense: Cochrane Gambit
+0.118	1. e4 e5 2. Bc4 Nf6 3. Ne2	C24 Bishop's Opening: Pachman Gambit
+0.117	1. Nf3 g5	A04 Zukertort Opening: Herrstrom Gambit
+0.117	1. e4 c5 2. Nf3 f5	B27 Sicilian Defense: Brussels Gambit
+0.117	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. O-O Bc5 5. d4 Bxd4 6. Nxd4 Nxd4 7. Bg5 h6 8. Bh4 g5	C54 Italian Game: Giuoco Piano, Rosentreter Variation
+0.117	1. d4 d5 2. c4 dxc4 3. e3 e5 4. Bxc4 exd4 5. Qb3 Qe7 6. Nd2	D20 Queen's Gambit Accepted: Old Variation, Novikov Gambit
+0.117	1. e4 e5 2. c3 f5	C20 King's Pawn Game: MacLeod Attack, Lasa Gambit
+0.117	1. Nc3 e5 2. Nf3 Bc5	A00 Van Geet Opening: Billockus-Johansen Gambit
+0.117	1. e4 e6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 e5	C10 French Defense: Rubinstein Variation, Ellis Gambit
+0.116	1. e4 e6 2. d4 d5 3. e5 c5 4. Qg4	C02 French Defense: Advance Variation, Nimzowitsch Attack
+0.116	1. e4 c5 2. d4 cxd4 3. Qxd4 Nc6 4. Qd1 Nf6 5. Bc4	B21 Sicilian Defense: Coles Sicilian Gambit
+0.116	1. e4 c5 2. Nf3 e6 3. c3 Nf6 4. e5 Nd5 5. d4 Nc6	B40 Sicilian Defense: Alapin Variation, Sherzer Variation
+0.116	1. e4 e5 2. f4 exf4 3. Bd3	C33 King's Gambit Accepted: Schurig Gambit, with Bd3
+0.115	1. e4 g6 2. d4 Bg7 3. Bd2	B06 Modern Defense: Westermann Gambit
+0.115	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. Bb5+ c6 7. dxc6 bxc6 8. Qf3 Qc7	C58 Italian Game: Two Knights Defense, Paoli Variation
+0.115	1. e4 f5	B00 Duras Gambit
+0.115	1. e4 e5 2. Nf3 d6 3. d4 f5	C41 Philidor Defense: Lopez Countergambit, Jaenisch Variation
+0.115	1. f3 d5 2. e4 g6 3. d4 dxe4 4. c3	A00 Barnes Opening: Gedult Gambit
+0.115	1. c4 c5 2. Nf3 Nf6 3. b4	A30 English Opening: Symmetrical Variation, Napolitano Gambit
+0.115	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 d6 5. O-O	C37 King's Gambit Accepted: Middleton Countergambit
+0.114	1. c4 c5 2. Nc3 Nf6 3. Nf3 e5	A35 English Opening: Symmetrical Variation
+0.114	1. e4 e6 2. Nf3 f5	C00 French Defense: Knight Variation, Franco-Hiva Gambit
+0.114	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. O-O Nxe4 6. Re1 d5 7. Bxd5 Qxd5 8. Nc3 Qa5 9. Nxe4 Be6 10. Bg5	C56 Italian Game: Two Knights Defense, Yurdansky Attack
+0.114	1. d4 Nf6 2. c4 c5 3. d5 b5 4. g4	A57 Benko Gambit: Mutkin Countergambit
+0.113	1. e4 e5 2. Bb5 Bc5 3. b4	C20 Portuguese Opening: Miguel Gambit
+0.112	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 a6 5. Nc3 b5 6. Bd3 Qb6 7. Be3 Bc5 8. Qg4	B43 Sicilian Defense: Kan Variation, Wing Attack, Christiansen's Dream
+0.112	1. e4 e5 2. Qg4	C20 King's Pawn Opening: Speers
+0.112	1. e4 e5 2. Nf3 f6	C40 King's Pawn Game: Damiano Defense
+0.112	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 Bc5	C57 Italian Game: Two Knights Defense, Traxler Counterattack
+0.112	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. Bxf7+ Kxf7	C37 King's Gambit Accepted: Double Muzio Gambit, Young Gambit
+0.112	1. e4 e5 2. Nc3 Nc6 3. Bc4 Nf6 4. f4	C28 Vienna Game: Stanley Variation, Bronstein Gambit
+0.112	1. e4 Nc6 2. d4 d5 3. exd5 Qxd5 4. Nc3	B00 Nimzowitsch Defense: Scandinavian Variation, Exchange Variation, Marshall Gambit
+0.111	1. c4 c5 2. b4	A30 English Opening: Wing Gambit
+0.111	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d4 exd4 5. O-O Bc5 6. e5 d5 7. exf6 dxc4 8. Re1+ Be6 9. Ng5 Qd5 10. Nc3 Qf5 11. Nce4 Bf8	C56 Italian Game: Two Knights Defense, Max Lange Attack, Rubinstein Variation
+0.111	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5	C57 Italian Game: Two Knights Defense, Fegatello Attack, Leonhardt Variation
+0.110	1. c4 e6 2. Nf3 Nf6 3. Nc3 c5 4. d4 Nc6 5. g3	A33 English Opening: Symmetrical Variation, Anti-Benoni Variation, Geller Variation
+0.110	1. e4 e5 2. f4 Nc6 3. Nf3 g5	C30 King's Gambit Declined: Hobbs-Zilbermints Gambit
+0.109	1. e4 g6 2. Nc3 Bg7 3. f4 c5 4. Nf3 Qa5	B06 Pterodactyl Defense: Austrian, Grand Prix Pterodactyl
+0.109	1. e4 e5 2. Qg4 Nf6 3. Qf5	C20 King's Pawn Opening: Speers
+0.109	1. e4 e5 2. Bc4 Bc5 3. b4 Bxb4 4. f4 exf4 5. Nf3 Be7 6. d4 Bh4+ 7. g3 fxg3	C23 Bishop's Opening: Four Pawns Gambit
+0.108	1. e4 e5 2. f4 exf4 3. Nf3 d6 4. d4 Nf6	C34 King's Gambit Accepted: Fischer Defense, Spanish Variation
+0.108	1. d4 f5 2. c4 e6 3. e4	A84 Dutch Defense: Bellon Gambit
+0.108	1. Nc3 b5	A00 Van Geet Opening: Laroche Gambit
+0.108	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 h5	C39 King's Gambit Accepted: Kieseritzky Gambit, Long Whip
+0.108	1. e4 e6 2. d4 d5 3. c4	C00 French Defense: Diemer-Duhm Gambit
+0.108	1. d4 e5	A40 Englund Gambit
+0.108	1. d4 d5 2. Nc3 e5	D00 Queen's Pawn Game: Chigorin Variation, Shaviliuk Gambit
+0.107	1. c4 g5	A10 English Opening: Myers Defense
+0.107	1. d4 d5 2. c4 e6 3. Nc3 c6 4. e4 dxe4 5. f3	D31 Semi-Slav Defense: Gunderam Gambit
+0.107	1. e4 e5 2. f4 d5 3. exd5 c6 4. dxc6 Bc5	C31 King's Gambit Declined: Falkbeer Countergambit, Pickler Gambit
+0.107	1. e4 e6 2. d4 d5 3. Nf3	C00 French Defense: Carlson Gambit
+0.107	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7 6. Ndb5 Qb8 7. Be3 a6 8. Bb6	B47 Sicilian Defense: Taimanov Variation, Bastrikov Variation, Ponomariov Gambit
+0.107	1. e4 e5 2. Nf3 f5 3. Bc4 fxe4 4. Nxe5 Nf6	C40 Latvian Gambit: Corkscrew Countergambit
+0.106	1. a4 e5 2. h4	A00 Ware Opening: Crab Variation
+0.106	1. e4 e5 2. Nf3 Nc6 3. Nc3 f5	C46 Three Knights Opening: Winawer Defense
+0.106	1. e4 e5 2. Nf3 f6 3. Nxe5 fxe5	C40 King's Pawn Game: Damiano Defense, Damiano Gambit
+0.106	1. e4 e5 2. Bc4 Nf6 3. f3 Bc5 4. Ne2 Nc6 5. b4	C24 Bishop's Opening: Krejcik Gambit
+0.105	1. e4 e5 2. Nf3 Nc6 3. Bb5 Bc5 4. b4	C64 Ruy Lopez: Classical Variation, Spanish Wing Gambit
+0.105	1. e4 c5 2. Ke2	B20 Sicilian Defense: King David's Opening
+0.105	1. e4 c5 2. g4	B20 Sicilian Defense: Grob Variation
+0.104	1. f3 f5	A00 Barnes Opening: Gedult Gambit
+0.104	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. b5 Na5 6. Nxe5 Qg5 7. Bxf7+ Ke7 8. Qh5	C51 Italian Game: Evans Gambit Declined, Vasquez Variation
+0.104	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Bb4+ 5. c3 dxc3 6. bxc3 Ba5 7. e5	C44 Scotch Game: Cochrane Variation
+0.104	1. e4 Nc6 2. d4 f6	B00 Nimzowitsch Defense: Neo-Mongoloid Defense
+0.104	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 d5	C39 King's Gambit Accepted: Kieseritzky Gambit, Brentano Defense
+0.104	1. d4 e5 2. dxe5 Qh4	A40 Englund Gambit: Mosquito Gambit
+0.103	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O d5	C78 Ruy Lopez: Central Countergambit
+0.103	1. e4 b6 2. d4 Bb7 3. Bg5	B00 Owen Defense: Naselwaus Gambit
+0.103	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 g5 5. Qf3	C33 King's Gambit Accepted: Bishop's Gambit, Classical Defense, Cozio Attack
+0.102	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Be3	C11 French Defense: Henneberger Variation
+0.102	1. f3	A00 Barnes Opening
+0.101	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. b5 Na5 6. Nxe5 Nh6 7. d4 d6 8. Bxh6 dxe5 9. Bxg7 Rg8 10. Bxf7+ Kxf7 11. Bxe5 Qg5	C51 Italian Game: Evans Gambit Declined, Pavlov Variation
+0.101	1. e4 e6 2. d4 f5	C00 French Defense: Franco-Hiva Gambit
+0.101	1. e4 e5 2. Nf3 Nc6 3. Bb5 Bc5 4. c3 d5	C64 Ruy Lopez: Classical Variation, Konikowski Gambit
+0.101	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 Bc5	C33 King's Gambit Accepted: Bishop's Gambit, Greco Variation
+0.101	1. d4 Nf6 2. c4 Nc6 3. d5 Ne5 4. f4	A50 Mexican Defense: Horsefly Gambit
+0.101	1. e4 Nf6 2. e5 Nd5 3. c4 Nb6 4. b3	B02 Alekhine Defense: Steiner Variation
+0.101	1. e4 c6 2. d4 d5 3. Be3	B12 Caro-Kann Defense: Mieses Gambit
+0.101	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O g6	C78 Ruy Lopez: Brix Variation
+0.101	1. e4 e5 2. Nf3 Nf6 3. Bc4 Nxe4 4. Nc3 d5	C27 Bishop's Opening: Boden-Kieseritzky Gambit, Lichtenhein Defense
+0.100	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 Bc5 5. Nxf7 Bxf2+ 6. Kxf2	C57 Italian Game: Two Knights Defense, Traxler Counterattack, King March Line
+0.100	1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nc6	C42 Petrov's Defense: Stafford Gambit
+0.100	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. g4	B90 Sicilian Defense: Najdorf Variation, Dekker Gambit
+0.100	1. e4 e5 2. Qe2 Nc6 3. c3 Nf6 4. Nf3 Bc5 5. d4	C20 King's Pawn Opening: Van Hooydoon Gambit
+0.099	1. e4 d5 2. Nf3 dxe4 3. Ng5 Nf6 4. Nc3 Bf5 5. Qe2	A06 Zukertort Opening: Tennison Gambit, Brigg's Trap
+0.099	1. e4 c6 2. d4 d5 3. exd5 cxd5 4. g4	B13 Caro-Kann Defense: Exchange Variation, Bulla Attack
+0.099	1. Nc3 e5 2. b3	A00 Van Geet Opening: Gladbacher Gambit
+0.099	1. e4 e5 2. c3 d5 3. Qh5	C20 King's Pawn Game: MacLeod Attack, Norwalde Gambit
+0.099	1. e4 e5 2. Bc4 Bc5 3. f4	C23 Bishop's Opening: Stein Gambit
+0.098	1. e4 e5 2. Qh5 Nc6 3. Bc4 Nh6 4. d3 g6 5. Qf3 f6	C20 King's Pawn Game: Wayward Queen Attack, Mellon Gambit
+0.098	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4	C50 Italian Game: Blackburne-Kostić Gambit
+0.098	1. e4 c6 2. b4	B10 Caro-Kann Defense: Labahn Attack
+0.098	1. Nf3 e5	A04 Zukertort Opening: Ross Gambit
+0.097	1. e4 f6	B00 Barnes Defense
+0.097	1. e4 e5 2. b3	C20 King's Pawn Opening
+0.097	1. e4 e5 2. f4 exf4 3. Nf3 d5 4. exd5 Nf6 5. Bb5+ c6 6. dxc6 bxc6	C36 King's Gambit Accepted: Abbazia Defense, Main Line
+0.097	1. d4 e5 2. e3	A40 Englund Gambit Declined: Reversed French
+0.097	1. Nf3 d5 2. g3 e5	A07 King's Indian Attack: Omega-Delta Gambit
+0.097	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. Ne5 Qh4+ 6. Kf1 Nh6	C37 King's Gambit Accepted: Salvio Gambit, Anderssen Counterattack
+0.096	1. e4 Nc6 2. d4 d5 3. Be3	B00 Nimzowitsch Defense: Hornung Gambit
+0.096	1. d4 d5 2. c4 dxc4 3. e4 e5 4. Bxc4	D20 Queen's Gambit Accepted: Central Variation, McDonnell Defense, Somov Gambit
+0.096	1. e4 d6 2. d4 Nf6 3. Nc3 Nbd7 4. f4 e5 5. Nf3 exd4 6. Qxd4 c6 7. Bc4	B07 Lion Defense: Anti-Philidor, Lion's Cave, Lion Claw Gambit
+0.096	1. d4 d5 2. Nf3 Nf6 3. c4 b5	D02 Queen's Pawn Game: Zilbermints Countergambit
+0.096	1. e4 e5 2. Bc4 Nf6 3. d4 exd4 4. c3	C24 Bishop's Opening: Warsaw Gambit
+0.095	1. e4 e5 2. Nf3 Nc6 3. Bb5 g5	C60 Ruy Lopez: Brentano Gambit
+0.095	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. O-O Bc5 5. d4 Bxd4 6. Nxd4 Nxd4 7. Bg5 d6 8. f4 Qe7 9. fxe5	C54 Italian Game: Giuoco Piano, Holzhausen Attack
+0.095	1. Nf3 f6	A04 Zukertort Opening: Arctic Defense
+0.095	1. d4 e6 2. c4 b6 3. e4 Bb7 4. f3 f5 5. exf5	A40 English Defense: Poli Gambit
+0.095	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. Bg5 Bf5 5. Bxf6 exf6 6. g4	D00 Blackmar-Diemer Gambit: von Popiel Gambit, Zilbermints Variation
+0.095	1. e4 e5 2. f4 Bc5 3. Qh5	C30 King's Gambit Declined: Classical Variation, Walthoffen Attack
+0.095	1. e4 e5 2. Nf3 Nc6 3. Bb5 Na5	C60 Ruy Lopez: Pollock Defense
+0.095	1. e4 e5 2. Nf3 Nc6 3. Bb5 d5	C60 Ruy Lopez: Spanish Countergambit
+0.095	1. e4 c6 2. d4 d5 3. Nf3	B12 Caro-Kann Defense: Ulysses Gambit
+0.094	1. Nh3	A00 Amar Opening
+0.094	1. Nf3 d5 2. b3 c5 3. c4 dxc4 4. Nc3	A06 Zukertort Opening: Regina-Nu Gambit
+0.094	1. e4 e5 2. Bc4 Bc5 3. Qe2 Nf6 4. f4	C23 Bishop's Opening: Lopez Variation, Lopez Gambit
+0.094	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 a6	D00 Blackmar-Diemer Gambit Declined: Gedult Defense
+0.094	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e6	D00 Blackmar-Diemer Gambit Declined: Weinsbach Defense
+0.094	1. Nf3 d5 2. e3 c5 3. c4 dxc4 4. b3	A06 Zukertort Opening: Pachman Gambit
+0.093	1. g3 f5 2. e4 fxe4 3. Qh5+	A00 Hungarian Opening: Pachman Gambit
+0.093	1. e4 e5 2. f4 exf4 3. Nf3 Nf6 4. e5 Nh5 5. g4	C34 King's Gambit Accepted: Schallopp Defense, Tashkent Attack
+0.093	1. e4 Nf6 2. e5 Nd5 3. c4 Nf4	B02 Alekhine Defense: The Squirrel
+0.093	1. a3 e5 2. b3 d5 3. c3 Nf6 4. d3 Nc6 5. e3 Bd6 6. f3	A00 Formation: Hippopotamus Attack
+0.093	1. g3 g5	A00 Hungarian Opening: Myers Defense
+0.093	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. bxc3 d5 10. Ba3	C54 Italian Game: Giuoco Piano, Steinitz Variation
+0.093	1. e4 Nc6 2. b4	B00 Nimzowitsch Defense: Wheeler Gambit
+0.093	1. d4 d5 2. c4 c6 3. Nc3 e5 4. e4	D10 Slav Defense: Winawer Countergambit, Anti-Winawer Gambit
+0.093	1. e4 e5 2. f4 d5 3. exd5 Bc5	C31 King's Gambit Declined: Falkbeer Countergambit, Miles Gambit
+0.093	1. e4 c5 2. Nf3 g6 3. d4 Bg7 4. Nc3 Qa5 5. Bd2	B27 Pterodactyl Defense: Sicilian, Unpin
+0.093	1. e4 c5 2. d4 cxd4 3. f4	B21 Sicilian Defense: Halasz Gambit
+0.092	1. Nc3 c5 2. d4 cxd4 3. Qxd4 Nc6 4. Qh4	A00 Van Geet Opening: Novosibirsk Variation
+0.092	1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f4 O-O 6. Be2 c5 7. d5 e6 8. dxe6 fxe6 9. g4	E77 King's Indian Defense: Six Pawns Attack
+0.092	1. f4 e5 2. fxe5 Ne7	A02 Bird Opening: Platz Gambit
+0.092	1. e4 e5 2. f4 d5 3. exd5 e4 4. d3 Nf6 5. Nd2	C32 King's Gambit Declined: Falkbeer Countergambit, Charousek Gambit, Keres Variation
+0.092	1. e4 e5 2. Nc3 Bc5 3. Qg4	C25 Vienna Game: Giraffe Attack
+0.092	1. e4 d5 2. Nc3	B01 Van Geet Opening: Grünfeld Defense
+0.092	1. e4 c5 2. Nf3 Nc6 3. b4	B30 Sicilian Defense: Portsmouth Gambit
+0.092	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nd4	C57 Italian Game: Two Knights Defense, Fritz Variation
+0.092	1. e4 e6 2. d4 d5 3. Nh3	C00 French Defense: Morphy Gambit
+0.092	1. e4 e5 2. Nf3 d6 3. d4 Nf6 4. Ng5	C41 Philidor Defense: Nimzowitsch, Locock Variation
+0.092	1. e4 d6 2. d4 Nf6 3. Nc3 Nbd7 4. Nf3 e5 5. Bc4 Be7 6. dxe5 dxe5 7. Bxf7+	C41 Philidor Defense: Lion Variation, Delayed Bishop Sacrifice
+0.091	1. e4 Nf6 2. e5 Nd5 3. d4 b5	B03 Alekhine Defense: O'Sullivan Gambit
+0.091	1. e4 e5 2. d4 d6 3. dxe5 Bd7	C20 King's Pawn Game: Philidor Gambit
+0.091	1. d4 Nf6 2. Nc3 d5 3. Bg5 c5 4. Bxf6 gxf6 5. e4 dxe4 6. d5	D01 Richter-Veresov Attack: Malich Gambit
+0.091	1. h4 c5 2. b4	A00 Kádas Opening: Kádas Gambit
+0.091	1. g3 f5 2. e4	A00 Hungarian Opening: Pachman Gambit
+0.091	1. e4 e5 2. Bc4 f5	C23 Bishop's Opening: Calabrese Countergambit
+0.091	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. Bc4 g4 6. O-O gxf3 7. Qxf3 Ne5	C25 Vienna Game: Hamppe-Muzio, Dubois Variation
+0.091	1. e4 e5 2. Nc3 Nc6 3. d4	C25 Vienna Game: Fyfe Gambit
+0.090	1. f3 e5 2. Kf2	A00 Barnes Opening: Hammerschlag
+0.090	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 d6	C37 King's Gambit Accepted: Middleton Countergambit
+0.090	1. g4 d5 2. Bg2 e5 3. d4 exd4 4. c3	A00 Grob Opening: Grob Gambit, Keres Gambit
+0.090	1. Nc3 d5 2. f4 d4 3. Ne4 f5 4. Nf2 Nf6 5. Nf3 c5 6. b4	A00 Van Geet Opening: Jendrossek Gambit
+0.090	1. Nc3 d5 2. f4 g5	A00 Van Geet Opening: Warsteiner Gambit
+0.090	1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nxf7 Kxf7 5. Bc4+	C42 Petrov's Defense: Cochrane Gambit, Bishop Check Line
+0.090	1. Nc3 d5 2. f4 d4 3. Ne4 e5 4. Nf3	A00 Van Geet Opening: Pfeiffer Gambit, Sleipnir Countergambit
+0.090	1. e4 e5 2. Nc3 Nf6 3. Bc4 Nxe4 4. Qh5 Nd6 5. Bb3	C27 Vienna Game: Adams' Gambit
+0.089	1. e4 e6 2. d4 d5 3. Be3	C00 French Defense: Alapin Gambit
+0.089	1. e4 e6 2. c4 d5 3. cxd5 exd5 4. Qb3	C00 French Defense: Orthoschnapp Gambit
+0.089	1. e4 d5 2. exd5 Nf6 3. d4 Nxd5 4. c4 Nb4	B01 Scandinavian Defense: Kiel Variation
+0.089	1. Nf3 d5 2. Rg1	A06 Zukertort Opening: Ampel Variation
+0.088	1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Bc4	B15 Caro-Kann Defense: von Hennig Gambit
+0.088	1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. f3	B15 Caro-Kann Defense: Rasa-Studier Gambit
+0.088	1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. g4	D80 Grünfeld Defense: Gibbon Gambit
+0.088	1. e4 Nh6	B00 Hippopotamus Defense
+0.088	1. e4 e5 2. Nf3 Nc6 3. Nc3 g6 4. d4 exd4 5. Nd5	C46 Three Knights Opening: Steinitz-Rosenthal Variation
+0.088	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. e5	C45 Scotch Game: Alekhine Gambit
+0.088	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 f5	C50 Italian Game: Giuoco Pianissimo, Dubois Variation
+0.088	1. e4 e5 2. Nf3 Nc6 3. Bb5 d6 4. d4 Bd7 5. Nc3 Nf6 6. O-O Be7 7. Re1 O-O	C66 Ruy Lopez: Berlin Defense, Tarrasch Trap
+0.087	1. d4 c5 2. dxc5 b6	A43 Benoni Defense: Cormorant Gambit
+0.087	1. e4 e5 2. Nf3 d6 3. d4 Bd7	C41 Philidor Defense: Philidor Gambit
+0.087	1. e4 Nc6 2. d4 e5 3. dxe5 Qh4	B00 Nimzowitsch Defense: Kennedy Variation, Herford Gambit
+0.087	1. d4 d5 2. c4 b5	D06 Queen's Gambit Declined: Zilbermints Gambit
+0.087	1. e4 e5 2. Nf3 Nf6 3. Bc4	C27 Bishop's Opening: Boden-Kieseritzky Gambit
+0.087	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. d4	C88 Ruy Lopez: Closed, Rosen Attack
+0.087	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. e5 Nfd7 5. f4 c5 6. dxc5 Nc6 7. a3 Bxc5 8. Qg4 O-O 9. Nf3 f6	C11 French Defense: Steinitz Variation, Brodsky-Jones Variation
+0.087	1. c4 e6 2. d4 b6 3. Nc3 Bb7 4. e4 f5 5. d5	A40 English Defense: Hartlaub Gambit Declined
+0.087	1. e4 e5 2. Nf3 Nc6 3. c3 Be7	C44 Ponziani Opening: Romanishin Variation
+0.087	1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. a4 Bb4 6. e3 Bxc3+ 7. bxc3 b5 8. axb5	D31 Semi-Slav Defense: Noteboom Variation, Abrahams Variation
+0.087	1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 c6 5. Qd2 Bg4	B07 Pirc Defense: 150 Attack, Inner Doll Defense
+0.087	1. e4 e5 2. Nf3 Qf6	C40 King's Pawn Game: La Bourdonnais Gambit
+0.086	1. g3 Nc6 2. Nc3 d5 3. d4 e5 4. dxe5 d4 5. Ne4 f5	A00 Hungarian Opening: Asten Gambit
+0.086	1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f4 O-O 6. Nf3 c5 7. d5 e6 8. Be2 exd5 9. e5	E77 King's Indian Defense: Four Pawns Attack, Florentine Gambit
+0.086	1. d4 Nf6 2. g4	A45 Indian Defense: Gibbins-Weidenhagen Gambit
+0.086	1. d4 d5 2. Nc3 Bg4	D00 Queen's Pawn Game: Chigorin Variation, Anti-Veresov
+0.086	1. Nf3 d6 2. d4 e5	A04 Zukertort Opening: Vos Gambit
+0.086	1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Qd5	A40 Englund Gambit: Stockholm Variation
+0.086	1. d3 g6 2. g4	A00 Mieses Opening: Myers Spike Attack
+0.085	1. e4 e6 2. b3	C00 French Defense: Horwitz Attack
+0.085	1. f4 e5 2. Nc3	A02 Bird Opening: From's Gambit, Bahr Gambit
+0.085	1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Nd4 5. Nxe5 Bc5	C48 Four Knights Game: Spanish Variation, Rubinstein Variation, Marshall Variation
+0.085	1. e4 c5 2. Qg4	B20 Sicilian Defense: Amazon Attack
+0.085	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. Nb5	C45 Scotch Game: Blumenfeld Attack
+0.085	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Bc5 6. d4 exd4 7. O-O d6 8. cxd4 Bb6 9. Nc3 Bg4 10. Qa4 Bd7 11. Qb3	C51 Italian Game: Evans Gambit, Fraser-Mortimer Attack
+0.085	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nxd4 5. Qxd4 d6 6. Bd3	C45 Scotch Game: Ghulam-Kassim Variation
+0.085	1. e4 Nc6 2. d4 d5 3. Nc3 Nf6	B00 Nimzowitsch Defense: Scandinavian Variation, Bogoljubow Variation, Vehre Variation
+0.085	1. d4 d5 2. c4 dxc4 3. e4 c5 4. d5 b5	D20 Queen's Gambit Accepted: Central Variation, Rubinstein Defense, Yefimov Gambit
+0.085	1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Nxe5 Nxe5 5. d4 Nc6	C47 Four Knights Game: Halloween Gambit, Plasma Variation
+0.085	1. Nf3 Na6	A04 Zukertort Defense: Sicilian Knight Variation
+0.084	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Bc5 5. Ng5 Nh6 6. Qh5	C44 Scotch Game: Vitzthum Attack
+0.084	1. e4 c6 2. g4	B10 Caro-Kann Defense: Spike Variation
+0.084	1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. Qh5	D00 Blackmar-Diemer Gambit: Lemberger Countergambit, Sneiders Attack
+0.084	1. e4 e5 2. Nf3 Nc6 3. Nc3 g6	C46 Three Knights Opening: Steinitz Defense
+0.084	1. e4 Nf6 2. e5 Nd5 3. b3	B02 Alekhine Defense: Welling Variation
+0.084	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e4	E20 Nimzo-Indian Defense: Dilworth Gambit
+0.084	1. e4 e5 2. Nf3 Nc6 3. c3 f5 4. d4 d6	C44 Ponziani Opening: Ponziani Countergambit, Schmidt Attack
+0.084	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 exd4	C80 Ruy Lopez: Open, Riga Variation
+0.084	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. Nc3	C80 Ruy Lopez: Open, Knorre Variation
+0.084	1. e4 e5 2. Nc3 Bb4 3. Qg4	C25 Vienna Game: Zhuravlev Countergambit
+0.084	1. d4 d5 2. e4	D00 Blackmar-Diemer Gambit
+0.083	1. e4 g6 2. Nc3 Bg7 3. f4	B06 Pterodactyl Defense: Austrian, Grand Prix Pterodactyl
+0.083	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. Bc4	C25 Vienna Gambit, with Max Lange Defense: Hamppe-Muzio Gambit
+0.083	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. dxe5 Be6 9. Qe2 Be7 10. c4	C81 Ruy Lopez: Open, Howell Attack
+0.083	1. d4 f5 2. e4 fxe4 3. Nc3 Nf6 4. g4	A82 Dutch Defense: Staunton Gambit, Tartakower Variation
+0.083	1. e4 c6 2. d4 d5 3. Nc3 Nf6	B15 Caro-Kann Defense: Campomanes Attack
+0.083	1. e4 e5 2. Bc4 d5	C23 Bishop's Opening: Khan Gambit
+0.083	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 d5 6. d4 Nf6 7. Bxf4 Nxe4	C39 King's Gambit Accepted: Kieseritzky Gambit, Brentano Defense, Caro Variation
+0.083	1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. a4 Bb4 6. e3 Bxc3+	D31 Semi-Slav Defense: Noteboom Variation, Abrahams Variation
+0.083	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O d5	C37 King's Gambit Accepted: Muzio Gambit, Brentano Defense
+0.083	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Bc5 5. O-O Nf6	C56 Italian Game: Two Knights Defense, Max Lange Attack, Loman Defense
+0.083	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 Bg7 5. h4 h6 6. d4 d6 7. Nc3 c6	C38 King's Gambit Accepted: Greco Gambit
+0.083	1. Na3	A00 Sodium Attack
+0.083	1. Na3 g6	A00 Sodium Attack: Chenoboskion Variation
+0.083	1. e4 e5 2. f4 exf4 3. Bc4 d5 4. Bxd5 c6	C33 King's Gambit Accepted: Bishop's Gambit, Anderssen Variation
+0.083	1. d4 Nf6 2. e4	A45 Indian Defense: Omega Gambit
+0.082	1. e4 e5 2. Nc3 Nf6 3. Bc4 Bc5 4. Nge2 b5	C26 Vienna Game: Stanley Variation, Eifel Gambit
+0.082	1. e4 e6 2. d4 Nf6	C00 French Defense: Mediterranean Defense
+0.082	1. e4 e5 2. f4 f5 3. exf5 exf4	C30 King's Gambit Declined: Panteldakis Countergambit, Pawn Sacrifice Line
+0.082	1. e4 h5	B00 Goldsmith Defense
+0.082	1. e4 e5 2. Nf3 Nf6 3. Qe2	C42 Petrov's Defense: Moody Gambit
+0.082	1. e4 Nc6 2. Nf3 f5	B00 Nimzowitsch Defense: Colorado Countergambit
+0.082	1. e4 e5 2. f4 d5 3. exd5 e4 4. d3 Nf6 5. dxe4 Nxe4 6. Nf3 Bc5 7. Qe2 Bf5 8. g4	C32 King's Gambit Declined: Falkbeer Countergambit, Tarrasch Variation
+0.082	1. d4 g6 2. Nf3 Bg7 3. e3 c5 4. Bd3 Qa5+	A40 Colle System: Pterodactyl Variation
+0.081	1. e4 d5 2. exd5 Nf6 3. d4 c6 4. dxc6 e5	B01 Scandinavian Defense: Kádas Gambit
+0.081	1. e4 e5 2. Nc3 Nf6 3. Bc4 Nxe4 4. Qh5 Nd6 5. Bb3 Be7	C27 Vienna Game: Stanley Variation, Alekhine Variation
+0.081	1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. Bd3 c5 6. c3 Nc6 7. Ne2 cxd4 8. cxd4 Nb6	C06 French Defense: Tarrasch Variation, Leningrad Variation
+0.081	1. d4 e6 2. c4 e5	A40 Horwitz Defense: Zilbermints Gambit
+0.081	1. e4 e5 2. Bc4 Nf6 3. d3 Be7 4. Nf3 O-O	C24 Bishop's Opening: Kitchener Folly
+0.081	1. e4 e5 2. f4 d5 3. exd5 e4	C31 King's Gambit Declined: Falkbeer Countergambit, Anderssen Attack
+0.081	1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f3 O-O 6. Bg5 c5 7. d5 e6 8. Qd2 exd5 9. exd5	A65 Benoni Defense: King's Pawn Line, with Bg5
+0.081	1. e4 c5 2. Nc3 Nc6 3. g4	B23 Sicilian Defense: Closed, Grob Attack
+0.081	1. d4 d5 2. c4 dxc4 3. e4 f5	D20 Queen's Gambit Accepted: Schwartz Defense
+0.081	1. d4 b5	A40 Polish Defense
+0.081	1. d4 Nf6 2. Nc3 c5	A45 Indian Defense: Reversed Chigorin Defense
+0.080	1. e4 e6 2. f4 d5 3. Nf3	C00 French Defense: La Bourdonnais Variation, Reuter Gambit
+0.080	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Qe7	C53 Italian Game: Classical Variation, Center Holding Variation
+0.080	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 d6 5. O-O Bg4 6. h3 h5	C37 King's Gambit Accepted: Middleton Countergambit
+0.080	1. g3 d5 2. Bg2 e5 3. b4	A00 Hungarian Opening: Bücker Gambit
+0.080	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e3	D00 Blackmar-Diemer Gambit Declined: Langeheinicke Defense
+0.080	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Nxc3 9. bxc3 Bxc3 10. Qb3	C54 Italian Game: Giuoco Piano, Bernstein Variation
+0.080	1. e3 e5 2. Nc3 Nc6 3. f4	A00 Van't Kruijs Opening: Keoni-Hiva Gambit, Alua Variation
+0.080	1. f4 h6 2. Nf3 g5	A02 Bird Opening: Hobbs-Zilbermints Gambit
+0.080	1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. Nf3 c6 6. Rc1	D51 Queen's Gambit Declined: Rochlin Variation
+0.080	1. e4 g6 2. d4 Bg7 3. Nc3 c5 4. Nf3 Qa5	B06 Pterodactyl Defense: Sicilian, Quetzalcoatlus
+0.080	1. e4 e5 2. Nf3 Nc6 3. Bc4 f5	C50 Italian Game: Rousseau Gambit
+0.080	1. e4 c6 2. d4 d5 3. Nc3 b5	B15 Caro-Kann Defense: Gurgenidze Counterattack
+0.080	1. e4 e5 2. Nf3 Nc6 3. c3 f5 4. d4 d6 5. d5	C44 Ponziani Opening: Ponziani Countergambit, Schmidt Attack
+0.080	1. e4 e5 2. Bc4 Nf6 3. f4	C24 Bishop's Opening: Berlin Defense, Greco Gambit
+0.080	1. e4 e5 2. f4 exf4 3. Nf3 Nc6 4. Bc4	C37 King's Gambit Accepted: Blachly Gambit
+0.079	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d4 exd4 5. Ng5	C56 Italian Game: Two Knights Defense, Perreux Variation
+0.079	1. e4 e5 2. f4 exf4 3. h4	C33 King's Gambit Accepted: Stamma Gambit
+0.079	1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3 Be6	D09 Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation, Be6 Line
+0.079	1. e4 e5 2. f4	C25 Vienna Gambit, with Max Lange Defense: Hamppe-Allgaier Gambit, Thorold Variation
+0.079	1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Be2 O-O 6. Bg5 c5 7. dxc5	E74 King's Indian Defense: Averbakh Variation, Benoni Defense, Exchange Variation
+0.079	1. e4 e5 2. f4 exf4 3. Nf3 d6 4. d4 Nf6 5. Bd3	C34 King's Gambit Accepted: Fischer Defense, Spanish Variation
+0.079	1. g3 e5 2. Nh3	A00 Hungarian Opening: Paris Gambit
+0.079	1. e4 e5 2. f4 d5 3. exd5 e4 4. d3 Nf6 5. dxe4 Nxe4 6. Qe2 Qxd5 7. Nd2 f5 8. g4	C32 King's Gambit Declined: Falkbeer Countergambit, Charousek Variation
+0.079	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. Bc4 g4 6. O-O gxf3 7. Qxf3 Ne5 8. Qxf4 Qf6	C25 Vienna Game: Hamppe-Muzio, Dubois Variation
+0.079	1. Nf3 Nh6	A04 Zukertort Defense: Kingside Variation
+0.079	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. a3 Bxc3+ 5. bxc3 dxe4 6. f3	C15 French Defense: Winawer Variation, Winckelmann-Reimer Gambit
+0.078	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 Bg7	C39 King's Gambit Accepted: Kieseritzky Gambit, Paulsen Defense
+0.078	1. e4 c6 2. g4 d5 3. Nc3	B10 Caro-Kann Defense: Spike Variation, Scorpion-Grob Gambit
+0.078	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 e6 6. Bg5 Be7 7. Bd3 Nc6 8. O-O	D00 Blackmar-Diemer Gambit Accepted: Euwe Defense, Zilbermints Gambit
+0.078	1. e4 e5 2. Bc4 Nf6 3. f3 Bc5 4. Ne2 Nc6	C24 Bishop's Opening: Krejcik Gambit
+0.078	1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c5 5. cxd5 Qb6	D50 Queen's Gambit Declined: Pseudo-Tarrasch Variation, Canal Variation
+0.078	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6	C13 French Defense: Classical Variation, Richter Attack
+0.078	1. h3 h5	A00 Clemenz Opening: Spike Lee Gambit
+0.078	1. d4 Nc6 2. d5 Nb8 3. e4 Nf6	A40 Zaire Defense
+0.078	1. e4 g6 2. d4 Nh6	B06 Modern Defense: Masur Gambit
+0.078	1. a4 b6 2. d4 d5 3. Nc3 Nd7	A00 Ware Opening: Cologne Gambit
+0.078	1. e4 e5 2. Bc4 Bc5 3. b4 Bxb4 4. f4 exf4 5. Nf3 Be7 6. d4 Bh4+	C23 Bishop's Opening: Four Pawns Gambit
+0.077	1. d4 Nf6 2. c4 b5	A50 Indian Defense: Pyrenees Gambit
+0.077	1. Nc3 d5 2. f4 d4 3. Ne4 f5	A00 Van Geet Opening: Jendrossek Gambit
+0.077	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nb4	C57 Italian Game: Two Knights Defense, Kloss Gambit
+0.077	1. d4 d5 2. c4 c6 3. e4	D10 Slav Defense: Diemer Gambit
+0.077	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5	C33 King's Gambit Accepted: Bishop's Gambit, Bryan Countergambit
+0.077	1. e4 g6 2. d4 Bg7 3. Nc3 c5 4. d5 Bxc3+	B06 Pterodactyl Defense: Eastern, Benoni Pteranodon
+0.077	1. e4 d5 2. Nf3 dxe4 3. Ng5 Nf6 4. Nc3	A06 Zukertort Opening: Tennison Gambit, Brigg's Trap
+0.077	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. b4	C54 Italian Game: Classical Variation, Greco Gambit, Dubov Italian
+0.076	1. e4 e5 2. Nc3 Nc6 3. Bc4 Bc5 4. Qg4 Qf6	C25 Vienna Game: Stanley Variation, Meitner-Mieses Gambit
+0.076	1. b4 f5	A00 Polish Opening: Dutch Defense
+0.076	1. Nf3 d5 2. b3 c5 3. c4 dxc4	A06 Zukertort Opening: Regina-Nu Gambit
+0.076	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 a6 5. c4 g6	B41 Sicilian Defense: Kan Variation, Maróczy Bind, Hedgehog Variation
+0.076	1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3	D08 Queen's Gambit Declined: Albin Countergambit, Lasker Trap
+0.076	1. e4 e5 2. f4 exf4 3. Nf3 f5	C34 King's Gambit Accepted: Gianutio Countergambit
+0.076	1. e3 e5 2. Bc4	A00 Van't Kruijs Opening: Bouncing Bishop Variation
+0.076	1. e4 Nf6 2. e5 Ng8 3. d4 f5	B02 Alekhine Defense: Brooklyn Variation, Everglades Variation
+0.076	1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3 Bf5	D09 Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation, Bf5 Line
+0.075	1. d4 Na6	A40 Australian Defense
+0.075	1. Nc3 c5 2. Rb1	A00 Van Geet Opening: Twyble Attack
+0.075	1. e4 e5 2. f4 d5 3. exd5 e4 4. Nc3	C31 King's Gambit Declined: Falkbeer Countergambit, Rubinstein Variation
+0.075	1. e4 e5 2. f4 d5 3. exd5 e4 4. d3 Nf6 5. Qe2	C32 King's Gambit Declined: Falkbeer Countergambit, Charousek Gambit, Old Line
+0.075	1. Nc3 Nf6 2. g4	A00 Van Geet Opening: Tübingen Gambit
+0.075	1. d4 Nf6 2. c4 c5 3. d5 b5 4. Bg5	A57 Benko Gambit Declined: Bishop Attack
+0.075	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d4 exd4 5. O-O Bc5 6. e5 d5 7. exf6 dxc4 8. Re1+ Be6 9. Ng5 Qd5 10. Nc3 Qf5 11. g4	C56 Italian Game: Two Knights Defense, Max Lange Attack, Berger Variation
+0.075	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 Nf6 6. Bc4 d5 7. exd5 Bd6 8. O-O	C39 King's Gambit Accepted: Kieseritzky Gambit, Rice Gambit
+0.075	1. d4 f5 2. Qd3 g6 3. g4	A80 Dutch Defense: Manhattan Gambit, Anti-Leningrad
+0.075	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 d6	C39 King's Gambit Accepted: Kieseritzky Gambit, Kolisch Defense
+0.075	1. e4 e5 2. Nf3 d6 3. d4 f5 4. dxe5 fxe4 5. Ng5 d5 6. e6 Bc5 7. Nc3	C41 Philidor Defense: Philidor Countergambit, Berger Variation
+0.074	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d4 exd4	C56 Italian Game: Scotch Gambit, Max Lange Attack Accepted
+0.074	1. e4 e5 2. f4 exf4 3. Bc4 g5	C33 King's Gambit Accepted: Bishop's Gambit, Anderssen Defense
+0.074	1. e4 e5 2. Qf3	C20 King's Pawn Game: Napoleon Attack
+0.074	1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Ng5	B10 Caro-Kann Defense: Hector Gambit
+0.074	1. e4 e5 2. d4 exd4 3. Qxd4 Nc6 4. Qe3 f5	C22 Center Game: l'Hermet Variation
+0.074	1. e4 e5 2. Nf3 d6 3. d4 exd4 4. c3	C41 Philidor Defense: Bird Gambit
+0.074	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qe7	C37 King's Gambit Accepted: Muzio Gambit Accepted, From's Defense
+0.074	1. Nc3 d5 2. e4 dxe4 3. Bc4	A00 Van Geet Opening: Hector Gambit
+0.074	1. e4 c6 2. g4 d5 3. Nc3 dxe4	B10 Caro-Kann Defense: Spike Variation, Scorpion-Grob Gambit
+0.074	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3	D00 Blackmar-Diemer Gambit Accepted: Ryder Gambit
+0.074	1. e4 e5 2. Nf3 Nc6 3. Bb5 f6	C60 Ruy Lopez: Nürnberg Variation
+0.074	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. Bxf7+ Kxf7 8. d4 Qxd4+	C37 King's Gambit Accepted: Double Muzio Gambit, Young Gambit
+0.074	1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 e6 6. Bc4 Qc7 7. Qe2	B21 Sicilian Defense: Smith-Morra Gambit Accepted, Larsen Defense
+0.074	1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 e6 6. Bc4 Qc7 7. Qe2 Nf6	B21 Sicilian Defense: Smith-Morra Gambit Accepted, Siberian Variation, Siberian Trap
+0.073	1. c4 f5 2. Nc3 Nf6 3. e4	A10 English Opening: Anglo-Dutch Variation, Ferenc Gambit
+0.073	1. c4 f5 2. e4	A10 English Opening: Anglo-Dutch Defense, Hickmann Gambit
+0.073	1. e4 Nf6 2. d3	B02 Alekhine Defense: Maróczy Variation
+0.073	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 Bg7 5. O-O	C38 King's Gambit Accepted: Hanstein Gambit
+0.073	1. e4 e5 2. Nf3 f5 3. Nxe5 Qf6 4. Nc4 fxe4 5. d3	C40 Latvian Gambit Accepted: Foltys Variation
+0.073	1. Nf3 Nf6 2. e4	A05 Zukertort Opening: Lemberger Gambit
+0.073	1. d4 c5 2. Nf3	A43 Benoni Defense: Zilbermints-Benoni Gambit
+0.073	1. e4 Na6	B00 Lemming Defense
+0.073	1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3 Bg4	D09 Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation, Bg4 Line
+0.073	1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 d5	C21 Danish Gambit Accepted: Schlechter Defense
+0.073	1. e4 e5 2. Nf3 c6	C40 King's Pawn Game: Gunderam Gambit
+0.073	1. e4 e5 2. Bc4 Nf6 3. Ne2 Nxe4 4. Nec3	C24 Bishop's Opening: Pachman Gambit
+0.073	1. e4 c5 2. Nf3 a6 3. b4	B28 Sicilian Defense: O'Kelly Variation, Wing Gambit
+0.073	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. e5 Nfd7 5. Qg4	C11 French Defense: Steinitz Variation, Gledhill Attack
+0.073	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 b5	C57 Italian Game: Two Knights Defense, Ulvestad Variation
+0.072	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5 9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 c6 12. Bxd5	C89 Ruy Lopez: Marshall Attack, Re3 Variation
+0.072	1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. Nf3 c6 6. Rc1 Qa5	D51 Queen's Gambit Declined: Rochlin Variation
+0.072	1. e4 g6 2. Bc4 Bg7 3. Qf3 e6 4. d4	B06 Modern Defense: Bishop Attack, Monkey's Bum
+0.072	1. e4 e5 2. d3 f5	C20 King's Pawn Game: Clam Variation, King's Gambit Reversed
+0.072	1. e4 e5 2. f4 exf4 3. Qg4	C33 King's Gambit Accepted: Dodo Variation
+0.072	1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 c5	D08 Queen's Gambit Declined: Albin Countergambit, Tartakower Defense
+0.072	1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4	C21 Danish Gambit Accepted: Chigorin Defense
+0.072	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. b5 Na5 6. Nxe5 Qg5	C51 Italian Game: Evans Gambit Declined, Hicken Variation
+0.072	1. e4 e5 2. Qe2	C20 King's Pawn Opening: Van Hooydoon Gambit
+0.072	1. d4 d5 2. f4	D00 Queen's Pawn Game: Mason Attack
+0.072	1. e4 Nf6 2. e5 Ne4	B02 Alekhine Defense: Mokele Mbembe
+0.072	1. d4 Nf6 2. f3	A45 Indian Defense: Gedult Attack
+0.071	1. d4 c5 2. c4	A43 Queen's Pawn Game: Liedmann Gambit
+0.071	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Qd6	D00 Blackmar-Diemer Gambit Accepted: Holwell Defense
+0.071	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. d4	C25 Vienna Gambit, with Max Lange Defense: Pierce Gambit
+0.071	1. e4 e6 2. d4 d5 3. Nc3 c5	C10 French Defense: Marshall Gambit
+0.071	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ng5 h6 6. Nxf7 Kxf7 7. Bc4+ d5 8. Bxd5+ Kg7 9. d4	C39 King's Gambit Accepted: Allgaier, Urusov Attack
+0.071	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. Bxf7+	C37 King's Gambit Accepted: Lolli Gambit
+0.071	1. e4 e5 2. Nf3 Nc6 3. Bb5 Nb8	C60 Ruy Lopez: Retreat Variation
+0.071	1. e4 e5 2. Nf3 Nc6 3. Bb5 Qe7	C60 Ruy Lopez: Vinogradov Variation
+0.071	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 9. Bc4 a5	B77 Sicilian Defense: Dragon Variation, Yugoslav Attack, Byrne Variation
+0.071	1. e4 e5 2. Nf3 f5	C40 Latvian Gambit
+0.071	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d5	C54 Italian Game: Classical Variation, with d5
+0.071	1. e4 e5 2. f4 exf4 3. Nf3 d6 4. b4	C34 King's Gambit Accepted: Fischer Defense, Schulder Gambit
+0.071	1. e4 g6 2. d4 Bg7 3. Nf3 c5 4. Be3 Qa5+	B06 Pterodactyl Defense: Western, Anhanguera
+0.071	1. e4 c5 2. Nf3 e6 3. b4	B40 Sicilian Defense: Wing Gambit Deferred
+0.071	1. b4 c5	A00 Polish Opening: Birmingham Gambit
+0.071	1. e4 e5 2. Nf3 Nc6 3. Bb5 f5 4. exf5	C63 Ruy Lopez: Schliemann Defense, Jaenisch Gambit Accepted
+0.071	1. c4 g6 2. Nc3 Bg7 3. g3 Nf6 4. Bg2 O-O 5. e4	A10 English Opening: King's English Variation, Botvinnik System, Prickly Pawn Pass System
+0.071	1. f4 e5	A02 Bird Opening: From's Gambit
+0.071	1. e4 g6 2. d4 Bg7 3. f4 c5 4. c3	B06 Pterodactyl Defense: Austrian, Pteranodon
+0.071	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6 6. Bc4 Bg7 7. h4	D00 Blackmar-Diemer Gambit Accepted: Bogoljubow Defense, Mad Dog Attack
+0.071	1. a3 e5 2. g3 d5 3. Bg2 Nf6 4. d3 Nc6 5. Nd2 Bd6	A00 Formation: Shy Attack
+0.071	1. e4 e5 2. Nf3 Qe7 3. Bc4 f5	C40 King's Pawn Game: Gunderam Defense, Gunderam Gambit
+0.070	1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 c6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. Nxg5 Nd5	D44 Semi-Slav Defense: Botvinnik Variation, Alatortsev System
+0.070	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 Nc6 8. Qd2 O-O 9. Bc4 Nd7	B77 Sicilian Defense: Dragon Variation, Yugoslav Attack, Sosonko Variation
+0.070	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Bd2 Nxe4 8. Bxb4 Nxb4 9. Bxf7+ Kxf7 10. Qb3+ d5 11. Ne5+ Kf6	C54 Italian Game: Giuoco Piano, Krause Variation
+0.070	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 d6 7. Bg5	C52 Italian Game: Evans Gambit, Sokolsky Variation
+0.070	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 Nc6 13. dxc5	C98 Ruy Lopez: Closed, Chigorin Defense
+0.070	1. c4 Nf6 2. b4	A15 English Orangutan
+0.070	1. e4 e5 2. Nc3 Bc5 3. Na4	C25 Vienna Game: Hamppe-Meitner Variation
+0.070	1. b4 b5	A00 Polish Opening: Symmetrical Variation
+0.070	1. Nc3 d6 2. f4 e5 3. fxe5 Nc6	A00 Van Geet Opening: Hergert Gambit
+0.070	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. O-O Bc5	C56 Italian Game: Scotch Gambit, Max Lange Attack
+0.070	1. e4 c6 2. d4 d5 3. Nc3 g6	B15 Caro-Kann Defense: Gurgenidze System
+0.070	1. e4 e5 2. f4 Nc6	C30 King's Gambit Declined: Hobbs-Zilbermints Gambit
+0.070	1. e4 e5 2. f4 Bc5 3. Nf3 d6 4. b4	C30 King's Gambit Declined: Classical Variation, Rotlewi Countergambit
+0.070	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bb5	C44 Scotch Game: Relfsson Gambit
+0.070	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. d3	C58 Italian Game: Two Knights Defense, Maróczy Variation
+0.070	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. Bd3	C15 French Defense: Winawer Variation, Kondratiyev Variation
+0.070	1. a3 a5	A00 Anderssen's Opening: Polish Gambit
+0.070	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. f4	B71 Sicilian Defense: Dragon Variation, Levenfish Variation
+0.070	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4	D00 Blackmar-Diemer Gambit Accepted: Teichmann Defense
+0.069	1. d4 c5 2. c4 cxd4 3. e3	A43 Queen's Pawn Game: Liedmann Gambit
+0.069	1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6 7. f4 Bg7 8. e5	A66 Benoni Defense: Mikenas Variation
+0.069	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. O-O d6	C56 Italian Game: Scotch Gambit, Janowski Defense
+0.069	1. e4 c5 2. d4 cxd4 3. c3 Qa5	B21 Sicilian Defense: Smith-Morra Gambit Declined, Wing Formation
+0.069	1. e4 e5 2. f4 Nf6	C30 King's Gambit Declined: Petrov's Defense
+0.069	1. d4 Nf6 2. c4 c5 3. d5 b5 4. e4	A57 Benko Gambit Declined: Hjørring Countergambit
+0.069	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3 Bg4 5. c4 Nb6 6. d5	B05 Alekhine Defense: Modern Variation, Vitolins Attack
+0.069	1. e4 Nc6 2. d4 e5 3. dxe5 f6	B00 Nimzowitsch Defense: Kennedy Variation, Hammer Gambit
+0.068	1. d4 f5 2. e4 fxe4 3. Nc3 Nf6 4. Bg5 b6	A83 Dutch Defense: Staunton Gambit, Nimzowitsch Variation
+0.068	1. e4 e6 2. d4 d5 3. Nd2 f5	C03 French Defense: Tarrasch Variation, Haberditz Variation
+0.068	1. e4 e5 2. Nf3 Nc6 3. c3 Nf6 4. Bc4	C44 Ponziani Opening: Neumann Gambit
+0.068	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Be7 5. e5 Nfd7 6. h4 O-O	C13 French Defense: Alekhine-Chatard Attack, Spielmann Variation
+0.068	1. e4 Nc6 2. d4 d5 3. Nc3 a6	B00 Nimzowitsch Defense: Scandinavian Variation, Bogoljubow Variation, Brandics Gambit
+0.068	1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 e6 6. Bc4 Qc7	B21 Sicilian Defense: Smith-Morra Gambit Accepted, Larsen Defense
+0.068	1. c4 c6 2. Nf3 d5 3. e3 Nf6 4. Nc3 Nbd7 5. b3	A11 Réti Opening: Anglo-Slav Variation, Gurevich System
+0.068	1. e4 e5 2. Nf3 Nc6 3. c4	C44 Dresden Opening: The Goblin
+0.068	1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 b5 8. Bb3 Nc6 9. Rd1	D28 Queen's Gambit Accepted: Classical, Flohr Variation
+0.068	1. e4 e5 2. Nf3 d6 3. d4 Nf6 4. Nc3 Nbd7 5. Bc4 Be7 6. Ng5	C41 Philidor Defense: Lion Variation, Forcing Line
+0.068	1. a4 e5 2. a5 d5 3. e3 f5	A00 Ware Opening: Ware Gambit
+0.068	1. d4 f5 2. Qd3 d5 3. g4	A80 Dutch Defense: Manhattan Gambit, Anti-Stonewall
+0.068	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4 5. Nb5 Bb4+ 6. Bd2 Qxe4+ 7. Be2 Kd8 8. O-O Bxd2 9. Qxd2	C45 Scotch Game: Horwitz Attack, Blackburne Variation
+0.068	1. d4 f5 2. h3 Nf6 3. g4	A80 Dutch Defense: Janzen-Korchnoi Gambit
+0.068	1. Nf3 d5 2. b3 c5 3. c4	A06 Zukertort Opening: Regina-Nu Gambit
+0.068	1. e4 g6 2. d4 Bg7 3. f4 c5 4. Nf3 Qa5+	B06 Pterodactyl Defense: Austrian, Austriadactylus Western
+0.068	1. e3 e5 2. Nc3 d5 3. f4	A00 Van't Kruijs Opening: Keoni-Hiva Gambit, Ekolu Variation
+0.068	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 b5 6. Bf1 h6	C57 Italian Game: Two Knights Defense, Ulvestad Variation, Kurkin Gambit
+0.067	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 Nc6	C39 King's Gambit Accepted: Kieseritzky Gambit, Neumann Defense
+0.067	1. e4 e5 2. Nf3 d6 3. d4 Bg4	C41 Philidor Defense: Albin-Blackburne Gambit
+0.067	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Be7 5. e5 Nfd7 6. h4 f6	C13 French Defense: Alekhine-Chatard Attack, Teichmann Variation
+0.067	1. h4 f5	A00 Kádas Opening: Steinbok Gambit
+0.067	1. b4	A00 Polish Opening
+0.067	1. b4 Nh6	A00 Polish Opening: Karniewski Variation
+0.067	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. Bd2 Ne7 5. Nb1	C15 French Defense: Winawer Variation, Fingerslip Variation, Schwarz's Line
+0.067	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 b5 5. Bb3 Na5 6. Bxf7+	C70 Ruy Lopez: Morphy Defense, Norwegian Variation, Nightingale Gambit
+0.067	1. Nf3 d5 2. b3 c5 3. e4	A06 Nimzo-Larsen Attack: Norfolk Gambit
+0.067	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. d3 h6 7. Nf3 e4 8. Qe2 Nxc4 9. dxc4 Be7	C58 Italian Game: Two Knights Defense, Maróczy Variation
+0.067	1. d4 f5 2. e4 fxe4 3. Nd2	A82 Dutch Defense: Staunton Gambit, American Attack
+0.067	1. e4 Nc6 2. Nf3 Nf6 3. e5 Ng4 4. d4 d6 5. h3 Nh6 6. e6	B00 Nimzowitsch Defense: El Columpio Defense, El Columpio Gambit
+0.067	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 h5 6. Bc4 Rh7 7. d4 Bh6	C39 King's Gambit Accepted: Kieseritzky, Long Whip Defense, Jaenisch Variation
+0.067	1. e4 c5 2. Nf3 g6 3. d4 Bg7 4. dxc5 Qa5+ 5. Nc3	B27 Pterodactyl Defense: Sicilian, Pteranodon
+0.067	1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Bg5 Qb6	B13 Caro-Kann Defense: Panov Attack, Modern Defense, Reifir-Spielmann Line
+0.066	1. e4 e5 2. Nf3 f5 3. d4	C40 Latvian Gambit: Mason Countergambit
+0.066	1. e4 e5 2. f4 Qf6 3. Nc3 Qxf4 4. Nf3 Bb4	C30 King's Gambit Declined: Norwalde Variation, Bücker Gambit
+0.066	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 g5 5. Nc3 Bg7 6. d4 Ne7	C33 King's Gambit Accepted: Bishop's Gambit, McDonnell Attack
+0.066	1. h4 a5	A00 Kádas Opening: Koola-Koola Variation
+0.066	1. e4 e6 2. e5	C00 French Defense: Steinitz Attack
+0.066	1. e4 e5 2. f4 d5 3. exd5 e4 4. Bb5+	C31 King's Gambit Declined: Falkbeer Countergambit, Anderssen Attack
+0.066	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Bb4 5. exd5	C12 French Defense: McCutcheon Variation, Bogoljubow Variation
+0.066	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 Nc6	C33 King's Gambit Accepted: Bishop's Gambit, Boden Variation
+0.066	1. d4 Nf6 2. c4 c5 3. d5 b5 4. a4	A57 Benko Gambit Declined: Sosonko Variation
+0.066	1. e4 e5 2. f4 exf4 3. Nf3 Ne7	C34 King's Gambit Accepted: Bonsch-Osmolovsky Variation
+0.066	1. f3 d5 2. e4 g6	A00 Barnes Opening: Gedult Gambit
+0.066	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. g3	B70 Sicilian Defense: Dragon Variation, Fianchetto Variation
+0.066	1. d4 Nf6 2. Nc3 d5 3. Qd3	A45 Amazon Attack: Siberian Attack
+0.066	1. e4 e5 2. Bc4 Nc6 3. Nc3 Nf6 4. d3 Bc5 5. f4 d6 6. Nf3 Bg4 7. h3 Bxf3 8. Qxf3 exf4	C30 King's Gambit Declined: Classical, Svenonius Variation
+0.066	1. d4 g6 2. c4 Bg7 3. Nc3 c5 4. d5 d6 5. e4 Bxc3+ 6. bxc3 Qa5	A40 Pterodactyl Defense: Central, Benoni Beefeater Pterodactyl
+0.066	1. e4 e6 2. d4 d5 3. Nd2 c5 4. exd5 Nf6	C07 French Defense: Tarrasch Variation, Open System, Shaposhnikov Gambit
+0.065	1. e4 g6 2. d4 Nh6 3. Nc3 f5 4. Bxh6 Bxh6 5. exf5 O-O	B06 Modern Defense: Masur Gambit
+0.065	1. d4 d5 2. Qd3	D00 Amazon Attack
+0.065	1. e4 g6 2. d4 Bg7 3. g3 c5 4. Nf3	B06 Pterodactyl Defense: Fianchetto, King Pterodactyl
+0.065	1. Nc3 e5 2. f4	A00 Van Geet Opening: Nowokunski Gambit
+0.065	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. Bb5+ c6 7. dxc6 bxc6 8. Qf3	C58 Italian Game: Two Knights Defense, Blackburne Variation
+0.065	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. b5	C51 Italian Game: Evans Gambit Declined, Hicken Variation
+0.065	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Bb4 5. e5 h6 6. Bh4	C12 French Defense: McCutcheon Variation, Bernstein Variation
+0.065	1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. Bg5 f6	D31 Semi-Slav Defense: Noteboom Variation, Anti-Noteboom Variation, Belyavsky Line
+0.065	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. Bd2	C15 French Defense: Winawer Variation, Fingerslip Variation
+0.065	1. Nc3 g6	A00 Van Geet Opening: Myers Attack
+0.065	1. c4 f5 2. Nf3 d6 3. e4	A10 English Opening: Anglo-Dutch Variation, Chabanon Gambit
+0.065	1. d4 c5 2. d5 f5	A43 Benoni Defense: Benoni-Staunton Gambit
+0.065	1. e4 c5 2. Nf3 Nc6 3. Bb5 Nb8	B30 Sicilian Defense: Nyezhmetdinov-Rossolimo Attack, Brooklyn Retreat Defense
+0.065	1. e4 h6 2. d4 e5	B00 Carr Defense: Zilbermints Gambit
+0.064	1. e4 d6 2. d4 f5	A82 Rat Defense: Balogh Defense
+0.064	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. c3	C77 Ruy Lopez: Morphy Defense, Jaffe Gambit
+0.064	1. e4 e5 2. Qh5 Nc6 3. Bc4 Nh6	C20 King's Pawn Game: Wayward Queen Attack, Mellon Gambit
+0.064	1. h4	A00 Kádas Opening
+0.064	1. e4 g6 2. d4 Bg7 3. f4 c5 4. c3 Qa5	B06 Pterodactyl Defense: Austrian, Pteranodon
+0.064	1. e4 c5 2. b4	B20 Sicilian Defense: Wing Gambit
+0.064	1. d4 Nf6 2. c4 c5 3. d5 e5	A56 Benoni Defense: Czech Benoni Defense
+0.064	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O d3	C52 Italian Game: Evans Gambit, Dufresne Defense
+0.064	1. d4 d5 2. c4 dxc4 3. e3 e5 4. Bxc4 exd4 5. Qb3 Qe7 6. Kf1	D20 Queen's Gambit Accepted: Old Variation, Korchnoi Gambit
+0.064	1. c4 e6 2. Nf3 d5 3. g3 b6 4. Bg2 Bb7 5. O-O	A13 English Opening: Agincourt Defense, Catalan Defense
+0.064	1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. b4	B01 Scandinavian Defense: Main Line, Leonhardt Gambit
+0.064	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. Bc4 g4 6. O-O gxf3 7. Qxf3 Ne5 8. Qxf4	C25 Vienna Game: Hamppe-Muzio, Dubois Variation
+0.064	1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 g6 5. Be3 Bg7 6. Be2	B73 Sicilian Defense: Dragon Variation, Classical Variation, Zollner Gambit
+0.064	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 Na5 9. Bc2 c5 10. d4 Qc7 11. h3 Nc6 12. d5 Nb8 13. Nbd2	C88 Ruy Lopez: Closed, Leonhardt Variation
+0.064	1. d4 Nf6 2. Nd2 e5	A45 Indian Defense: Lazard Gambit
+0.064	1. c4 e6 2. d4 b6 3. Nc3 Bb7 4. e4 f5 5. exf5 Nf6	A40 English Defense: Hartlaub Gambit Accepted
+0.064	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. d5 Bf6 10. Re1 Ne7 11. Rxe4 d6 12. g4	C54 Italian Game: Classical Variation, Greco Gambit, Moeller-Bayonet Attack
+0.064	1. d4 d5 2. c4 dxc4 3. Nf3 e6 4. e3 Nf6 5. Bxc4 Be7 6. O-O O-O 7. Nc3 a6 8. a4	D27 Queen's Gambit Accepted: Classical Defense, Rubinstein Variation
+0.064	1. d4 d5 2. e4 dxe4 3. Nc3 Bf5 4. f3 Nf6 5. Bc4	D00 Blackmar-Diemer Gambit: Zeller Defense, Soller Attack
+0.064	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. c4 Nb6 5. f4 dxe5 6. fxe5 Nc6 7. Be3 Bf5 8. Nc3 e6 9. Nf3 Qd7 10. Be2 O-O-O 11. O-O Be7	B03 Alekhine Defense: Four Pawns Attack, Tartakower Variation
+0.063	1. d4 g6 2. Nf3 Bg7 3. e3 c5 4. Bd3 cxd4 5. Nxd4	A40 Colle System: Siroccopteryx Variation
+0.063	1. f4 d5 2. b3 Nf6 3. Bb2 d4	A03 Bird Opening: Thomas Gambit
+0.063	1. e4 g6 2. Bc4 Bg7 3. Qf3	B06 Modern Defense: Bishop Attack, Monkey's Bum
+0.063	1. d4 Nf6 2. f4	A45 Canard Opening
+0.063	1. d4 d5 2. c4 c5 3. Nf3 Nf6 4. Nc3	D40 Queen's Gambit Declined: Semi-Tarrasch Defense, with e3
+0.063	1. e4 c6 2. d4 Nf6	B12 Caro-Kann Defense: Masi Variation
+0.063	1. d4 f5 2. g4	A80 Dutch Defense: Hevendehl Gambit
+0.063	1. f4 e5 2. d4 exd4 3. Nf3 c5 4. c3	A02 Bird Opening: Siegener Gambit
+0.063	1. d4 Nf6 2. c4 c5 3. dxc5	A56 Benoni Defense: Weenink Variation
+0.063	1. e4 e5 2. Nf3 Nc6 3. Bb5 b6	C60 Ruy Lopez: Rotary-Albany Gambit
+0.063	1. e4 e6 2. d3 f5	C00 French Defense: King's Indian Attack, Franco-Hiva Gambit
+0.063	1. f3 f5 2. e4 fxe4	A00 Barnes Opening: Gedult Gambit
+0.063	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bg4	D16 Slav Defense: Steiner Variation
+0.063	1. e4 e5 2. c4	C20 English Opening: The Whale
+0.063	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. c3	B40 Sicilian Defense: Smith-Morra Gambit Deferred
+0.063	1. e3 e5 2. Nc3 Nc6	A00 Van't Kruijs Opening: Keoni-Hiva Gambit, Alua Variation
+0.063	1. e4 e5 2. Nc3 Nc6 3. g3 Bc5 4. Bg2 h5 5. Nf3	C25 Vienna Game: Paulsen Variation, Mariotti Gambit
+0.062	1. a4 e5 2. a5 d5 3. e3 f5 4. a6	A00 Ware Opening: Ware Gambit
+0.062	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. Nd2	C45 Scotch Game: Tartakower Variation
+0.062	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nxd4 5. Qxd4 d6	C45 Scotch Game: Ghulam-Kassim Variation
+0.062	1. e4 Nc6 2. Nc3 Nf6 3. d4 e5	B00 Nimzowitsch Defense: Breyer Variation
+0.062	1. e4 Nc6 2. Nc3 g6	B00 Nimzowitsch Defense: Pirc Connection
+0.062	1. e4 d5 2. Nf3 dxe4 3. Ng5 Nf6	A06 Zukertort Opening: Tennison Gambit, Brigg's Trap
+0.062	1. g4 e5 2. Bg2 d5 3. c4	A00 Grob Opening: Spike, Hurst Attack
+0.062	1. e4 f6 2. d4 b6 3. c4	B00 Owen Defense: Unicorn Variation
+0.062	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 d6 5. O-O Bg4	C37 King's Gambit Accepted: Middleton Countergambit
+0.062	1. b3 b5	A01 Nimzo-Larsen Attack: Polish Variation
+0.062	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Nxc3	C54 Italian Game: Classical Variation, Greco Gambit, Greco Variation
+0.062	1. d4 Nf6 2. c4 e6 3. Nf3 Bb4+ 4. Nc3 c5 5. d5 b5	E21 Nimzo-Indian Defense: Three Knights Variation, Shocron Gambit
+0.062	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 Be7	C25 Vienna Gambit, with Max Lange Defense: Cunningham Defense
+0.062	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Bf8	C51 Italian Game: Evans Gambit, Mayet Defense
+0.062	1. e4 e5 2. Nf3 Nc6 3. d3 f5 4. exf5	C44 Latvian Gambit: Clam Gambit
+0.062	1. e4 e6 2. Nc3 d5 3. d4 Nf6 4. Bg5 Bb4 5. e5 h6 6. Bd2 Bxc3 7. bxc3 Ne4 8. Qg4 Kf8 9. Bc1	C12 French Defense: McCutcheon Variation, Duras Variation
+0.062	1. f4 e5 2. d4 exd4 3. Nf3 c5	A02 Bird Opening: Siegener Gambit
+0.061	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. c3	C50 Italian Game: Classical Variation, Albin Gambit
+0.061	1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 g6 5. Nc3 Bg7 6. Be3 Nf6 7. Bc4 d6	B35 Sicilian Defense: Dragon Variation, Modern Bc4 Variation
+0.061	1. e4 e5 2. d4 exd4 3. Bc4	C21 Center Game: von der Lasa Gambit
+0.061	1. e4 d5 2. exd5 Nf6 3. d4 g6	B01 Scandinavian Defense: Modern Variation, Wing Gambit
+0.061	1. e4 e5 2. Nf3 f5 3. Nxe5 Nf6 4. Bc4 fxe4	C40 Latvian Gambit: Corkscrew Gambit
+0.061	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. Bxf7+ Kxf7 6. O-O gxf3 7. Qxf3 Qf6	C37 King's Gambit Accepted: Lolli Gambit, Young Variation
+0.061	1. f3 f5 2. e4 fxe4 3. Nc3	A00 Barnes Opening: Gedult Gambit
+0.061	1. e4 e5 2. Bd3	C20 King's Pawn Game: Tortoise Opening
+0.061	1. e4 c6 2. b3	B10 Caro-Kann Defense: Euwe Attack
+0.061	1. e4 e6 2. f4	C00 French Defense: La Bourdonnais Variation
+0.061	1. d4 d5 2. Nc3 h5	D00 Queen's Pawn Game: Chigorin Variation, Shropshire Defense
+0.061	1. e4 e5 2. f4 Bc5 3. Nf3 d6 4. Nc3 Nd7	C30 King's Gambit Declined: Classical, Hanham Variation
+0.061	1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. dxc5 d4 7. Na4 b5	D32 Tarrasch Defense: Grünfeld Gambit
+0.061	1. e4 e5 2. d4 exd4 3. c3 Ne7	C21 Danish Gambit Accepted: Svenonius Defense
+0.061	1. d4 c5 2. d5 e5	A44 Benoni Defense: Old Benoni
+0.061	1. e4 e5 2. f4 exf4 3. Nf3 Nc6	C25 Vienna Gambit, with Max Lange Defense: Hamppe-Allgaier Gambit, Thorold Variation
+0.061	1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 c6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. Nxg5 hxg5 10. Bxg5 Nbd7 11. Qf3	D44 Semi-Slav Defense: Botvinnik Variation, Szabo Variation
+0.060	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. dxe5 Ne7	C80 Ruy Lopez: Open, Zukertort Variation
+0.060	1. e4 d5 2. exd5 c6 3. dxc6 e5	B01 Scandinavian Defense: Kloosterboer Gambit
+0.060	1. e4 e5 2. Nf3 Nc6 3. Bc4 Be7 4. d4 exd4 5. c3 Nf6	C50 Italian Game: Hungarian Defense, Tartakower Variation
+0.060	1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f3 O-O 6. Be3 e5	E85 King's Indian Defense: Sämisch Variation, Orthodox Variation
+0.060	1. e4 c5 2. b4 cxb4 3. c4	B20 Sicilian Defense: Wing Gambit, Santasiere Variation
+0.060	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 d5 5. Bxd5 g5 6. g3	C33 King's Gambit Accepted: Bishop's Gambit, Chigorin's Attack
+0.060	1. e4 Nc6 2. d4 e5 3. dxe5 Bc5	B00 Nimzowitsch Defense: Kennedy Variation, Bielefelder Gambit
+0.060	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Bb4	C70 Ruy Lopez: Morphy Defense, Alapin's Defense Deferred
+0.060	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nd4	C70 Ruy Lopez: Bird's Defense Deferred
+0.060	1. e4 c6 2. d4 Na6	B12 Caro-Kann Defense: De Bruycker Defense
+0.060	1. c4 e6 2. Nf3 d5 3. g3 Nf6 4. Bg2 c5 5. b3	A13 English Opening: Agincourt Defense, Tarrasch Defense
+0.060	1. e4 c5 2. Nc3 Nc6 3. f4	B23 Sicilian Defense: Grand Prix Attack
+0.060	1. b3 f5	A01 Nimzo-Larsen Attack: Dutch Variation
+0.060	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Bg5	D11 Slav Defense: Bonet Gambit
+0.060	1. e4 c5 2. b3 d5 3. Bb2	B20 Sicilian Defense: Euwe Attack, Prins Gambit
+0.060	1. Nc3 e5 2. e3	A00 Van Geet Opening: Hulsemann Gambit
+0.060	1. e4 g6 2. d4 Bg7 3. f4 c5 4. Nf3	B06 Pterodactyl Defense: Austrian, Austriadactylus Western
+0.060	1. d4 d6 2. c4 e5 3. dxe5 Be6	A41 Rat Defense: English Rat, Pounds Gambit
+0.059	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 Bb4 6. Bd3	B40 Sicilian Defense: Pin Variation, Jaffe Variation
+0.059	1. g3 d5 2. Bg2 e5 3. c4 dxc4 4. b3	A00 Hungarian Opening: Winterberg Gambit
+0.059	1. g4 d5 2. Bg2 e5	A00 Grob Opening: Grob Gambit, Keres Gambit
+0.059	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 c5 5. dxc5 Bxc3+	E38 Nimzo-Indian Defense: Classical Variation, Berlin Variation, Steiner Variation
+0.059	1. d4 d5 2. Bg5 Bg4	D00 Queen's Pawn Game: Levitsky Attack, Welling Variation
+0.059	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. O-O Be7	C56 Italian Game: Scotch Gambit, de Riviere Defense
+0.059	1. e4 e5 2. Ne2	C20 King's Pawn Game: Alapin Opening
+0.059	1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bd3	C11 French Defense: Classical Variation, Swiss Variation
+0.059	1. f4 h6	A02 Bird Opening: Hobbs-Zilbermints Gambit
+0.059	1. b3 b6	A01 Nimzo-Larsen Attack: Symmetrical Variation
+0.059	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. a4	C80 Ruy Lopez: Open, Berger Variation
+0.059	1. e4 c6 2. d4 d5 3. e5 Bf5 4. b4	B12 Caro-Kann Defense: Advance Variation, Prins Attack
+0.059	1. e4 e5 2. Nf3 Nc6 3. c3 Nge7	C44 Ponziani Opening: Réti Variation
+0.059	1. c4 e6 2. Nf3 d5 3. b3	A13 English Opening: Agincourt Defense
+0.059	1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 Bf5 6. Ne5 c6 7. g4	B01 Scandinavian Defense: Grünfeld Variation
+0.059	1. e4 c5 2. b3 b6	B20 Sicilian Defense: Czerniak Attack, Queen Fianchetto Variation
+0.059	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Bd6	C51 Italian Game: Evans Gambit, Stone-Ware Variation
+0.059	1. d4 Nf6 2. c4 e6 3. g4	E00 Indian Defense: Devin Gambit
+0.059	1. e4 d6 2. h4	B00 Rat Defense: Petruccioli Attack
+0.059	1. e4 e6 2. Bb5	C00 French Defense: Bird Invitation
+0.059	1. e4 e5 2. Bc4 Bc5 3. Qe2	C23 Bishop's Opening: Lopez Gambit
+0.059	1. d4 f5 2. Nc3 Nf6 3. g4	A80 Dutch Defense: Spielmann Gambit
+0.059	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 Qb6	B40 Sicilian Defense: Gaw-Paw Variation
+0.058	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. e5	C37 King's Gambit Accepted: Double Muzio Gambit
+0.058	1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 g5 5. Nc3 Bg7 6. d4 d6 7. e5	C33 King's Gambit Accepted: Bishop's Gambit, Grimm Attack
+0.058	1. e4 c5 2. Nf3 Nc6 3. Bb5 Na5 4. b4	B30 Sicilian Defense: Nyezhmetdinov-Rossolimo Attack, San Francisco Gambit
+0.058	1. e4 e5 2. Nf3 Nc6 3. Bb5 f5 4. Nc3 fxe4 5. Nxe4 Be7	C63 Ruy Lopez: Schliemann Defense, Kostić Defense
+0.058	1. Nc3 e5 2. b3 d5 3. e4 dxe4 4. d3	A00 Van Geet Opening: Gladbacher Gambit
+0.058	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. c3 Nge7 7. Bb5 Nd8	C45 Scotch Game: Paulsen, Gunsberg Defense
+0.058	1. d4 Nf6 2. c4 c5 3. d5 Ne4	A56 Vulture Defense
+0.058	1. e4 Nc6 2. Nf3 Nf6	B00 Nimzowitsch Defense: El Columpio Defense
+0.058	1. e4 c5 2. Nh3	B20 Sicilian Defense: Brick Variation
+0.058	1. e4 e5 2. Nc3 d6 3. f4	C25 Vienna Game: Omaha Gambit
+0.058	1. e4 g6 2. d4 Bg7 3. c4 c5 4. Nc3 d6 5. Be3	B06 Pterodactyl Defense: Central, Anhanguera
+0.058	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 Na5 9. Bc2 c5 10. d4 Qc7 11. Nbd2 O-O 12. Nf1 Bg4	C88 Ruy Lopez: Closed, Alekhine Gambit
+0.058	1. e4 g6 2. d4 Bg7 3. Bc4 b5	B06 Modern Defense: Bishop Attack, Bücker Gambit
+0.058	1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Bc4 e6 6. Nf3 d6 7. O-O a6 8. Qe2 b5 9. Bb3 Ra7	B21 Sicilian Defense: Smith-Morra Gambit Accepted, Chicago Defense
+0.058	1. e4 e5 2. Nf3 Nc6 3. Bb5 g6 4. d4 exd4 5. Nxd4 Bg7 6. Be3 Nge7	C60 Ruy Lopez: Cozio Defense, Tartakower Gambit
+0.058	1. e4 e5 2. f4 exf4 3. Nf3 Be7 4. Bc4 Bh4+ 5. g3	C35 King's Gambit Accepted: Cunningham Defense, Bertin Gambit
+0.058	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4 5. Nf3	C45 Scotch Game: Fraser Variation
+0.057	1. g4 d5 2. Bg2 c6 3. c4 dxc4 4. b3	A00 Grob Opening: Grob Gambit, Richter-Grob Gambit
+0.057	1. e4 e6 2. d4 a6 3. c4 b5	C00 French Defense: St. George Defense, Sanky-George Gambit
+0.057	1. Nf3 b5	A04 Zukertort Opening: Polish Defense
+0.057	1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. Bd3 c5 6. c3 b6	C05 French Defense: Tarrasch Variation, Botvinnik Variation
+0.057	1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6 7. f4 Bg7 8. Nf3	A68 Benoni Defense: Four Pawns Attack
+0.057	1. Nc3 d6 2. f4 e5 3. fxe5	A00 Van Geet Opening: Hergert Gambit
+0.057	1. d4 d5 2. Bg5	D00 Queen's Pawn Game: Levitsky Attack
+0.057	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. dxe5 Be6 9. Nbd2 Nc5 10. c3 d4 11. Ng5	C80 Ruy Lopez: Open, Karpov Gambit
+0.057	1. e4 e6 2. d4 d5 3. Qe2	C00 French Defense: Hoffmann Gambit
+0.057	1. e4 c6 2. Bc4	B10 Caro-Kann Defense: Hillbilly Attack
+0.057	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Bg5 h6 5. Bh4 c5 6. d5 b5	E30 Nimzo-Indian Defense: Leningrad Variation, Averbakh Gambit
+0.057	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. c3 Nge7 7. Nc2	C45 Scotch Game: Meitner Variation
+0.057	1. d4 Nf6 2. c4 g6 3. Nf3 Bg7 4. b4	E60 King's Indian Defense: Santasiere Variation
+0.057	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qb3 c5 5. dxc5 Nc6 6. Nf3 Ne4 7. Bd2 Nxc5	E23 Nimzo-Indian Defense: Spielmann Variation, Stahlberg Variation
+0.057	1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. f3	D80 Grünfeld Defense: Lutikov Variation
+0.057	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O b5 6. Bb3 d6 7. Ng5 d5 8. exd5 Nd4 9. Re1 Bc5	C78 Ruy Lopez: Rabinovich Variation
+0.057	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. e5 c5 5. Bd2 Ne7 6. f4	C17 French Defense: Winawer Variation, Bogoljubow Variation, Icelandic Defense
+0.057	1. e4 e5 2. Qh5 Nc6 3. Bc4 Nh6 4. d3 g6 5. Qf3	C20 King's Pawn Game: Wayward Queen Attack, Mellon Gambit
+0.057	1. d4 Nf6 2. Nc3 d5 3. Bg5 Ne4	D01 Richter-Veresov Attack: Boyce Defense
+0.057	1. e4 e6 2. c4	C00 French Defense: Orthoschnapp Gambit
+0.057	1. e4 c5 2. Nf3 a6 3. b3	B28 Sicilian Defense: O'Kelly Variation, Kieseritzky System
+0.057	1. e4 e5 2. f4 d5 3. exd5 c6 4. dxc6	C31 King's Gambit Declined: Falkbeer Countergambit, Pickler Gambit
+0.057	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. a3	C15 French Defense: Winawer Variation, Winckelmann-Reimer Gambit
+0.057	1. d4 Nf6 2. Nc3 d5 3. e4	D00 Queen's Pawn Game: Hübsch Gambit
+0.057	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 8. dxe5 Be6 9. c3 Be7 10. Nbd2 O-O 11. Qe2	C83 Ruy Lopez: Open, Malkin Variation
+0.057	1. d4 Nf6 2. f3 d5 3. g4	A45 Indian Defense: Gedult Attack
+0.057	1. e4 Nf6 2. Nc3 d5 3. exd5 c6	B02 Alekhine Defense: Scandinavian Variation, Geschev Gambit
+0.057	1. e4 e5 2. Nc3 Nf6 3. f4 d5 4. fxe5 Nxe4 5. d3 Qh4+	C29 Vienna Game: Vienna Gambit, Wurzburger Trap
+0.057	1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nc3 Qb6	B12 Caro-Kann Defense: Advance Variation, Van der Wiel Attack, Dreyev Defense
+0.057	1. e4 e5 2. f4 exf4 3. Nf3 d5 4. exd5 Nf6 5. Bb5+ c6 6. dxc6 bxc6 7. Bc4 Nd5	C36 King's Gambit Accepted: Abbazia Defense, Main Line
+0.057	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 f5 5. Ng5	C50 Italian Game: Giuoco Pianissimo, Dubois Variation
+0.056	1. e4 e5 2. Bc4 b5 3. Bxb5 f5	C23 Bishop's Opening: Thorold Gambit
+0.056	1. e4 Nc6 2. Nf3 Nf6 3. e5 Ng4	B00 Nimzowitsch Defense: El Columpio Defense
+0.056	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 Ne4 5. Qc2 f5 6. Nf3	E43 Nimzo-Indian Defense: St. Petersburg Variation
+0.056	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 Bg7 5. d4 d6 6. c3	C38 King's Gambit Accepted: Mayet Gambit
+0.056	1. e4 g6 2. d4 Bg7 3. c4 c5 4. d5 d6 5. Nc3 Qa5	B06 Pterodactyl Defense: Central, Benoni Quetzalcoatlus
+0.056	1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nh6	A02 Bird Opening: From's Gambit, Lipke Variation
+0.056	1. d4 Nf6 2. Nf3 c5 3. d5 c4	A43 Benoni Defense: Hawk Variation
+0.056	1. f4 b5	A02 Bird Opening: Myers Defense
+0.056	1. e4 c5 2. d4 cxd4 3. c3 d3	B21 Sicilian Defense: Smith-Morra Gambit Declined, Dubois Variation
+0.056	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 c5 5. Ne2 cxd4 6. exd4 O-O 7. c5	E42 Nimzo-Indian Defense: Rubinstein System, Rubinstein Variation, Sherbakov Attack
+0.056	1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5 6. Nf3	B33 Sicilian Defense: Lasker-Pelikan Variation, Retreat Variation
+0.056	1. e4 e6 2. Nf3 d5 3. Nc3	C00 French Defense: Two Knights Variation
+0.056	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. Ne2 Nf6 5. Bg5	C15 French Defense: McCutcheon Variation, Wolf Gambit
+0.056	1. e3 e5 2. Nc3	A00 Van't Kruijs Opening: Keoni-Hiva Gambit, Akahi Variation
+0.056	1. e4 c5 2. b3 d5	B20 Sicilian Defense: Euwe Attack, Prins Gambit
+0.056	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Bc5 6. d4 exd4 7. cxd4 Bb4+ 8. Bd2	C51 Italian Game: Evans Gambit, Harding Variation
+0.056	1. e4 e5 2. Nf3 f5 3. Nxe5 Qf6 4. d4 d6 5. Nc4 fxe4 6. Ne3	C40 Latvian Gambit Accepted: Nimzowitsch Attack
+0.056	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. O-O Bc5 5. d4 Bxd4 6. Nxd4 Nxd4 7. Bg5 d6 8. f4 Qe7	C54 Italian Game: Giuoco Piano, Holzhausen Attack
+0.056	1. e4 e5 2. Nf3 Nf6 3. d4 exd4 4. e5 Ne4 5. Bb5	C43 Petrov's Defense: Modern Attack, Tal Gambit
+0.056	1. d4 d5 2. c4 e5 3. dxe5 d4 4. e4	D08 Queen's Gambit Declined: Albin Countergambit, Spassky Variation
+0.056	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5 9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 c6 12. d4 Bd6 13. Re1	C89 Ruy Lopez: Marshall Attack, Main Line, Spassky Variation
+0.056	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. e5 c5 5. Qg4	C17 French Defense: Winawer Variation, Advance Variation, Moscow Variation
+0.056	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. e5 c5 5. a3 Bxc3+ 6. bxc3 Ne7 7. Qg4 Qc7 8. Qxg7 Rg8 9. Qxh7 cxd4 10. Kd1	C18 French Defense: Winawer Variation, Poisoned Pawn Variation, Paoli Variation
+0.056	1. d4 Nf6 2. g4 e5	A45 Indian Defense: Gibbins-Weidenhagen Gambit, Oshima Defense
+0.056	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. Bxf7+ Kxf7 8. d4 Qxd4+ 9. Be3 Qf6	C37 King's Gambit Accepted: Double Muzio Gambit, Young Gambit
+0.056	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 Qb6	D15 Slav Defense: Süchting Variation
+0.055	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. c4 Nb6 5. f4 g5	B03 Alekhine Defense: Four Pawns Attack, Cambridge Gambit
+0.055	1. f3 e5 2. e4 Nf6 3. Bc4	C20 Barnes Opening: Walkerling
+0.055	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Qc2 e6 5. Nbd2 Be7 6. g3 Nbd7 7. Bg2 O-O 8. O-O b5	E09 Catalan Opening: Closed Variation, Rabinovich Variation
+0.055	1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ gxf6	B16 Caro-Kann Defense: Bronstein-Larsen Variation
+0.055	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. O-O gxf3 6. Qxf3 Qf6 7. Nc3	C37 King's Gambit Accepted: Double Muzio Gambit, Baldwin Gambit
+0.055	1. f4	A02 Bird Opening
+0.055	1. e4 e5 2. Qh5	C20 King's Pawn Game: Wayward Queen Attack
+0.055	1. d4 Nf6 2. c4 e6 3. Nc3 d5 4. cxd5 exd5 5. Bg5 Be7 6. e3 O-O 7. Bd3 Nbd7 8. Qc2 Re8 9. Nge2 Nf8 10. O-O-O	D35 Queen's Gambit Declined: Exchange Variation, Chameleon Variation
+0.055	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. Bxc6	C77 Ruy Lopez: Morphy Defense, Bayreuth Variation
+0.055	1. e4 e5 2. Nf3 Nc6 3. c3	C44 Ponziani Opening
+0.055	1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. d4 g4 6. Bc4 gxf3 7. O-O d5 8. exd5	C25 Vienna Game: Pierce Gambit, Rushmere Attack
+0.055	1. e3 e5 2. Nc3 Nf6	A00 Van't Kruijs Opening: Keoni-Hiva Gambit, Akahi Variation
+0.055	1. d4 Nf6 2. c4 c5 3. e3 g6 4. Nc3 Bg7 5. Nf3 O-O 6. Be2	A56 Grünfeld Defense: Three Knights Variation, Burille Variation, Reversed Tarrasch
+0.055	1. d4 f5 2. g4 e5	A80 Dutch Defense: Hevendehl Gambit
+0.055	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 Na5 9. Bc2 c5 10. d4 Qc7 11. Nbd2 O-O 12. Nf1 Bg4 13. Ne3	C88 Ruy Lopez: Closed, Alekhine Gambit
+0.055	1. e4 e5 2. f4 Bc5	C30 King's Gambit Declined: Classical Variation
+0.055	1. c4 f5 2. g4	A10 English Opening: Wade Gambit
+0.055	1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Bd6 7. O-O O-O 8. c4 Bg4	C42 Petrov's Defense: Classical Attack, Marshall Trap
+0.055	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 d6	C53 Italian Game: Classical Variation, La Bourdonnais Variation
+0.055	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5 9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 c6 12. d4	C89 Ruy Lopez: Marshall Attack, Main Line
+0.055	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5 9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 c6 12. d4 Bd6	C89 Ruy Lopez: Marshall Attack, Main Line, Spassky Variation
+0.055	1. e4 e5 2. Nf3 d6 3. d4 f5 4. dxe5	C41 Philidor Defense: Philidor Countergambit, Berger Variation
+0.055	1. d4 Nf6 2. Bg5 c5 3. d5 Qb6	A45 Trompowsky Attack: Poisoned Pawn Variation
+0.055	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. c4 Nb6 5. f4 dxe5 6. fxe5 Nc6 7. Nf3	B03 Alekhine Defense: Four Pawns Attack, Ilyin-Zhenevsky Variation
+0.055	1. e4 g6 2. d4 Bg7 3. Nc3 c5 4. Nf3	B06 Pterodactyl Defense: Sicilian, Quetzalcoatlus
+0.055	1. e4 e5 2. d4 exd4 3. f4 Bc5 4. Nf3 Nc6 5. c3	C21 Center Game: Halasz-McDonnell Gambit, Crocodile Variation
+0.055	1. d4 c5 2. dxc5 Na6	A43 Benoni Defense: Benoni Gambit, Schlenker Defense
+0.055	1. e4 e5 2. Bc4 Bc5 3. b4 Bxb4 4. f4 exf4 5. Nf3 Be7 6. d4	C23 Bishop's Opening: Four Pawns Gambit
+0.054	1. e4 b6	B00 Owen Defense
+0.054	1. e4 e6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Qd5	C10 French Defense: Rubinstein Variation, Maric Variation
+0.054	1. b3	A01 Nimzo-Larsen Attack
+0.054	1. e4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. d3 d6 6. f4 e5	B25 Sicilian Defense: Closed, Botvinnik Defense, Edge Variation
+0.054	1. e4 e5 2. a3	C20 King's Pawn Game: Mengarini's Opening
+0.054	1. d4 Nf6 2. Bg5 Ne4 3. h4 Nxg5	A45 Trompowsky Attack: Raptor Variation, Hergert Gambit
+0.054	1. e4 c6 2. c4 d5 3. cxd5 cxd5 4. Qb3	B10 Caro-Kann Defense: Accelerated Panov Attack, Van Weersel Attack
+0.054	1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 d6 5. Nf3 g6	B21 Sicilian Defense: Smith-Morra Gambit Accepted, Fianchetto Defense
+0.054	1. e4 e6 2. g3	C00 French Defense: Réti-Spielmann Attack
+0.054	1. a4 a5	A00 Ware Opening: Symmetric Variation
+0.054	1. e4 e6 2. d4 d5 3. Nc3 a6 4. Nf3 Nf6 5. e5 Nfd7 6. a3	C11 French Defense: Steinitz Variation
+0.054	1. d4 Nf6 2. c4 c5 3. d5 b5 4. f3	A57 Benko Gambit Declined: Pseudo-Sämisch
+0.054	1. e4 Nf6 2. e5 Nd5 3. Na3	B02 Alekhine Defense: Buckley Attack
+0.054	1. e4 e5 2. f4 exf4 3. Nh3	C33 King's Gambit Accepted: Eisenberg Variation
+0.054	1. e4 e5 2. f4 f6 3. fxe5	C30 King's Gambit Declined: Soller-Zilbermints Gambit
+0.054	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4	C45 Scotch Game
+0.054	1. d4 b6	A40 English Defense
+0.054	1. e4 e6 2. d4 d5 3. Nd2 Nc6	C03 French Defense: Tarrasch Variation, Guimard Defense
+0.054	1. d4 Nf6 2. c4 g6 3. f3 e5	E60 Indian Defense: Anti-Grünfeld, Alekhine Variation, Leko Gambit
+0.054	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 d6 5. O-O Bg4 6. h3	C37 King's Gambit Accepted: Middleton Countergambit
+0.053	1. e4 e5 2. f4 exf4 3. Bc4 f5 4. Qe2 Qh4+	C33 King's Gambit Accepted: Lopez-Gianutio Countergambit, Hein Variation
+0.053	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d4	C50 Italian Game: Rosentreter Gambit
+0.053	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. c3	B50 Sicilian Defense: Modern Variations, Tartakower
+0.053	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O dxc3	C52 Italian Game: Evans Gambit, Compromised Defense
+0.053	1. a3 e5 2. g3 d5 3. Bg2 Nf6 4. d3 Nc6 5. Nd2 Bd6 6. e3	A00 Formation: Shy Attack
+0.053	1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. Bd2 Ne7	C15 French Defense: Winawer Variation, Fingerslip Variation, Schwarz's Line
+0.053	1. e4 e5 2. d3 d5 3. exd5 c6	C20 King's Pawn Game: Weber Gambit
+0.053	1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 a6	C67 Ruy Lopez: Berlin Defense, Rosenthal Variation
+0.053	1. e4 e5 2. Nc3 Nc6 3. g3 Nf6 4. Bg2 Bc5 5. Nge2 d5	C25 Vienna Game: Paulsen Variation
+0.053	1. g3 h5 2. Nf3 h4	A00 Hungarian Opening: Van Kuijk Gambit
+0.053	1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e6 7. g4	B90 Sicilian Defense: Scheveningen Variation, Delayed Keres Attack
+0.053	1. d4 Nf6 2. c4 e6 3. Nf3 b6 4. a3 Bb7 5. Nc3 g6	E12 Queen's Indian Defense: Kasparov-Petrosian Variation, Hedgehog Variation
+0.053	1. e4 c5 2. Nf3 g6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 d6 6. Be2 Bg7 7. O-O O-O 8. Be3 Nc6 9. Nb3 Be6 10. f4 Na5 11. f5 Bc4 12. Bd3 Bxd3 13. cxd3 d5	B74 Sicilian Defense: Dragon Variation, Classical Variation, Bernard Defense
+0.053	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5 9. exd5 e4	C89 Ruy Lopez: Marshall Attack, Steiner Variation
+0.053	1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 dxc6 7. dxe5 Ne4	C67 Ruy Lopez: Berlin Defense, l'Hermet Variation, Westerinen Line
+0.053	1. e4 Nc6 2. Nc3 Nf6	B00 Nimzowitsch Defense: Breyer Variation
+0.053	1. g4 d5 2. Bg2 h5	A00 Grob Opening: Grob Gambit, Basman Gambit
+0.053	1. e4 b6 2. d4 Bb7 3. f3	B00 Owen Defense: Wind Gambit
+0.053	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. e3 Na6	D18 Slav Defense: Czech Variation, Lasker Variation
+0.053	1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 c5 7. Nf3 cxd4 8. cxd4 Bb4+ 9. Bd2 Qa5	D41 Queen's Gambit Declined: Semi-Tarrasch Defense, San Sebastian Variation
+0.053	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. O-O Bd7 6. c3 Nf6 7. d4 Be7 8. Nbd2 O-O 9. Re1 Be8	C72 Ruy Lopez: Closed, Kecskemet Variation
+0.053	1. d4 d5 2. c4 Nc6 3. Nf3 Bg4 4. Qa4	D07 Queen's Gambit Declined: Chigorin Defense, Main Line, Alekhine Variation
+0.052	1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 Nf6 5. Nf3 a6 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 c5 9. O-O	D48 Semi-Slav Defense: Meran Variation
+0.052	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Nxe5	C80 Ruy Lopez: Open, Friess Attack
+0.052	1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Be3	C02 French Defense: Advance Variation, Kupreichik Variation
+0.052	1. d4 Nf6 2. Nf3 e6 3. Nc3	A46 Queen's Pawn Game: Veresov Attack, Classical Defense
+0.052	1. e4 e5 2. Bb5	C20 Portuguese Opening
+0.052	1. e4 e5 2. c3	C20 King's Pawn Game: MacLeod Attack
+0.052	1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Bc5 6. d4 exd4 7. O-O d6 8. cxd4 Bb6 9. Nc3 Na5 10. Bg5	C51 Italian Game: Evans Gambit, Göring Attack
+0.052	1. d4 Nf6 2. d5	A45 Indian Defense: Pawn Push Variation
+0.052	1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Ng5	B15 Caro-Kann Defense: Alien Gambit
+0.052	1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. O-O Bc5 6. e5 d5 7. exf6 dxc4 8. Re1+ Be6 9. Ng5	C56 Italian Game: Scotch Gambit, Max Lange Attack, Long Variation
+0.052	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 Na5 9. Bc2 c5 10. d4 Qc7 11. Nbd2 O-O 12. Nf1	C88 Ruy Lopez: Closed, Alekhine Gambit
+0.052	1. e4 c5 2. f4 e5	C30 King's Gambit Declined: Mafia Defense
+0.052	1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nc6 5. Nc3 Nf6 6. Nf3 e6 7. cxd5 exd5 8. Bb5 Bg4	B14 Caro-Kann Defense: Panov Attack
+0.052	1. Nc3 g6 2. h4	A00 Van Geet Opening: Myers Attack
+0.052	1. e4 c6 2. b4 d5	B10 Caro-Kann Defense: Labahn Attack, Double Gambit
+0.052	1. c4 e6 2. d4 c5 3. Nf3	A32 English Opening: Symmetrical Variation, Anti-Benoni Variation, Spielmann Defense
+0.052	1. Nf3 c5 2. d4 cxd4 3. e3	A04 Zukertort Opening: Speelsmet Gambit
+0.052	1. e4 f6 2. d4 Kf7	B00 Fried Fox Defense
+0.052	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Na6	D16 Slav Defense: Smyslov Variation
+0.052	1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Ng5 Ndf6	B17 Caro-Kann Defense: Karpov Variation, Modern Variation, Ivanchuk Defense
+0.052	1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nf3	B21 Sicilian Defense: Smith-Morra Gambit Accepted, Danish Variation
+0.052	1. e4 e5 2. f4 exf4 3. Nf3 g5 4. Bc4 g4 5. d4 gxf3 6. Bxf4	C37 King's Gambit Accepted: Kotov Gambit
+0.052	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 Na5 9. Bc2 c5 10. d4 Qc7 11. h3 Nc6 12. d5 Nb8	C88 Ruy Lopez: Closed, Leonhardt Variation
+0.052	1. g3 e5 2. a3 d5 3. Nf3	A00 Hungarian Opening: Burk Gambit
+0.051	1. d4 Nf6 2. c4 e6 3. Nf3 Bb4+ 4. Nfd2	E11 Bogo-Indian Defense: New England Variation
+0.051	1. d4 Nf6 2. Bg5 Ne4 3. Bh4 c6	A45 Trompowsky Attack: Edge Variation, Hergert Gambit
+0.051	1. d4 Nf6 2. Bg5 Ne4 3. Bh4 d5	A45 Trompowsky Attack: Edge Variation, Hergert Gambit
+0.051	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. c4 Nb6 5. f4 dxe5 6. fxe5 Nc6 7. Nf3 Bg4 8. e6	B03 Alekhine Defense: Four Pawns Attack, Ilyin-Zhenevsky Variation
+0.051	1. Nf3 c5 2. d4	A04 Zukertort Opening: Speelsmet Gambit
+0.051	1. e4 c5 2. Nf3 g6 3. c4 Bh6	B27 Sicilian Defense: Acton Extension
+0.051	1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4 6. h3 Bxf3 7. Qxf3 c6 8. Qf2	D00 Blackmar-Diemer Gambit Accepted: Teichmann Defense, Ciesielski Variation
+0.051	1. e4 e5 2. Nf3 f5 3. Bc4 b5	C40 Latvian Gambit: Mayet Attack, Strautins Gambit
+0.051	1. e4 e5 2. Nf3 Nf6 3. d4 exd4 4. e5 Ne4 5. Qe2	C43 Petrov's Defense: Modern Attack, Bardeleben Variation
+0.051	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d4 exd4 7. e5 Ne4 8. c3	C84 Ruy Lopez: Closed, Basque Gambit
+0.051	1. d4 Nf6 2. Nf3 e6 3. Bg5 c5 4. e3 b6	A46 Torre Attack: Classical Defense, Petrosian Gambit
+0.051	1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3 Bg4 5. h3	B05 Alekhine Defense: Modern Variation, Panov Variation
+0.051	1. e4 Nf6 2. e5 Nd5 3. c4 Nb6 4. c5 Nd5 5. Nc3 Nxc3 6. dxc3 d6 7. Bg5	B02 Alekhine Defense: Hunt Variation, Matsukevich Gambit
+0.051	1. f4 d5 2. c4	A03 Bird Opening: Sturm Gambit
+0.051	1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. f4 Bg7 5. Nf3 O-O 6. e5 Nfd7	B09 Pirc Defense: Austrian Attack, Unzicker Attack, Bronstein Variation
+0.051	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Bc5	B40 Sicilian Defense: Paulsen-Basman Defense
+0.051	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 d5 5. a3 Bxc3+ 6. Qxc3 Ne4 7. Qc2 Nc6 8. e3 e5	E37 Nimzo-Indian Defense: Classical Variation, Noa Variation, San Remo Variation
+0.051	1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nh6 5. d4	A02 Bird Opening: From's Gambit, Lipke Variation
+0.051	1. e4 c5 2. d4 cxd4 3. c3	B21 Sicilian Defense: Smith-Morra Gambit
+0.051	1. e4 c5 2. d4 cxd4 3. c3 d5	B21 Sicilian Defense: Smith-Morra Gambit Declined, Scandinavian Formation
+0.051	1. f4 f5	A02 Bird Opening: Double Duck Formation
+0.051	1. f4 f5 2. e4	A02 Bird Opening: Swiss Gambit
+0.051	1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. Qe2	C80 Ruy Lopez: Morphy Defense, Tartakower Variation
+0.051	1. e4 b6 2. d4 c5 3. dxc5 Nc6	B00 Owen Defense: Hekili-Loa Gambit
+0.051	1. d4 Nf6 2. c4 e6 3. Qb3	E00 Indian Defense
+0.051	1. d4 d5 2. Nc3 e6	D00 Queen's Pawn Game: Chigorin Variation
+0.051	1. e4 d5 2. exd5 Nf6 3. d4 Bg4 4. f3 Bf5 5. Bb5+	B01 Scandinavian Defense: Portuguese Gambit, Jadoul Variation
+0.051	1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Nf6 6. Ndb5 Bb4 7. Nd6+	B45 Sicilian Defense: Four Knights Variation, American Attack
+0.050	1. c4 e6 2. d4 b6 3. Nc3 Bb7 4. e4 f5	A40 English Defense: Hartlaub Gambit Accepted
+0.050	1. Nc3 d5 2. d3	A00 Van Geet Opening: Venezolana Variation
+0.050	1. d4 f5 2. g4 fxg4 3. e4	A80 Dutch Defense: Krejcik Gambit, Tate Gambit
+0.050	1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Nc6 7. O-O Be7 8. Re1 Bg4 9. c3 f5 10. c4	C42 Petrov's Defense: Classical Attack, Krause Variation
+0.050	1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. g3	E72 King's Indian Defense: Normal Variation, Deferred Fianchetto
+0.050	1. e4 g6 2. d4 Bg7 3. c4 d5	B06 Modern Defense: Dunworthy Variation
+0.050	1. a4 e5 2. a5	A00 Ware Opening: Ware Gambit
+0.050	1. d4 Nf6 2. Bg5 Ne4 3. Bf4 g5	A45 Trompowsky Attack: Borg Variation
+0.050	1. d4 Nf6 2. Nf3 e6 3. e3 b6 4. Bd3 Bb7 5. O-O c5 6. c4 g6	E14 Queen's Indian Defense, with e3
+0.050	1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 d5 5. a3 Bxc3+ 6. Qxc3 Ne4 7. Qc2 Nc6	E37 Nimzo-Indian Defense: Classical Variation, Noa Variation, San Remo Variation
+0.050	1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4	D44 Semi-Slav Defense Accepted
+0.050	1. e4 c5 2. Nf3 Nc6 3. Bb5 Na5	B30 Sicilian Defense: Nyezhmetdinov-Rossolimo Attack, San Francisco Gambit
+0.050	1. e4 e5 2. f4 Qf6 3. Nc3 Qxf4 4. d4	C30 King's Gambit Declined: Norwalde Variation, Schubert Variation
+0.050	1. Nf3 a5	A04 Zukertort Opening: Ware Defense
+0.050	1. e4 b6 2. d4 Bb7 3. f3 e5	B00 Owen Defense: Wind Gambit

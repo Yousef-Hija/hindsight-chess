@@ -6,6 +6,7 @@ import type { GameReview } from '@/core/review/types';
 import { digestOf, isCurrent } from '@/core/stats/digest';
 import type { ColorChar, GameRecord } from '@/core/types';
 import { getDb } from '@/db/db';
+import { openingBook } from '@/workers/services';
 import { useLibrary } from './library';
 import { useSettings } from './settings';
 import { useTraining } from './training';
@@ -21,7 +22,10 @@ export async function openReview(game: GameRecord): Promise<GameReview | null> {
     return null;
   }
   if (stored.rules === RULES_VERSION) return stored;
-  const review = relabel(game, stored);
+  const book = await openingBook().catch(() => null);
+  const review = relabel(game, stored, book);
+  // Without the book, book moves are only guessed. That will do for now, but it still counts as old, so the next visit tries again.
+  if (!book) return { ...review, rules: stored.rules };
   await db.put('reviews', game.id, review);
   return review;
 }

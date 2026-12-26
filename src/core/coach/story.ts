@@ -225,7 +225,7 @@ function workItems(game: GameRecord, review: GameReview, side: ColorChar): WorkI
     .filter((x) => x.a.accuracy !== null && x.a.grade !== null)
     .sort((x, y) => x.a.accuracy! - y.a.accuracy!);
   const has = (id: WorkId) => picked.some((w) => w.id === id);
-  if (picked.length < 3 && areas[0] && areas[0].a.accuracy! < 88) {
+  if (picked.length < 3 && areas[0] && areas[0].a.accuracy! < 82) {
     const w = PHASE_WORK[areas[0].p];
     if (!has(w.id)) picked.push({ id: w.id, title: w.title, text: w.text(review.opening?.name.replace(': ', ', ') ?? null, areas[0].a.accuracy!.toFixed(0)), plies: [] });
   }

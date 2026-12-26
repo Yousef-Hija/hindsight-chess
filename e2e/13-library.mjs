@@ -1,5 +1,5 @@
-// The list of games: files, search, filters, deleting, and whose games they are.
-import { BASE, check, launch, SHOTS } from './lib.mjs';
+// The list of games: files, search, filters, deleting, whose games they are, and reviews by an older version.
+import { BASE, check, fixture, launch, seed, SHOTS } from './lib.mjs';
 
 const OPENINGS = ['1. e4 e5 2. Nf3 Nc6 3. Bb5 a6', '1. d4 d5 2. c4 e6 3. Nc3 Nf6', '1. e4 c5 2. Nf3 d6 3. d4 cxd4'];
 const RESULTS = ['1-0', '0-1', '1/2-1/2'];
@@ -108,5 +108,24 @@ export default async function () {
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();
+  }
+
+  // ---- a review made under older rules ----
+  const old = await launch();
+  try {
+    const { game: played, review } = fixture('club');
+    const outdated = {
+      ...review, rules: 0, moves: review.moves.map((m) => ({ ...m, label: 'good', accuracy: 12.3 })),
+      sides: Object.fromEntries(Object.entries(review.sides).map(([c, s]) => [c, { ...s, accuracy: 12.3 }])),
+    };
+    const id = await seed(old.page, { game: { ...played, review: { ...played.review, white: 12.3, black: 12.3, digest: undefined } }, review: outdated });
+    await old.page.locator('main ul > li').getByText(`${review.sides[played.userColor].accuracy.toFixed(1)}%`).waitFor();
+    check(true, 'a review made under older rules shows its accuracy by the rules of today in the list');
+    await old.page.goto(`${BASE}#review-${id}`);
+    for (const c of ['w', 'b']) await old.page.getByText(review.sides[c].accuracy.toFixed(1), { exact: true }).first().waitFor();
+    check(true, 'and when it is opened');
+    check(old.errors.length === 0, `no page errors ${old.errors.join(' | ')}`);
+  } finally {
+    await old.browser.close();
   }
 }

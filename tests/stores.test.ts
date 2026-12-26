@@ -4,8 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
 import { parsePgn, toRecord } from '@/core/pgn/parse';
+import { isCurrent, type GameDigest } from '@/core/stats/digest';
 
 vi.mock('@/audio/sound', () => ({ playMove: () => {}, playLabel: () => {}, soundForSan: () => 'move' }));
+const network = vi.hoisted(() => ({ down: false }));
+vi.mock('@/workers/services', async (original) => {
+  const book = (await import('../scripts/lib/node-data')).nodeBook();
+  return { ...(await original<typeof import('@/workers/services')>()), openingBook: async () => { if (network.down) throw new Error('offline'); return book; } };
+});
 const { getDb } = await import('@/db/db');
 const { absorb, chooseSide, claimName, dropName, openReview, refreshDerived, sideUnknown } = await import('@/store/derived');
 const { addFound } = await import('@/store/addGames');
@@ -25,6 +31,7 @@ const mistakes = () => training().puzzles.filter((p) => p.kind === 'mistake');
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: T0 });
+  network.down = false;
   const db = await getDb();
   for (const s of ['games', 'reviews', 'puzzles', 'attempts'] as const) await db.clear(s);
   useLibrary.setState({ games: [], loaded: true });
@@ -150,12 +157,28 @@ describe('a stored review', () => {
   it('opens as it is, or under the rules of today', async () => {
     const g = await reviewed();
     expect(await openReview(g)).toEqual(review);
-    // Theory is only known by its label, so that one stays.
-    const old = { ...review, rules: 0, moves: review.moves.map((m) => ({ ...m, label: m.label === 'book' ? m.label : ('good' as const) })) };
+    const old = { ...review, rules: 0, moves: review.moves.map((m) => ({ ...m, label: 'good' as const })) };
     await (await getDb()).put('reviews', g.id, old);
     const now = await openReview(g);
     expect(now!.moves.map((m) => m.label)).toEqual(review.moves.map((m) => m.label));
     expect(await (await getDb()).get<GameReview>('reviews', g.id)).toEqual(now);
+  });
+  it('is refreshed for good only once the opening book is there', async () => {
+    const g = await reviewed();
+    // Without the book, theory is only known by its label.
+    const old = { ...review, rules: 0, moves: review.moves.map((m) => ({ ...m, label: m.label === 'book' ? m.label : ('good' as const) })) };
+    await (await getDb()).put('reviews', g.id, old);
+    await library().update([{ ...g, review: { ...g.review, digest: undefined } as GameRecord['review'] }]);
+    const summary = () => library().get(g.id)!.review as { digest?: GameDigest };
+    network.down = true;
+    expect((await openReview(g))!.moves.map((m) => m.label)).toEqual(review.moves.map((m) => m.label));
+    await refreshDerived();
+    expect(isCurrent(summary().digest)).toBe(false);
+    expect(await (await getDb()).get<GameReview>('reviews', g.id)).toEqual(old);
+    network.down = false;
+    await refreshDerived();
+    expect(isCurrent(summary().digest)).toBe(true);
+    expect((await (await getDb()).get<GameReview>('reviews', g.id))!.rules).toBe(review.rules);
   });
   it('that is lost or damaged leaves the game ready for a new one', async () => {
     for (const broken of [undefined, { ...review, positions: review.positions.slice(1) }, { gameId: game.id, moves: [{}] }, 'nonsense']) {

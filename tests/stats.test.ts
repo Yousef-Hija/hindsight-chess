@@ -42,11 +42,11 @@ describe('digest', () => {
       const themes = [d.sides[c].missed, d.sides[c].allowed, d.sides[c].habits].flatMap((t) => Object.values(t));
       expect(themes.reduce((a, b) => a + b, 0)).toBe(mine.filter((m) => SERIOUS_ERRORS.has(m.label)).length);
       const phases = (['opening', 'middlegame', 'endgame'] as const).map((p) => d.sides[c].areas[p]?.[1] ?? 0);
-      expect(phases.reduce((a, b) => a + b, 0)).toBe(mine.length);
+      expect(phases.reduce((a, b) => a + b, 0)).toBe(mine.filter((m) => m.label !== 'forced').length);
     }
   });
   it('remembers traps and the labels of the first moves', () => {
-    expect(d.sides.b.traps).toEqual([{ index: 31, san: 'd4', sprung: true }]);
+    expect(d.sides.b.traps).toEqual([{ index: 61, san: 'Qf8', sprung: true }]);
     expect(d.sides.w.traps).toEqual([]);
     for (let i = 0; i < 40; i++) expect(earlyLabel(d, i)).toBe(review.moves[i].label);
     expect(earlyLabel(d, 60)).toBeNull();
@@ -144,12 +144,12 @@ describe('dashboard', () => {
     expect(rows[1]).toMatchObject({ name: 'French Defense', games: 1, draw: 1, accuracy: null });
   });
   it('names the phase furthest below what is usual, not the lowest number', () => {
-    // 78 in the middlegame is close to usual for this player. 79 in the endgame is not.
-    const mine: Partial<SideDigest> = { accuracy: 80, areas: { opening: [88, 40], middlegame: [78, 60], endgame: [79, 30] } };
+    // 75 in the middlegame is close to usual for this player. 78 in the endgame is not.
+    const mine: Partial<SideDigest> = { accuracy: 80, areas: { opening: [88, 40], middlegame: [75, 60], endgame: [78, 30] } };
     const rows = areaRows(myGames([make({ mine })], ALL, NOW));
-    expect(rows.find((r) => r.area === 'middlegame')!.usual).toBeCloseTo(78.6, 1);
+    expect(rows.find((r) => r.area === 'middlegame')!.usual).toBeCloseTo(75.6, 1);
     expect(weakestPhase(rows)!.area).toBe('endgame');
-    const thin = areaRows(myGames([make({ mine: { ...mine, areas: { opening: [88, 40], middlegame: [78, 60], endgame: [50, 4] } } })], ALL, NOW));
+    const thin = areaRows(myGames([make({ mine: { ...mine, areas: { opening: [88, 40], middlegame: [75, 60], endgame: [50, 4] } } })], ALL, NOW));
     expect(weakestPhase(thin)!.area).toBe('middlegame');
     expect(weakestPhase([])).toBeNull();
   });
@@ -204,8 +204,8 @@ describe('findings', () => {
     expect(trendFinding(headline([]))).toMatch(/^Review some games/);
   });
   it('names a weak phase only when it stands out', () => {
-    const rows = (gap: number) => areaRows(myGames([make({ mine: { accuracy: 80, areas: { opening: [88.3, 200], middlegame: [78.6 - gap, 200], endgame: [82, 200] } } })], ALL, NOW));
-    expect(phaseFinding(rows(10))).toBe('Your middlegame is the weakest: 68.6, where 78.6 is usual at your accuracy.');
+    const rows = (gap: number) => areaRows(myGames([make({ mine: { accuracy: 80, areas: { opening: [88.3, 200], middlegame: [75.6 - gap, 200], endgame: [82, 200] } } })], ALL, NOW));
+    expect(phaseFinding(rows(10))).toBe('Your middlegame is the weakest: 65.6, where 75.6 is usual at your accuracy.');
     expect(phaseFinding(rows(0.3))).toMatch(/^No phase stands out/);
     expect(phaseFinding([])).toMatch(/^Not enough/);
   });

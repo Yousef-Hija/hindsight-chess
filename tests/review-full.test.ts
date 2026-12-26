@@ -102,13 +102,19 @@ describe('rechecking', () => {
 });
 
 describe('traps', () => {
-  /** Bg5 costs about 0.05. Only d6 holds, and Bxf2+ loses a piece. */
+  const PASSED = { bg5: QUIET.replace('2b1p3', '2b1p1B1').replace('R1BQK2R w', 'R2QK2R w'), castled: QUIET.replace('R1BQK2R', 'R1BQ1RK1').replace(' KQkq', ' kq') };
+  /** Bg5 costs about 0.05 and wants to take on f6. Only d6 holds, and Bxf2+ loses a piece. */
   const trap = () =>
     new Script(QUIET)
       .on('', { 'O-O': 30, a3: 25, h3: 20 })
       .on('Bg5', { d6: -30, h6: 60, a6: 70 })
+      .onFen(PASSED.bg5, { Bxf6: 300 })
       .on('Bg5 Bxf2+', { Kxf2: 400, Kf1: 300 })
       .on('Bg5 Bxf2+ Kxf2', { d6: 400 });
+  /** Maia for the replies, and for White's own move. */
+  const maiaFor = (own: number): MaiaPredictor => ({
+    predict: async (fens) => (fens.length === 1 ? [{ uci: 'e1g1', prob: 1 - own }, { uci: 'c1g5', prob: own }] : [{ uci: 'c5f2', prob: 0.5 }, { uci: 'd7d6', prob: 0.2 }]),
+  });
 
   it('labels the bait Tricky and sees the opponent take it', async () => {
     const maia = maiaSays([['c5f2', 0.5], ['d7d6', 0.2]]);
@@ -126,6 +132,24 @@ describe('traps', () => {
     const r = await review('1. Bg5 d6', trap().on('Bg5 d6', { h3: -30, 'O-O': -30 }), { maia: maiaSays([['c5f2', 0.5], ['d7d6', 0.2]]) });
     expect(r.moves[0].label).toBe('tricky');
     expect(r.moves[0].trap!.sprung).toBe(false);
+  });
+  it('asks how many would have played the move, and what the best move was after', async () => {
+    const r = await review('1. Bg5 d6', trap(), { maia: maiaFor(0.3) });
+    expect(r.moves[0].label).toBe('tricky');
+    expect(r.moves[0].trap).toMatchObject({ found: 0.3, instead: [] });
+    // Everybody plays it.
+    expect((await review('1. Bg5 d6', trap(), { maia: maiaFor(0.8) })).moves[0].label).toBe('good');
+    // Castling threatens mate just as well.
+    const mates = trap().onFen(PASSED.bg5, { Nd5: '#3' });
+    expect((await review('1. Bg5 d6', mates, { maia: maiaFor(0.3) })).moves[0].label).toBe('tricky');
+    const same = await review('1. Bg5 d6', mates.onFen(PASSED.castled, { Nd5: '#2' }), { maia: maiaFor(0.3) });
+    expect(same.moves[0].trap!.instead).toEqual(['mate']);
+    expect(same.moves[0].label).toBe('good');
+  });
+  it('is no trick without a point', async () => {
+    const r = await review('1. Bg5 d6', trap().onFen(PASSED.bg5, { Bxf6: 0 }), { maia: maiaFor(0.3) });
+    expect(r.moves[1].threat).toBeUndefined();
+    expect(r.moves[0].label).toBe('good');
   });
   it('does not know when the game ended first', async () => {
     const r = await review('1. Bg5', trap(), { maia: maiaSays([['c5f2', 0.5]]) });
@@ -188,9 +212,11 @@ describe('extras', () => {
   });
   it('can rebuild its reasoning from what is stored', async () => {
     const maia = maiaSays([['c5f2', 0.5], ['d7d6', 0.2]]);
-    const s = new Script(QUIET).on('', { 'O-O': 30, a3: 25, h3: 20 }).on('Bg5', { d6: -30, h6: 60, a6: 70 }).on('Bg5 Bxf2+', { Kxf2: 400, Kf1: 300 }).on('Bg5 Bxf2+ Kxf2', { d6: 400 });
+    const s = new Script(QUIET).on('', { 'O-O': 30, a3: 25, h3: 20 }).on('Bg5', { d6: -30, h6: 60, a6: 70 }).on('Bg5 Bxf2+', { Kxf2: 400, Kf1: 300 }).on('Bg5 Bxf2+ Kxf2', { d6: 400 })
+      .onFen(QUIET.replace('2b1p3', '2b1p1B1').replace('R1BQK2R w', 'R2QK2R w'), { Bxf6: 300 });
     const moves = '1. Bg5 Bxf2+ 2. Kxf2';
     const r = await review(moves, s, { maia });
+    expect(r.moves[0].label).toBe('tricky');
     // Stored reviews go through the database.
     const stored = structuredClone(r);
     expect(relabel(record(moves), stored)).toEqual(r);

@@ -137,7 +137,8 @@ describe('film of key moments', () => {
   it('keeps the moments that matter most when there are too many', () => {
     const top = keyMoments(review.moves, 3);
     expect(top).toHaveLength(3);
-    expect(top).toContain(review.moves.findIndex((m) => m.label === 'blunder'));
+    const worst = review.moves.filter((m) => m.label === 'blunder').sort((a, b) => b.loss - a.loss)[0];
+    expect(top).toContain(worst.index);
     expect([...top].sort((a, b) => a - b)).toEqual(top);
   });
   it('shows what a trap was waiting for', () => {

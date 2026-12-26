@@ -14,12 +14,13 @@ export function DebugPanel({ game, review, index }: { game: GameRecord; review: 
   const [book, setBook] = useState<OpeningBook | null>(null);
   useEffect(() => { openingBook().then(setBook, () => {}); }, []);
   const { facts: f, trace } = useMemo(() => explainMove(game, review, index, book), [game, review, index, book]);
-  const given = trace.findIndex((t) => t.passed);
+  const first = trace.findIndex((t) => t.passed);
+  const given = review.moves[index];
   const numbers: [string, string][] = [
     ['E, best move', f.before.toFixed(3)], ['E, move played', f.after.toFixed(3)], ['L', f.loss.toFixed(3)],
     ['Next best', f.second === null ? 'none' : f.second.toFixed(3)], ['Engine rank', f.rank < 0 ? `outside top ${review.positions[index].lines.length}` : String(f.rank + 1)],
     ['Score', formatScore(f.score)], ['k', f.k.toFixed(5)], ['Rating used', String(f.rating)],
-    ['Depth', `${review.positions[index].depth} and ${review.positions[index + 1].depth || 'over'}`], ['Found by', f.likelihood === null ? 'not asked' : `${Math.round(f.likelihood * 100)}%`],
+    ['Depth', `${review.positions[index].depth} and ${review.positions[index + 1].depth || 'over'}`], ['Accuracy', given.label === 'forced' ? 'not counted' : given.accuracy.toFixed(1)],
   ];
   return (
     <section aria-label="Why this label" className="text-[0.86rem]">
@@ -30,10 +31,10 @@ export function DebugPanel({ game, review, index }: { game: GameRecord; review: 
       </dl>
       <ol className="px-2 pb-2">
         {trace.map((t, i) => (
-          <li key={t.label} className={`rounded-lg px-2 py-1.5 ${i === given ? 'bg-raised' : i > given ? 'opacity-55' : ''}`}>
+          <li key={t.label} className={`rounded-lg px-2 py-1.5 ${i === first ? 'bg-raised' : i > first ? 'opacity-55' : ''}`}>
             <p className="flex items-center gap-2 font-semibold">
               <LabelIcon id={t.label} size={18} />{LABELS[t.label].name}
-              <span className="font-normal text-muted">{i === given ? 'given' : t.passed ? 'would pass, but comes later' : 'no'}</span>
+              <span className="font-normal text-muted">{i === first ? 'given' : t.passed ? 'would pass, but comes later' : 'no'}</span>
             </p>
             <ul className="mt-0.5 ml-6.5 grid gap-0.5">
               {t.parts.map((p, j) => (
