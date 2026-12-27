@@ -24,6 +24,14 @@ export async function launch({ width = 1360, height = 860, scale = 1, dark = tru
 
 export const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 
+/** Composed problems of a type, as the site has them. */
+export function problemsOf(type) {
+  return JSON.parse(readFileSync(new URL(`../public/problems/${type}.json`, import.meta.url), 'utf8')).map((text) => {
+    const [name, rows, turn, task, twist, line, rating, source] = text.split('|');
+    return { id: `${type}-${name}`, rows, turn, task, twist, line: line.split(' '), rating: Number(rating), source };
+  });
+}
+
 /** Puts finished reviews into the browser's storage: fixtures by name, or as they are given. Returns the first game's id. */
 export async function seed(page, ...wanted) {
   const items = wanted.map((x) => (typeof x === 'string' ? fixture(x) : x));
@@ -43,18 +51,18 @@ export async function seed(page, ...wanted) {
   return items[0].game.id;
 }
 
-/** Centre of a square on the main board, in page pixels. */
-export async function square(page, name, orientation = 'w') {
+/** Centre of a square on the main board, in page pixels. `size` counts the squares each way. */
+export async function square(page, name, orientation = 'w', size = 8) {
   const box = await page.locator('.board').first().boundingBox();
   const f = name.charCodeAt(0) - 97;
   const r = Number(name[1]) - 1;
-  const [x, y] = orientation === 'w' ? [f, 7 - r] : [7 - f, r];
-  return { x: box.x + ((x + 0.5) * box.width) / 8, y: box.y + ((y + 0.5) * box.height) / 8 };
+  const [x, y] = orientation === 'w' ? [f, size - 1 - r] : [size - 1 - f, r];
+  return { x: box.x + ((x + 0.5) * box.width) / size, y: box.y + ((y + 0.5) * box.height) / size };
 }
 
-export async function drag(page, from, to, orientation = 'w') {
-  const a = await square(page, from, orientation);
-  const b = await square(page, to, orientation);
+export async function drag(page, from, to, orientation = 'w', size = 8) {
+  const a = await square(page, from, orientation, size);
+  const b = await square(page, to, orientation, size);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });

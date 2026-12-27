@@ -216,6 +216,37 @@ puzzles. In three minutes the weakest solves 7 and the strongest 48, as a median
 
 **A challenge** is a link with the seed of the puzzles and the moments of each answer. Nothing is stored anywhere.
 
+## Composed problems
+
+**Rules.** One small set of rules ([`rules.ts`](src/core/problems/rules.ts)) covers the usual game, seven fairy pieces, boards of any size up to
+8 × 8, and five changed rules. A solver on top of it proves mates, selfmates and reflexmates, and lists all lines of helpmates and series.
+
+**Composing.** The program sets up a position by chance and then changes one man at a time: moves it, swaps it, adds it or takes it away. A change
+stays if the problem gets better, and now and then if it gets a little worse, so that the search can leave a dead end. Only positions with exactly
+one solution and no shorter one count. Their score goes up for a sacrifice, a flight square given to the king, a quiet first move without a threat,
+an underpromotion, different mates after different defences and first moves that fail to a single reply. It goes down for a check or a capture as
+the first move, for a second mate after a defence, and for every man too many. At the end every man goes that isn't needed. Longer problems grow
+backwards from shorter ones, a move of each side at a time. Positions that no game could reach are left out, as far as pawns, promotions
+and bishops show.
+
+**Proof games** come from short games played by chance. A search from the starting position shows whether any other game of the same
+length, or a shorter one, reaches the same diagram. It prunes with the fewest moves that each side still needs to fill its squares.
+
+**A second opinion.** [`check.py`](scripts/problems/check.py) solves every problem again. It uses the python-chess library for the usual rules and
+slow, simple rules of its own for fairy chess, written from their definitions. Proof games it counts by layers: all positions after each
+half-move, with the number of games that lead there. Not one problem in the app failed this check.
+
+**Difficulty** is an estimate. Every kind has a middle $m$ and a width $w$, chosen next to the puzzles of similar length in the Lichess database:
+a mate in 2 that begins with a quiet move has 1874 on average there. Within a kind a problem gets
+
+$$r = m + w \cdot z, \qquad -2.2 \le z \le 2.2$$
+
+where $z$ says by how many standard deviations it is harder than the others. What counts are the number of moves to choose from, first moves that
+almost work, quiet or surprising first moves, and the men on the board. The range beside it goes from $r - 150$ to $r + 150$.
+
+**While solving,** a worker judges each move and picks the defence that holds out longest. Among equals it takes the one with an answer of its own.
+Nothing about the variations is stored: working them out takes a few milliseconds.
+
 ## Progress and trouble
 
 - **Time left.** With three lines a search to depth $d$ costs about $1.5^{d-14}$, with one line $0.135 \cdot 1.72^{d-13}$, counted in

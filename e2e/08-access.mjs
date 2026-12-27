@@ -1,5 +1,7 @@
 // Every screen against the axe rules, dark and light, wide and narrow. Also checks that nothing is wider than the page.
-import { audit, BASE, check, launch, seed } from './lib.mjs';
+import { audit, BASE, check, launch, problemsOf, seed } from './lib.mjs';
+
+const problem = (type, wanted = () => true) => `#problem-${problemsOf(type).find(wanted).id}`;
 
 /** What a first visit shows, before there are any games. */
 const EMPTY = [
@@ -25,6 +27,16 @@ const SCREENS = (id) => [
   }],
   ['sprint', '#puzzles-sprint', async (page) => { await page.getByRole('button', { name: /3 minutes/ }).click(); await page.getByRole('timer', { name: 'Time left' }).waitFor(); }],
   ['puzzle results', '#puzzles-history'],
+  ['problems', '#puzzles-problems', (page) => page.getByText(/problems, each with/).waitFor()],
+  ...['mate2', 'pieces', 'rules'].map((t) => [`problems, ${t}`, `#puzzles-problems-${t}`, (page) => page.getByText(/ Elo \(estimate\)$/).first().waitFor()]),
+  ['problem, hint', problem('mate3'), async (page) => { await page.getByRole('button', { name: 'Hint' }).click(); await page.getByText(/^Look at the/).waitFor(); }],
+  ['problem, solution', problem('mate2'), async (page) => {
+    await page.getByRole('button', { name: 'Show the solution' }).click();
+    await page.getByRole('region', { name: 'All variations' }).waitFor();
+  }],
+  ['proof game', problem('proof'), (page) => page.getByRole('heading', { name: 'The game has to end here' }).waitFor()],
+  ['small board', problem('boards', (p) => p.rows.split('/').length === 5)], ['cylinder', problem('boards', (p) => p.twist === 'cylinder')],
+  ['grasshopper', problem('pieces', (p) => /g/i.test(p.rows))], ['grid chess', problem('rules', (p) => p.twist === 'grid')],
   ...['Themes', 'Board', 'Pieces', 'Labels', 'Page'].map((t) => [`look, ${t.toLowerCase()}`, `#review-${id}`, async (page) => {
     await page.getByRole('button', { name: 'Change the look' }).filter({ visible: true }).click();
     await page.getByRole('dialog').getByRole('tab', { name: t, exact: true }).click();

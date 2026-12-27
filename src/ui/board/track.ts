@@ -1,6 +1,4 @@
 /** Gives pieces stable identities between positions, so the board can animate them. */
-import { parseFen, PIECE_CHARS, sideOf, squareName, toColor, typeOf } from '@/core/chess/position';
-
 export interface TrackedPiece {
   id: number;
   /** Colour then type, e.g. "wn". */
@@ -10,10 +8,20 @@ export interface TrackedPiece {
 
 let nextId = 1;
 
+/** Squares each way on the board of a position. */
+export const sizeOf = (fen: string): number => fen.split(' ', 1)[0].split('/').length;
+
+/** Pieces by square, in the order of the squares. Reads boards of other sizes and fairy pieces too. */
 export function piecesOf(fen: string): Map<string, string> {
   const out = new Map<string, string>();
-  const { board } = parseFen(fen);
-  for (let sq = 0; sq < 64; sq++) if (board[sq]) out.set(squareName(sq), toColor(sideOf(board[sq])) + PIECE_CHARS[typeOf(board[sq])]);
+  const rows = fen.trim().split(' ', 1)[0].split('/').reverse();
+  rows.forEach((row, rank) => {
+    let file = 0;
+    for (const c of row) {
+      if (c >= '1' && c <= '9') file += Number(c);
+      else out.set(String.fromCharCode(97 + file++) + (rank + 1), (c < 'a' ? 'w' : 'b') + c.toLowerCase());
+    }
+  });
   return out;
 }
 
@@ -22,6 +30,7 @@ const distance = (a: string, b: string): number =>
 
 export function trackPieces(prev: TrackedPiece[], fen: string): { next: TrackedPiece[]; gone: TrackedPiece[] } {
   const want = piecesOf(fen);
+  const edges = `1${sizeOf(fen)}`;
   const next: TrackedPiece[] = [];
   let loose: TrackedPiece[] = [];
   for (const p of prev) {
@@ -38,7 +47,7 @@ export function trackPieces(prev: TrackedPiece[], fen: string): { next: TrackedP
   for (const [square, code] of want) {
     let from = take((p) => p.code === code, square);
     // A pawn that promoted (or a promotion being taken back) keeps its identity.
-    from ??= take((p) => p.code[0] === code[0] && (p.code[1] === 'p') !== (code[1] === 'p') && distance(p.square, square) <= 2 && /[18]$/.test(square + p.square), square);
+    from ??= take((p) => p.code[0] === code[0] && (p.code[1] === 'p') !== (code[1] === 'p') && distance(p.square, square) <= 2 && edges.includes(square[1]), square);
     next.push({ id: from?.id ?? nextId++, code, square });
   }
   return { next: next.sort((a, b) => a.id - b.id), gone: loose };

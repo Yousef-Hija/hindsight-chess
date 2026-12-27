@@ -32,6 +32,7 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Retry** | Go back to your mistakes and find the better move, with hints. |
 | **Coach** | Four personalities, optional speech, and a story of the game with three things to work on. |
 | **Puzzles** | 1,090,218 rated puzzles in 86 themes and 77 openings, for beginners and experts. See [below](#puzzles). |
+| **Chess problems** | Composed positions with one solution: mates in 2 to 5, helpmates, selfmates, proof games, fairy chess and more. See [below](#chess-problems). |
 | **Your mistakes** | They come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
 | **Insights** | Accuracy over time, openings, weakest phase, blunders by time control, tactics you miss, traps set and sprung, and an explorer of the openings you play. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
@@ -76,6 +77,25 @@ After each puzzle the coach says what the first move does, and you can step thro
 The puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), which has 6.2 million positions from real games.
 The app keeps the well-liked ones whose rating is certain, and adds 19 themes of its own, among them overloading, desperado, corridor
 mate, opposition, pawn race and perpetual check. The files are small, so a set opens in a moment: see [PLAN.md](PLAN.md#puzzles).
+
+## Chess problems
+
+These positions are composed, not taken from games. Each asks a precise question, and exactly one move or one line answers it. The level and
+the Elo range beside each one are an estimate.
+
+| | |
+| --- | --- |
+| **Mate in 2, 3 and more** | White forces mate, whatever Black does. The app defends as well as possible, and refutes a wrong move on the board. |
+| **Helpmates** | Both sides work together to mate the black king. You play both. |
+| **Selfmates and reflexmates** | White forces Black to give mate. In a reflexmate whoever can mate has to. |
+| **Series** | One side makes all its moves in a row, to mate, to stalemate, or to be mated. |
+| **Proof games** | Only one game reaches the diagram in that many moves. Find it. |
+| **Fairy chess** | Seven new pieces, from the grasshopper to the amazon. Boards of 5 × 5 and 6 × 6, and a cylinder whose edges touch. Circe, Andernach, Madrasi and grid chess. |
+
+Once a problem is solved, you can play through every defence and see which other first moves almost work.
+
+Apart from two classics by Paul Morphy and Sam Loyd, a program composed them for this app. A second solver that shares no code with the first one
+has gone through all of them and agrees that each has exactly one solution. [PLAN.md](PLAN.md#composed-problems) tells how both work.
 
 ## How moves are judged
 
@@ -186,7 +206,7 @@ src/store      app state and storage
 src/ui         board, screens, charts
 src/share      review picture and GIF
 src/offline    service worker
-public         engine, Maia networks, opening book, puzzles, surfaces of the boards
+public         engine, Maia networks, opening book, puzzles, problems, surfaces of the boards
 ```
 
 The looks are in [`src/config/look.ts`](src/config/look.ts), boards in [`src/ui/board/themes.ts`](src/ui/board/themes.ts), and pieces in
@@ -203,6 +223,13 @@ zstd -dc lichess_db_puzzle.csv.zst | npx tsx scripts/puzzles/tag.ts > puzzles.ts
 
 ```bash
 npx tsx scripts/puzzles/pack.ts puzzles.tsv
+```
+
+The composed problems are in `public/problems`, and the programs behind them in `scripts/problems`. This composes mates in 2 for a minute,
+starting from the number 1. Other numbers give other problems, and [`recipes.ts`](scripts/problems/recipes.ts) lists the kinds:
+
+```bash
+npx tsx scripts/problems/compose.ts direct2 60 1
 ```
 
 ## Licence

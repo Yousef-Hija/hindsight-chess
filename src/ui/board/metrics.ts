@@ -16,8 +16,8 @@ export function pieceView(size: PieceSize): string {
 export const BADGE = { size: 0.05, x: 0.93, y: 0.07 };
 
 /** The left or upper edge of a badge, from 0 to 1. It may stick out a little, clear of what surrounds the board. */
-export const badgeEdge = (square: number, middle: number, size: number): number =>
-  Math.max(-0.002, Math.min(1.002 - size, (square + middle) / 8 - size / 2));
+export const badgeEdge = (square: number, middle: number, size: number, squares = 8): number =>
+  Math.max(-0.002, Math.min(1.002 - size, (square + middle) / squares - size / 2));
 
 /** Labels of moves where nothing special happened. */
 const EVERYDAY: ReadonlySet<LabelId> = new Set(['best', 'excellent', 'good', 'book', 'forced']);

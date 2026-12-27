@@ -28,11 +28,15 @@ const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
   { screen: 'preferences', label: 'Options', more: true },
 ];
 
+/** Screens that belong to the puzzles. */
+const PUZZLING: ScreenName[] = ['solve', 'problem', 'drill', 'train'];
+
 const OptionsScreen = lazy(() => import('./screens/OptionsScreen'));
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
 const PlayScreen = lazy(() => import('./screens/PlayScreen'));
 const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
 const SolveScreen = lazy(() => import('./screens/SolveScreen'));
+const ProblemScreen = lazy(() => import('./screens/ProblemScreen'));
 const DrillScreen = lazy(() => import('./screens/DrillScreen'));
 const TrainScreen = lazy(() => import('./screens/TrainScreen'));
 const InsightsScreen = lazy(() => import('./screens/InsightsScreen'));
@@ -57,6 +61,7 @@ function Screen() {
     case 'analysis': return <AnalysisScreen />;
     case 'puzzles': return <PuzzlesScreen />;
     case 'solve': return <SolveScreen />;
+    case 'problem': return <ProblemScreen key={id} id={id ?? ''} />;
     case 'drill': return <DrillScreen />;
     case 'train': return <TrainScreen />;
     case 'insights': return <InsightsScreen />;
@@ -80,7 +85,7 @@ export function App() {
   useLayoutEffect(() => applyTheme(theme), [theme]);
   useLayoutEffect(() => applyLook(settings), [settings]);
   useEffect(() => void document.documentElement.toggleAttribute('data-still', animation === 'off'), [animation]);
-  const current = screen === 'import' ? 'games' : screen === 'solve' || screen === 'drill' || screen === 'train' ? 'puzzles' : screen;
+  const current = screen === 'import' ? 'games' : PUZZLING.includes(screen) ? 'puzzles' : screen;
   return (
     <div className="flex h-full flex-col-reverse bg-panel side:flex-row pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
       <PieceSprites />

@@ -1,23 +1,25 @@
 import { create } from 'zustand';
 
-export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
+export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
 
 export interface Route {
   screen: ScreenName;
-  /** The game on the review screen, or a page of the puzzles. */
+  /** The game on the review screen, a page of the puzzles, or a chess problem. */
   id?: string;
 }
 
-const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'drill', 'train', 'insights', 'openings', 'preferences'];
+const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'drill', 'train', 'insights', 'openings', 'preferences'];
 /** Screens with pages of their own. */
-const PAGED: ScreenName[] = ['review', 'puzzles'];
+const PAGED: ScreenName[] = ['review', 'puzzles', 'problem'];
+/** Screens that are nothing without one. */
+const NEEDS_PAGE: ScreenName[] = ['review', 'problem'];
 
 /** Routes are plain "#name" or "#name-<page>" hashes, so the build works on any static host. */
 export function parseHash(hash: string): Route {
   const text = hash.replace(/^#/, '');
   const paged = PAGED.find((s) => text.startsWith(`${s}-`));
   if (paged) return { screen: paged, id: text.slice(paged.length + 1) };
-  return SCREENS.includes(text as ScreenName) && text !== 'review' ? { screen: text as ScreenName } : { screen: 'games' };
+  return SCREENS.includes(text as ScreenName) && !NEEDS_PAGE.includes(text as ScreenName) ? { screen: text as ScreenName } : { screen: 'games' };
 }
 
 export const toHash = (r: Route): string => (r.id && PAGED.includes(r.screen) ? `#${r.screen}-${r.id}` : `#${r.screen}`);

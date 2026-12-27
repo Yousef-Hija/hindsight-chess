@@ -97,11 +97,12 @@ export function boardTile(theme: BoardTheme): string {
 
 export const surfaceFile = (id: SurfaceId): string => `boards/${id}.webp`;
 
-/** Background of a board that shows `squares` squares each way. */
-export function boardBackground(theme: BoardTheme, squares = 8): { backgroundImage: string; backgroundSize: string; backgroundBlendMode?: string } {
+/** Background of a board that shows `squares` squares each way. The lower left square is dark on every board. */
+export function boardBackground(theme: BoardTheme, squares = 8): { backgroundImage: string; backgroundSize: string; backgroundPosition: string; backgroundBlendMode?: string } {
+  const backgroundPosition = 'left bottom';
   const tile = `url("data:image/svg+xml,${encodeURIComponent(boardTile(theme))}")`;
   const step = `${200 / squares}% ${200 / squares}%`;
-  if (!theme.surface) return { backgroundImage: tile, backgroundSize: step };
+  if (!theme.surface) return { backgroundImage: tile, backgroundSize: step, backgroundPosition };
   const whole = `${800 / squares}% ${800 / squares}%`;
-  return { backgroundImage: `url("${surfaceFile(theme.surface)}"), ${tile}`, backgroundSize: `${whole}, ${step}`, backgroundBlendMode: 'overlay' };
+  return { backgroundImage: `url("${surfaceFile(theme.surface)}"), ${tile}`, backgroundSize: `${whole}, ${step}`, backgroundPosition, backgroundBlendMode: 'overlay' };
 }

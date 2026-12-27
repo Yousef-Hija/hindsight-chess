@@ -5,6 +5,7 @@ import type { GameRecord } from '@/core/types';
 import { getDb, MemoryBackend, setDb } from '@/db/db';
 import { allGamesPgn, deleteEverything, makeBackup, readBackup, restoreBackup, storageFacts } from '@/store/backup';
 import { absorb } from '@/store/derived';
+import { useFeats } from '@/store/feats';
 import { useLibrary } from '@/store/library';
 import { usePractice } from '@/store/practice';
 import { DEFAULT_SETTINGS, knownSettings, useSettings } from '@/store/settings';
@@ -20,7 +21,7 @@ async function fresh() {
   useLibrary.setState({ loaded: false, games: [] });
   useTraining.setState({ loaded: false, puzzles: [], log: [], session: null });
   useSettings.setState({ ...DEFAULT_SETTINGS });
-  await usePractice.getState().reload();
+  await Promise.all([usePractice.getState().reload(), useFeats.getState().reload()]);
 }
 
 /** A library with one reviewed game, one plain one, and an answered puzzle. */
@@ -99,6 +100,25 @@ describe('backup', () => {
     expect(usePractice.getState()).toMatchObject({ rating: { value, n: 2 }, log: { length: 3 } });
     await deleteEverything();
     expect(usePractice.getState()).toMatchObject({ placed: false, log: [], runs: [], mixes: [] });
+  });
+  it('joins the results of problems', async () => {
+    const { record } = useFeats.getState();
+    record('mate2-aaaaaa', 'bad', 9000);
+    record('mate2-aaaaaa', 'help', 4000);
+    record('help-bbbbbb', 'good', 3000);
+    const b = await readBackup((await makeBackup()).blob);
+    expect(b.feats.map((f) => [f.id, f.best, f.n])).toEqual([['mate2-aaaaaa', 'help', 2], ['help-bbbbbb', 'good', 1]]);
+    expect((await restoreBackup(b, false)).puzzles).toBe(0);
+    await fresh();
+    useFeats.getState().record('mate2-aaaaaa', 'good', 2000);
+    expect((await restoreBackup(b, false)).puzzles).toBe(1);
+    const { feats } = useFeats.getState();
+    // The best result, the later attempt, and the day on which it was solved first.
+    expect(feats.get('mate2-aaaaaa')).toMatchObject({ best: 'good', last: 'good', n: 2, ms: 2000, solvedAt: b.feats[0].solvedAt });
+    expect(feats.size).toBe(2);
+    expect((await readBackup(new Blob([JSON.stringify({ app: 'hindsight', format: 2, feats: [{ id: 'x', best: 'great', last: 'good', n: 1, at: 1, ms: 1 }, { id: 'y' }, 4] })]))).feats).toEqual([]);
+    await deleteEverything();
+    expect(useFeats.getState().feats.size).toBe(0);
   });
   it('reads files that were not compressed', async () => {
     await fill();

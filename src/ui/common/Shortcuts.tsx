@@ -23,6 +23,13 @@ const LISTS: Partial<Record<ScreenName, { name: string; rows: Row[] }>> = {
       [['A'], 'Analyse the position'], FLIP, TYPE, [['Esc'], 'Leave'],
     ],
   },
+  problem: {
+    name: 'Chess problems',
+    rows: [
+      [['H'], 'Hint'], [['S'], 'Show the solution'], [['R'], 'Try again'], [['N', 'Space'], 'Next problem'], [['←', '→'], 'Walk through the solution'], [['↑', '↓'], 'Its start and end'],
+      [['←'], 'Take back a move, where you play both sides'], TYPE, [['Esc'], 'Leave'],
+    ],
+  },
   train: { name: 'My mistakes', rows: [[['H'], 'Hint'], [['S'], 'Show the solution'], [['R'], 'Try again'], [['N', 'Space'], 'Next puzzle'], [['Esc'], 'Leave'], TYPE] },
   analysis: { name: 'Analysis', rows: [...WALK, [['E'], 'Engine on and off'], FLIP, TYPE] },
   openings: { name: 'Openings', rows: [...WALK, [['E'], 'Engine on and off'], FLIP, TYPE] },

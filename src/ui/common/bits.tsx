@@ -23,11 +23,11 @@ export const NavArt = ({ svg, size = 26, className = '' }: { svg: string; size?:
   <svg width={size} height={size} viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
 );
 
-/** A flat piece in one ink. Inherits the text colour unless a side is given. */
-export function Glyph({ type, side, size = 17, className = '' }: { type: PieceChar; side?: ColorChar; size?: number; className?: string }) {
+/** A flat piece in one ink. Inherits the text colour unless a side is given. `turn` in degrees makes a fairy piece of it. */
+export function Glyph({ type, side, size = 17, turn, className = '' }: { type: PieceChar; side?: ColorChar; size?: number; turn?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="10 4 80 88" className={`inline-block shrink-0 ${className}`} aria-hidden="true">
-      <path d={SILHOUETTES[type]} fill={side ? `var(--glyph-${side})` : 'currentColor'} stroke={side ? `var(--glyph-${side}-line)` : 'none'} strokeWidth="5" strokeLinejoin="round" />
+      <path d={SILHOUETTES[type]} transform={turn ? `rotate(${turn} 50 48)` : undefined} fill={side ? `var(--glyph-${side})` : 'currentColor'} stroke={side ? `var(--glyph-${side}-line)` : 'none'} strokeWidth="5" strokeLinejoin="round" />
     </svg>
   );
 }

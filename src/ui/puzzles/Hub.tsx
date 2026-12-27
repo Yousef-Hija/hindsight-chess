@@ -6,6 +6,7 @@ import { slugOf } from '@/core/puzzles/slug';
 import { GROUPS, themesIn, THEMES, type GroupId, type ThemeInfo } from '@/core/puzzles/themes';
 import { plural } from '@/core/plural';
 import { bestOf } from '@/store/drill';
+import { useFeats } from '@/store/feats';
 import { usePractice } from '@/store/practice';
 import { navigate } from '@/store/route';
 import { startMissed } from '@/store/run';
@@ -18,6 +19,7 @@ import { startDaily, useDaily } from './DailyPage';
 import { LevelTag } from './LevelTag';
 import { useOpeningPictures } from './OpeningPages';
 import { firstPosition, OutcomeMark, solverSide } from './PuzzleCard';
+import { solvedByType, useProblemIndex } from './ProblemPages';
 import { RatedCard } from './RatedCard';
 import { readPicture, Tile } from './ThemeTile';
 
@@ -45,6 +47,7 @@ export function Hub({ index }: { index: PuzzleIndex | null }) {
         <Today index={index} />
       </div>
       <Drills />
+      <MoreKinds />
       <section className="mt-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl">Practise one thing</h2>
@@ -136,6 +139,23 @@ function Today({ index }: { index: PuzzleIndex | null }) {
         {puzzle && <span className="grid gap-1.5"><span className="text-lg font-bold">{solverSide(puzzle) === 'w' ? 'White' : 'Black'} to move</span><LevelTag rating={puzzle.rating} spread={puzzle.spread} className="flex-wrap whitespace-normal!" /><span className="text-sm text-muted">{done ? 'Done for today' : 'One for everyone, new every day'}</span></span>}
       </button>
       <button type="button" className="btn mt-3" onClick={() => navigate({ screen: 'puzzles', id: 'daily' })}><Icon name="games" size={17} />All days</button>
+    </section>
+  );
+}
+
+/** Kinds of puzzles that don't come from games. */
+function MoreKinds() {
+  const feats = useFeats((s) => s.feats);
+  const solved = useMemo(() => [...solvedByType(feats).values()].reduce((a, b) => a + b, 0), [feats]);
+  const { value: index } = useProblemIndex();
+  return (
+    <section className="mt-7" aria-label="Composed positions">
+      <button type="button" className="panel flex w-full items-center gap-4 p-3.5 text-left hover:bg-raised sm:p-4" onClick={() => navigate({ screen: 'puzzles', id: 'problems' })}>
+        <NavArt svg={ART.problems} size={46} />
+        <span className="flex-1"><span className="block text-[1.15rem] leading-tight font-bold">Chess problems</span><span className="mt-0.5 block text-muted">Mate in 2, 3 and more, helpmates, selfmates, proof games, fairy chess</span></span>
+        <span className="num text-right text-sm text-muted max-sm:hidden">{solved ? <><strong className="text-ink">{solved}</strong> solved</> : index ? `${index.total.toLocaleString('en')} problems` : ''}</span>
+        <Icon name="next" size={16} className="text-muted" />
+      </button>
     </section>
   );
 }

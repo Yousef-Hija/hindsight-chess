@@ -15,9 +15,9 @@ export function CoachFace({ id, size = 48, className = '' }: { id?: CoachId; siz
 }
 
 /** The coach's portrait and a speech bubble. */
-export const Says = ({ size = 60, live, children }: { size?: number; live?: boolean; children: ReactNode }) => (
+export const Says = ({ size = 60, live, faceClass = '', children }: { size?: number; live?: boolean; faceClass?: string; children: ReactNode }) => (
   <div className="flex items-start gap-3.5" aria-live={live ? 'polite' : undefined}>
-    <CoachFace size={size} className="mt-0.5" />
+    <CoachFace size={size} className={`mt-0.5 ${faceClass}`} />
     <div className="bubble flex-1">{children}</div>
   </div>
 );

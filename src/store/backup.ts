@@ -9,6 +9,7 @@ import type { Puzzle } from '@/core/training/puzzles';
 import type { GameRecord } from '@/core/types';
 import { getDb, type StoreName } from '@/db/db';
 import { evalCache } from '@/workers/services';
+import { mergeFeats, useFeats, type Feat } from './feats';
 import { useLibrary } from './library';
 import { RATING_KEY, usePractice, type DrillRun, type Mix, type StoredRating } from './practice';
 import { useReviews } from './reviews';
@@ -30,6 +31,8 @@ export interface Backup {
   runs: DrillRun[];
   mixes: Mix[];
   rating: StoredRating | null;
+  /** Results of problems and endgames. */
+  feats: Feat[];
 }
 
 const all = <T>(list: unknown, ok: (x: T) => boolean): T[] => {
@@ -43,10 +46,11 @@ const all = <T>(list: unknown, ok: (x: T) => boolean): T[] => {
   });
 };
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
+const isOutcome = (v: unknown): boolean => v === 'good' || v === 'help' || v === 'bad';
 const areNumbers = (...list: unknown[]): boolean => list.every((v) => typeof v === 'number' && Number.isFinite(v));
 
 export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: string }> {
-  await Promise.all([useLibrary.getState().load(), useTraining.getState().load(), usePractice.getState().load()]);
+  await Promise.all([useLibrary.getState().load(), useTraining.getState().load(), usePractice.getState().load(), useFeats.getState().load()]);
   const { games } = useLibrary.getState();
   const { puzzles, log } = useTraining.getState();
   const db = await getDb();
@@ -70,6 +74,8 @@ export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: 
     parts.push(`],"${name}":[`);
     add(name === 'solves' ? practice.log : practice[name], true);
   }
+  parts.push('],"feats":[');
+  add([...useFeats.getState().feats.values()], true);
   parts.push(`],"rating":${JSON.stringify(practice.placed ? { rating: practice.rating, placed: true } : null)}}`);
   const plain = new Blob(parts, { type: 'application/json' });
   const day = new Date(now);
@@ -105,10 +111,11 @@ export async function readBackup(file: Blob): Promise<Backup> {
     reviews,
     puzzles: all<Puzzle>(data.puzzles, (p) => isText(p.id) && lengths.has(p.gameId) && isText(p.exercise.fen) && typeof p.schedule.due === 'number'),
     answers: all<Answer>(data.answers, (a) => isText(a.id) && isText(a.puzzleId) && typeof a.at === 'number'),
-    solves: all<Solve>(data.solves, (s) => isText(s.key) && isText(s.id) && isText(s.fen) && isText(s.moves) && ['good', 'help', 'bad'].includes(s.result) && areNumbers(s.at, s.ms, s.rating, s.spread, ...s.themes)),
+    solves: all<Solve>(data.solves, (s) => isText(s.key) && isText(s.id) && isText(s.fen) && isText(s.moves) && isOutcome(s.result) && areNumbers(s.at, s.ms, s.rating, s.spread, ...s.themes)),
     runs: all<DrillRun>(data.runs, (r) => isText(r.id) && isText(r.mode) && areNumbers(r.at, r.seconds, r.score, r.misses, r.best, r.row, r.ms)),
     mixes: all<Mix>(data.mixes, (m) => isText(m.id) && isText(m.name) && m.themes.every(isTheme) && areNumbers(m.at, m.from, m.to, m.count, m.seconds)),
     rating: all<StoredRating>([data.rating], (r) => areNumbers(r.rating.value, r.rating.deviation, r.rating.at, r.rating.n))[0] ?? null,
+    feats: all<Feat>(data.feats, (f) => isText(f.id) && isOutcome(f.best) && isOutcome(f.last) && areNumbers(f.n, f.at, f.ms, f.solvedAt ?? 0)),
   };
 }
 
@@ -134,7 +141,7 @@ export async function restoreBackup(b: Backup, withSettings: boolean): Promise<{
   await db.putMany('puzzles', puzzles.map((p) => [p.id, p]));
   await db.putMany('attempts', answers.map((a) => [a.id, a]));
   if (withSettings) useSettings.getState().set({ ...b.settings, usernames: [...new Set([...useSettings.getState().usernames, ...(b.settings.usernames ?? [])])] });
-  const solved = await restorePractice(b);
+  const solved = (await restorePractice(b)) + (await restoreFeats(b));
   useLibrary.setState({ loaded: false, games: [] });
   useTraining.setState({ loaded: false, puzzles: [], log: [] });
   await Promise.all([useLibrary.getState().load(), useTraining.getState().load()]);
@@ -159,6 +166,15 @@ async function restorePractice(b: Backup): Promise<number> {
   return solved;
 }
 
+/** Joins the results of problems and endgames. Returns how many are new. */
+async function restoreFeats(b: Backup): Promise<number> {
+  await useFeats.getState().load();
+  const { feats } = useFeats.getState();
+  await (await getDb()).putMany('feats', b.feats.map((f) => [f.id, feats.has(f.id) ? mergeFeats(feats.get(f.id)!, f) : f]));
+  await useFeats.getState().reload();
+  return b.feats.filter((f) => !feats.has(f.id)).length;
+}
+
 export async function clearEvaluations(): Promise<void> {
   await (await evalCache()).clear();
 }
@@ -172,7 +188,7 @@ export async function deleteEverything(): Promise<void> {
   for (const store of ['games', 'reviews', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta'] as const) await db.clear(store);
   useLibrary.setState({ games: [] });
   useTraining.setState({ puzzles: [], log: [], session: null });
-  await usePractice.getState().reload();
+  await Promise.all([usePractice.getState().reload(), useFeats.getState().reload()]);
   useSettings.getState().set({ usernames: [], strangersUntil: 0 });
 }
 
