@@ -8,7 +8,9 @@ import type { Answer } from '@/core/training/activity';
 import type { Puzzle } from '@/core/training/puzzles';
 import type { GameRecord } from '@/core/types';
 import { getDb, type StoreName } from '@/db/db';
+import { knownFace, type Face } from '@/db/space';
 import { evalCache } from '@/workers/services';
+import { ARRIVAL_KEY, MAX_NAME, useAccounts } from './accounts';
 import { mergeFeats, useFeats, type Feat } from './feats';
 import { useLibrary } from './library';
 import { RATING_KEY, usePractice, type DrillRun, type Mix, type StoredRating } from './practice';
@@ -22,6 +24,8 @@ const FORMAT = 2;
 
 export interface Backup {
   made: number;
+  /** Whose it is, if they had an account. */
+  owner: { name: string; face: Face } | null;
   settings: Partial<SettingsData>;
   games: GameRecord[];
   reviews: GameReview[];
@@ -55,7 +59,8 @@ export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: 
   const { puzzles, log } = useTraining.getState();
   const db = await getDb();
   // Piece by piece, because all reviews in one string could be too much for a phone.
-  const parts: string[] = [`{"app":"hindsight","format":${FORMAT},"made":${now},"settings":${JSON.stringify(knownSettings(useSettings.getState()))},"games":[`];
+  const { me } = useAccounts.getState();
+  const parts: string[] = [`{"app":"hindsight","format":${FORMAT},"made":${now},"owner":${JSON.stringify(me && { name: me.name, face: me.face })},"settings":${JSON.stringify(knownSettings(useSettings.getState()))},"games":[`];
   const add = (items: unknown[], first: boolean) => items.forEach((x, i) => parts.push((i || !first ? ',' : '') + JSON.stringify(x)));
   add(games, true);
   parts.push('],"reviews":[');
@@ -85,6 +90,11 @@ export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: 
   return { blob: new Blob([packed], { type: 'application/gzip' }), name: `${name}.gz` };
 }
 
+function ownerOf(raw: unknown): Backup['owner'] {
+  const { name, face } = (raw ?? {}) as { name?: unknown; face?: unknown };
+  return isText(name) && name.length <= MAX_NAME ? { name, face: knownFace(face) } : null;
+}
+
 /** Reads a backup, leaving out anything damaged. Throws with a sentence for the reader. */
 export async function readBackup(file: Blob): Promise<Backup> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
@@ -105,6 +115,7 @@ export async function readBackup(file: Blob): Promise<Backup> {
   const reviewed = new Set(reviews.map((r) => r.gameId));
   return {
     made: typeof data.made === 'number' ? data.made : 0,
+    owner: ownerOf(data.owner),
     settings: knownSettings(data.settings),
     // A game whose review is missing can be reviewed again.
     games: games.map((g) => (g.review.state === 'done' && !reviewed.has(g.id) ? { ...g, review: { state: 'none' } } : g)),
@@ -146,6 +157,18 @@ export async function restoreBackup(b: Backup, withSettings: boolean): Promise<{
   useTraining.setState({ loaded: false, puzzles: [], log: [] });
   await Promise.all([useLibrary.getState().load(), useTraining.getState().load()]);
   return { games: added, reviews: taken.length, puzzles: solved };
+}
+
+/** Unpacks a file that was brought along when the account was made. Null when there is none. */
+export async function unpackArrival(): Promise<{ games: number; reviews: number; puzzles: number } | null> {
+  const db = await getDb();
+  const packed = await db.get<ArrayBuffer>('meta', ARRIVAL_KEY);
+  if (!packed) return null;
+  try {
+    return await restoreBackup(await readBackup(new Blob([packed])), true);
+  } finally {
+    await db.delete('meta', [ARRIVAL_KEY]);
+  }
 }
 
 /** Adds the puzzles that were solved elsewhere. Returns how many are new. */

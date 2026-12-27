@@ -10,6 +10,27 @@ async function typed(page, move) {
   await field.press('Enter');
 }
 
+/** The accounts change everything after them, so they come last. */
+const ACCOUNTS = [
+  ['account, new', '#account', async (page) => { await page.getByRole('switch', { name: 'Password' }).check(); await page.getByRole('button', { name: 'Open the file' }).waitFor(); }],
+  ['account', '#account', async (page) => {
+    await page.getByLabel('Name').fill('Sam');
+    await page.getByRole('switch', { name: 'Password' }).check();
+    await page.getByRole('textbox', { name: 'Password' }).fill('knight7');
+    await page.getByRole('switch', { name: 'Stay signed in' }).uncheck();
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await page.getByRole('heading', { name: 'Accounts in this browser' }).waitFor();
+  }],
+  ['account, picture', '#account', async (page) => { await page.getByRole('button', { name: 'Edit' }).click(); await page.getByRole('dialog').waitFor(); }],
+  ['account, password', '#account', async (page) => { await page.getByRole('button', { name: 'Change', exact: true }).click(); await page.getByRole('dialog').waitFor(); }],
+  ['signing in', '#account', async (page) => {
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+    await page.getByRole('button', { name: /^Sam/ }).click();
+    await page.getByLabel('Password').waitFor();
+  }],
+];
+
 /** What a first visit shows, before there are any games. */
 const EMPTY = [
   ['puzzles, first visit', '#puzzles', (page) => page.getByText(/puzzles, each with/).waitFor()], ['puzzle results, empty', '#puzzles-history'],
@@ -81,6 +102,13 @@ export default async function () {
       const second = await context.newPage();
       second.setDefaultTimeout(8000);
       await Promise.all([visit(page, all.slice(0, all.length / 2)), visit(second, all.slice(all.length / 2))]);
+      await second.close();
+      await visit(page, ACCOUNTS);
+      // Back in, and then a tab that doesn't know the password yet.
+      await page.getByLabel('Password').fill('knight7');
+      await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+      await page.getByRole('heading', { name: 'Your games' }).waitFor();
+      await visit(await context.newPage(), [['locked', '#games', (p) => p.getByRole('heading', { name: 'Hello, Sam' }).waitFor()]]);
     } finally {
       await browser.close();
     }

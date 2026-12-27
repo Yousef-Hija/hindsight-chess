@@ -2,7 +2,8 @@
  * Browser storage. Uses IndexedDB, and falls back to memory when it is unavailable (private windows,
  * sandboxed frames) so the app still works for the session.
  */
-import { openDB, type IDBPDatabase } from 'idb';
+import { deleteDB, openDB, type IDBPDatabase } from 'idb';
+import { SPACE, spaced } from './space';
 
 /**
  * `puzzles` and `attempts` belong to the reader's own mistakes, `solves`, `runs` and `mixes` to rated puzzles, and `feats` to
@@ -20,6 +21,8 @@ export interface Db {
   delete(store: StoreName, keys: string[]): Promise<void>;
   clear(store: StoreName): Promise<void>;
   count(store: StoreName): Promise<number>;
+  /** Lets go of the storage. */
+  close(): void;
 }
 
 const NAME = 'hindsight';
@@ -28,16 +31,22 @@ const STORES: StoreName[] = ['games', 'reviews', 'evals', 'puzzles', 'attempts',
 
 const named = (e: unknown, ...names: string[]): boolean => e instanceof Error && names.includes(e.name);
 
-/** `waiting`: a tab with an older version still holds the storage. `open`: it let go. `outdated`: a newer version has taken over. */
-export type DbState = 'waiting' | 'open' | 'outdated';
+/**
+ * `waiting`: a tab with an older version still holds the storage. `open`: it let go. `outdated`: a newer version has taken over.
+ * `gone`: the account was deleted in another tab.
+ */
+export type DbState = 'waiting' | 'open' | 'outdated' | 'gone';
 let reportState: (state: DbState) => void = () => {};
 /** Called when another tab with a different version gets in the way. */
 export const onDbState = (handler: (state: DbState) => void): void => void (reportState = handler);
 
-async function connect(): Promise<IDBPDatabase> {
+/** The storage of this page was deleted. Connecting again would make an empty one in its place. */
+let dropped = false;
+
+async function connect(space = SPACE): Promise<IDBPDatabase> {
   let waited = false;
   try {
-    const db = await openDB(NAME, VERSION, {
+    const db = await openDB(spaced(NAME, space), VERSION, {
       upgrade(d) {
         for (const s of STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
       },
@@ -45,10 +54,11 @@ async function connect(): Promise<IDBPDatabase> {
         waited = true;
         reportState('waiting');
       },
-      blocking(_now, _wanted, event) {
-        // Let the newer version in the other tab go on. This page can't store anything from here on.
+      blocking(_now, wanted, event) {
+        // Let the other tab go on. This page can't store anything from here on.
         (event.target as IDBDatabase).close();
-        reportState('outdated');
+        dropped ||= wanted === null;
+        reportState(dropped ? 'gone' : 'outdated');
       },
     });
     if (waited) reportState('open');
@@ -76,7 +86,7 @@ class IdbBackend implements Db {
     try {
       return await work(this.db);
     } catch (e) {
-      if (!isLost(e)) throw e;
+      if (!isLost(e) || dropped) throw e;
       this.db = await connect();
       return work(this.db);
     }
@@ -145,6 +155,9 @@ class IdbBackend implements Db {
   async count(store: StoreName): Promise<number> {
     return this.loose.size ? (await this.all(store)).length : this.use((db) => db.count(store));
   }
+  close(): void {
+    this.db.close();
+  }
 }
 
 export class MemoryBackend implements Db {
@@ -177,6 +190,7 @@ export class MemoryBackend implements Db {
   async count(store: StoreName): Promise<number> {
     return this.table(store).size;
   }
+  close(): void {}
 }
 
 let instance: Promise<Db> | null = null;
@@ -193,6 +207,26 @@ async function open(): Promise<Db> {
   } catch {
     return new MemoryBackend();
   }
+}
+
+/** Leaves something in the storage of another account, for when the page opens there. */
+export async function leaveIn(space: string, store: StoreName, key: string, value: unknown): Promise<void> {
+  if (space === SPACE) return (await getDb()).put(store, key, value);
+  const db = await connect(space);
+  try {
+    await db.put(store, value, key);
+  } finally {
+    db.close();
+  }
+}
+
+/** Deletes all that an account has stored. If it is the one in use, the page has to load again afterwards. */
+export async function dropSpace(space: string): Promise<void> {
+  if (space === SPACE) {
+    dropped = true;
+    (await instance)?.close();
+  }
+  await deleteDB(spaced(NAME, space));
 }
 
 /** Test hook: swap the backend. */

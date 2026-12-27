@@ -283,6 +283,18 @@ with a deeper search.
 - **A damaged review** is made anew when its game is opened, and a screen that fails to load gives way to a message with a reload
   button while the rest keeps working.
 
+## Accounts
+
+- **A part of the storage each.** Every account has its own database, options and unfinished game. `src/db/space.ts` finds out whose part
+  a page works with before anything else is read, and `public/theme.js` follows the same rule for the first paint. Changing accounts loads
+  the page again, so nothing of the one can end up with the other.
+- **The first account takes over** what was there before. Whoever isn't signed in then gets a fresh part, with the same look.
+- **Passwords** are stretched with PBKDF2 (SHA-256, 600,000 rounds, a random salt). They keep others out of the app, not out of the
+  browser's storage, and the app says so.
+- **Several tabs.** Signing out of an account with a password closes it in every tab. Without one, the other tabs offer to switch. A tab whose account was
+  deleted elsewhere stops storing and says why.
+- **Moving.** The file is the usual backup with name and picture. A new account takes it in before the page loads again and unpacks it there.
+
 ## Sharing, offline use and access
 
 - **GIF.** Every frame keeps only the squares that changed, with a palette of its own. Seven key moments take 0.4 s and 350 KB at 640 px.

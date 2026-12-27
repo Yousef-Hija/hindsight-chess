@@ -8,12 +8,14 @@ interface Ui {
   update: (() => void) | null;
   /** The browser refused to store something, so it will be gone when the page closes. */
   unsaved: boolean;
+  /** A file from another device is being unpacked, or what came out of it. */
+  arrival: { text: string; busy?: boolean } | null;
   /** Another tab runs a different version of the app and one of the two has to give way. */
   storage: DbState;
 }
 
 /** Things on top of every screen. */
-export const useUi = create<Ui>(() => ({ shortcuts: false, update: null, unsaved: false, storage: 'open' }));
+export const useUi = create<Ui>(() => ({ shortcuts: false, update: null, unsaved: false, arrival: null, storage: 'open' }));
 
 let told = false;
 onUnsaved(() => {

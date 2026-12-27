@@ -54,6 +54,38 @@ export default async function () {
     }
   }
 
+  // ---- two versions at once ----
+  {
+    const { browser, context, page, errors } = await launch();
+    try {
+      // A tab from the time when the storage had fewer parts. It doesn't give way.
+      const old = await context.newPage();
+      await old.goto(`${BASE}icon.svg`);
+      await old.evaluate(() => new Promise((res, rej) => {
+        const r = indexedDB.open('hindsight', 1);
+        r.onupgradeneeded = () => { for (const s of ['games', 'reviews', 'evals', 'puzzles', 'attempts', 'meta']) r.result.createObjectStore(s); };
+        r.onsuccess = () => { window.held = r.result; res(); };
+        r.onerror = () => rej(r.error);
+      }));
+      await page.goto(BASE);
+      const waiting = page.getByRole('alert').filter({ hasText: 'still open in another tab, in an older version' });
+      await waiting.waitFor();
+      check(true, 'a tab with an older version is named as the reason for waiting');
+      await old.close();
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      await waiting.waitFor({ state: 'detached' });
+      check(true, 'once it is closed, this one goes on');
+      const next = await context.newPage();
+      await next.goto(`${BASE}icon.svg`);
+      await next.evaluate(() => new Promise((res) => { indexedDB.open('hindsight', 99).onsuccess = res; }));
+      await page.getByRole('alert').filter({ hasText: 'A newer version is running in another tab.' }).waitFor();
+      check(true, 'a tab with a newer version is let through, and this one says so');
+      check(errors.length === 0, `no errors in the console ${errors.join(' | ')}`);
+    } finally {
+      await browser.close();
+    }
+  }
+
   // ---- broken parts ----
   {
     // The offline copy would step in for a missing file.

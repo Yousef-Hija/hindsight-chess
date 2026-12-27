@@ -7,6 +7,7 @@ import { pgnDate } from '@/core/pgn/write';
 import { gameId, toRecord, type ParsedGame } from '@/core/pgn/parse';
 import { strengthName, thinkTime } from '@/core/play/opponent';
 import type { ColorChar, GameMove, GameRecord, GameResult } from '@/core/types';
+import { spaced } from '@/db/space';
 import { Opponent } from '@/workers/opponent';
 import { useLibrary } from './library';
 import { useSettings } from './settings';
@@ -55,7 +56,7 @@ interface PlayState {
   resume: () => void;
 }
 
-const SNAPSHOT = 'hindsight-play';
+const SNAPSHOT = spaced('hindsight-play');
 const other = (c: ColorChar): ColorChar => (c === 'w' ? 'b' : 'w');
 const nameOf = (c: ColorChar) => (c === 'w' ? 'White' : 'Black');
 

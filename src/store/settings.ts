@@ -5,6 +5,7 @@ import { VOICES, type CoachId } from '@/core/coach/voices';
 import { isHex } from '@/core/color';
 import { LEVELS, type LevelId } from '@/core/puzzles/level';
 import { FULL_PGN, type PgnOptions } from '@/core/pgn/write';
+import { spaced } from '@/db/space';
 import { PIECE_SETS, type PieceSetId } from '@/ui/board/pieceArt';
 import { BOARD_THEMES, CUSTOM_BOARD, knownCustomBoard, OLD_BOARDS, type BoardThemeId, type CustomBoard } from '@/ui/board/themes';
 import { LABEL_STYLES, type LabelStyle } from '@/ui/common/labelArt';
@@ -208,6 +209,9 @@ interface SettingsStore extends SettingsData {
   removeUsername: (name: string) => void;
 }
 
+const KEY = 'hindsight-settings';
+const VERSION = 2;
+
 /** localStorage that never throws: storage can be blocked entirely in some frames. */
 const safeStorage: StateStorage = {
   getItem: (k) => {
@@ -246,9 +250,15 @@ export const useSettings = create<SettingsStore>()(
       removeUsername: (name) => set((s) => ({ usernames: s.usernames.filter((u) => !same(u, name)) })),
     }),
     {
-      name: 'hindsight-settings', version: 2, storage: createJSONStorage(() => safeStorage), migrate: migrateSettings,
+      name: spaced(KEY), version: VERSION, storage: createJSONStorage(() => safeStorage), migrate: migrateSettings,
       // Settings saved by an older version may lack some, or hold values that are gone.
       merge: (saved, now) => ({ ...now, ...knownSettings(saved) }),
     },
   ),
 );
+
+/** Another account in this browser starts out with the same look and options. Only names belong to one person. */
+export function handOnOptions(space: string): void {
+  const { usernames: _names, strangersUntil: _asked, ...rest } = knownSettings(useSettings.getState());
+  safeStorage.setItem(spaced(KEY, space), JSON.stringify({ state: rest, version: VERSION }));
+}

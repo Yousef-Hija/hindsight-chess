@@ -1,9 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAccounts } from '@/store/accounts';
+import { unpack } from '@/store/arrival';
 import { useLibrary } from '@/store/library';
 import { navigate, useRoute, type ScreenName } from '@/store/route';
 import { useSettings } from '@/store/settings';
 import { useTraining } from '@/store/training';
 import { showShortcuts, useUi } from '@/store/ui';
+import { Face, NoFace } from './account/Face';
+import { LockScreen } from './account/SignIn';
 import { PieceSprites } from './board/PieceSprites';
 import { applyLook, applyTheme } from './theme';
 import { Icon } from './common/Icon';
@@ -31,6 +35,7 @@ const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
 /** Screens that belong to the puzzles. */
 const PUZZLING: ScreenName[] = ['solve', 'problem', 'endgame', 'drill', 'train'];
 
+const AccountScreen = lazy(() => import('./screens/AccountScreen'));
 const OptionsScreen = lazy(() => import('./screens/OptionsScreen'));
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
 const PlayScreen = lazy(() => import('./screens/PlayScreen'));
@@ -55,6 +60,7 @@ const NavIcon = ({ screen }: { screen: ScreenName }) => {
 function Screen() {
   const { screen, id } = useRoute();
   switch (screen) {
+    case 'account': return <AccountScreen />;
     case 'games': return <GamesScreen />;
     case 'import': return <ImportScreen />;
     case 'review': return <ReviewScreen key={id} id={id ?? ''} />;
@@ -72,24 +78,48 @@ function Screen() {
   }
 }
 
+/** The way to the own account, or into one. */
+function AccountButton({ current, className, size, onClick }: { current: boolean; className: string; size: number; onClick?: () => void }) {
+  const me = useAccounts((s) => s.me);
+  const any = useAccounts((s) => s.accounts.length > 0);
+  return (
+    <button type="button" className={className} aria-current={current ? 'page' : undefined} aria-label={me ? `${me.name}, your account` : undefined} onClick={() => { onClick?.(); navigate({ screen: 'account' }); }}>
+      {me ? <Face face={me.face} size={size} className="rounded-md!" /> : <NoFace size={size} className="rounded-md!" />}
+      <span className="max-w-full truncate">{me ? me.name : any ? 'Sign in' : 'Account'}</span>
+    </button>
+  );
+}
+
+const FRAME = 'flex h-full bg-panel pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]';
+
 export function App() {
-  const load = useLibrary((s) => s.load);
   const settings = useSettings();
   const { theme, animation } = settings;
+  const locked = useAccounts((s) => s.locked);
+  useLayoutEffect(() => applyTheme(theme), [theme]);
+  useLayoutEffect(() => applyLook(settings), [settings]);
+  useEffect(() => void document.documentElement.toggleAttribute('data-still', animation === 'off'), [animation]);
+  return locked ? <div className={FRAME}><LockScreen /></div> : <Frame />;
+}
+
+function Frame() {
+  const load = useLibrary((s) => s.load);
   const { screen, id } = useRoute();
   const [menu, setMenu] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const who = useAccounts((s) => s.me?.id);
   const shortcuts = useUi((s) => s.shortcuts);
   useKeys({ '?': () => showShortcuts(true) });
   useEffect(() => {
     void load();
     void useTraining.getState().load();
+    void unpack();
   }, [load]);
-  useLayoutEffect(() => applyTheme(theme), [theme]);
-  useLayoutEffect(() => applyLook(settings), [settings]);
-  useEffect(() => void document.documentElement.toggleAttribute('data-still', animation === 'off'), [animation]);
+  // In braces, because newer browsers return a promise here, which React would take for a clean-up.
+  useLayoutEffect(() => { main.current?.scrollTo(0, 0); }, [screen, id, who]);
   const current = screen === 'import' ? 'games' : PUZZLING.includes(screen) ? 'puzzles' : screen;
   return (
-    <div className="flex h-full flex-col-reverse bg-panel side:flex-row pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+    <div className={`${FRAME} flex-col-reverse side:flex-row`}>
       <PieceSprites />
       <nav aria-label="Main" className={`${screen === 'review' ? 'hidden side:flex' : 'flex'} shrink-0 bg-panel tabs:border-t tabs:border-line side:w-[84px] side:flex-col side:gap-0.5 side:px-1.5 side:pb-2 short:w-[72px] short:overflow-y-auto short:[scrollbar-width:none] menu:w-[9.4rem] menu:px-2`}>
         <button type="button" onClick={() => navigate({ screen: 'games' })} className="hidden items-center justify-center pt-3 pb-3 side:flex short:hidden menu:justify-start menu:gap-1.5 menu:pt-3.5 menu:pb-4" aria-label="Hindsight, your games">
@@ -97,13 +127,15 @@ export function App() {
           <span className="hidden font-display text-[1.32rem] leading-none font-extrabold tracking-tight menu:block">Hindsight</span>
         </button>
         {NAV.map((n) => (
-          <button key={n.screen} type="button" onClick={() => navigate({ screen: n.screen })} aria-current={current === n.screen ? 'page' : undefined}
-            className={`${NAV_ITEM} ${n.more ? 'hidden side:flex' : 'flex'} ${n.screen === 'preferences' ? 'side:mt-auto' : ''}`}>
-            <NavIcon screen={n.screen} />
-            {n.label}
-          </button>
+          <Fragment key={n.screen}>
+            {n.screen === 'preferences' && <AccountButton current={current === 'account'} size={26} className={`${NAV_ITEM} mt-auto hidden side:flex`} />}
+            <button type="button" onClick={() => navigate({ screen: n.screen })} aria-current={current === n.screen ? 'page' : undefined} className={`${NAV_ITEM} ${n.more ? 'hidden side:flex' : 'flex'}`}>
+              <NavIcon screen={n.screen} />
+              {n.label}
+            </button>
+          </Fragment>
         ))}
-        <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-current={NAV.some((n) => n.more && n.screen === current) ? 'page' : undefined} className={`${NAV_ITEM} flex side:hidden`}>
+        <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-current={current === 'account' || NAV.some((n) => n.more && n.screen === current) ? 'page' : undefined} className={`${NAV_ITEM} flex side:hidden`}>
           <Icon name="list" size={24} className="m-px" />
           More
         </button>
@@ -113,13 +145,14 @@ export function App() {
       {menu && (
         <Dialog title="More" onClose={() => setMenu(false)}>
           <ul className="grid gap-2">
+            <li><AccountButton current={current === 'account'} size={26} className="btn btn-lg w-full justify-start!" onClick={() => setMenu(false)} /></li>
             {NAV.filter((n) => n.more).map((n) => (
               <li key={n.screen}><button type="button" className="btn btn-lg w-full justify-start!" onClick={() => { setMenu(false); navigate({ screen: n.screen }); }}><NavIcon screen={n.screen} />{n.label}</button></li>
             ))}
           </ul>
         </Dialog>
       )}
-      <main className="backdrop thin-scroll relative flex-1 overflow-x-clip overflow-y-auto">
+      <main ref={main} className="backdrop thin-scroll relative flex-1 overflow-x-clip overflow-y-auto">
         <Guard key={`${screen} ${id ?? ''}`}>
           <Suspense fallback={<p className="p-8 text-muted">Loading</p>}>
             <Screen />

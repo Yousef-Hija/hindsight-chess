@@ -1,16 +1,16 @@
 import { create } from 'zustand';
 
-export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'endgame' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
+export type ScreenName = 'account' | 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'endgame' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
 
 export interface Route {
   screen: ScreenName;
-  /** The game on the review screen, a page of the puzzles, a chess problem or an ending. */
+  /** A page of the account, the game on the review screen, a page of the puzzles, a chess problem or an ending. */
   id?: string;
 }
 
-const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'endgame', 'drill', 'train', 'insights', 'openings', 'preferences'];
+const SCREENS: ScreenName[] = ['account', 'games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'endgame', 'drill', 'train', 'insights', 'openings', 'preferences'];
 /** Screens with pages of their own. */
-const PAGED: ScreenName[] = ['review', 'puzzles', 'problem', 'endgame'];
+const PAGED: ScreenName[] = ['account', 'review', 'puzzles', 'problem', 'endgame'];
 /** Screens that are nothing without one. */
 const NEEDS_PAGE: ScreenName[] = ['review', 'problem', 'endgame'];
 

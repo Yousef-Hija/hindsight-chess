@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { download } from '@/share/deliver';
+import { useAccounts } from '@/store/accounts';
 import { useUi } from '@/store/ui';
 import { Icon } from './Icon';
 
@@ -21,8 +22,10 @@ const saveBackup = async (): Promise<void> => {
 
 /** Messages that matter on every screen. */
 export function Notices() {
-  const { update, unsaved, storage } = useUi();
-  if (!update && !unsaved && storage === 'open') return null;
+  const { update, unsaved, storage, arrival } = useUi();
+  const moved = useAccounts((s) => s.moved);
+  const gone = storage === 'gone';
+  if (!update && !unsaved && !moved && !arrival && storage === 'open') return null;
   return (
     <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-30 grid w-max max-w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 gap-2 side:bottom-5">
       {storage === 'waiting' && <Notice urgent text="Hindsight is still open in another tab, in an older version. Close that tab, and this one goes on." />}
@@ -31,7 +34,18 @@ export function Notices() {
           <button type="button" className="btn btn-solid min-h-9!" onClick={() => location.reload()}>Reload</button>
         </Notice>
       )}
-      {unsaved && (
+      {gone && (
+        <Notice urgent text="This account was deleted in another tab.">
+          <button type="button" className="btn btn-solid min-h-9!" onClick={() => location.reload()}>Reload</button>
+        </Notice>
+      )}
+      {moved && !gone && (
+        <Notice text="Another tab has switched to a different account." onClose={() => useAccounts.setState({ moved: false })}>
+          <button type="button" className="btn btn-solid min-h-9!" onClick={() => location.reload()}>Switch here too</button>
+        </Notice>
+      )}
+      {arrival && <Notice text={arrival.text} onClose={arrival.busy ? undefined : () => useUi.setState({ arrival: null })} />}
+      {unsaved && !gone && (
         <Notice urgent text="This browser has no space left. New games and reviews last only until you close the page." onClose={() => useUi.setState({ unsaved: false })}>
           <button type="button" className="btn btn-solid min-h-9!" onClick={() => void saveBackup()}>Save a backup</button>
         </Notice>

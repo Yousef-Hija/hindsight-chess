@@ -37,6 +37,7 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Your mistakes** | They come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
 | **Insights** | Accuracy over time, openings, weakest phase, blunders by time control, tactics you miss, traps set and sprung, and an explorer of the openings you play. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
+| **Accounts** | Several people can share a browser, each with their own games, results and options. See [below](#accounts). |
 | **Customise** | 13 ready-made looks, or your own mix of boards, pieces, labels and colours. |
 
 Press `?` in the app for the keyboard shortcuts. `M` lets you type a move instead of dragging a piece.
@@ -116,6 +117,19 @@ learn how many moves it took and how many it takes at best.
 
 Ten kinds of endings are known down to the last move: the app works out every possible position the first time you open one, which takes a second
 or three. In all others Stockfish is the opponent and the referee. The difficulty of an ending is an estimate.
+
+## Accounts
+
+You can use everything without an account. Make one under **Account** if others use the same browser, or if you want to take your games
+along to another device. It takes over what you have done so far.
+
+- **Name and picture.** A piece on a colour, or a photo, which stays in your browser like everything else.
+- **Password, if you like.** It keeps others who use this browser out of your account. It doesn't encrypt anything: someone who knows
+  their way around the browser's storage can still read it. Only a stretched hash of the password is kept (PBKDF2, 600,000 rounds), so
+  nobody can look it up for you either.
+- **On another device.** Save the account as a file, and open the file there when you create the account. Later files add only what is missing.
+
+There is no server behind these accounts, so they don't follow you by themselves.
 
 ## How moves are judged
 
@@ -207,7 +221,7 @@ The app only contacts `api.chess.com` and `lichess.org`, and only when you impor
 
 | Command | What it runs |
 | --- | --- |
-| `npm test` | Unit tests: rules, PGN, import, every label, scores, coach, training, storage, exports, backup |
+| `npm test` | Unit tests: rules, PGN, import, every label, scores, coach, training, storage, accounts, exports, backup |
 | `npm run test:engine` | The engine code against the real Stockfish: mates, order of lines, time caps, cancelling, strength |
 | `npm run test:e2e` | The app in a browser: every screen, accessibility, offline use, and what happens when things fail |
 | `npm run corpus -- games=20` | Reviews real games and lists every Brilliant, Great and Tricky move, to check for false positives |

@@ -31,8 +31,6 @@ export default function PuzzlesScreen() {
     void useTraining.getState().load();
     void useFeats.getState().load();
   }, []);
-  // A page of its own starts at its top.
-  useEffect(() => { document.querySelector('main')?.scrollTo(0, 0); }, [page]);
   if (!loaded) return <p className="p-8 text-muted">Loading your puzzles</p>;
   if (page === 'history') return <HistoryPage />;
   if (page === 'sprint') return <SprintPage />;
