@@ -29,7 +29,7 @@ const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
 ];
 
 /** Screens that belong to the puzzles. */
-const PUZZLING: ScreenName[] = ['solve', 'problem', 'drill', 'train'];
+const PUZZLING: ScreenName[] = ['solve', 'problem', 'endgame', 'drill', 'train'];
 
 const OptionsScreen = lazy(() => import('./screens/OptionsScreen'));
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
@@ -37,6 +37,7 @@ const PlayScreen = lazy(() => import('./screens/PlayScreen'));
 const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
 const SolveScreen = lazy(() => import('./screens/SolveScreen'));
 const ProblemScreen = lazy(() => import('./screens/ProblemScreen'));
+const EndgameScreen = lazy(() => import('./screens/EndgameScreen'));
 const DrillScreen = lazy(() => import('./screens/DrillScreen'));
 const TrainScreen = lazy(() => import('./screens/TrainScreen'));
 const InsightsScreen = lazy(() => import('./screens/InsightsScreen'));
@@ -62,6 +63,7 @@ function Screen() {
     case 'puzzles': return <PuzzlesScreen />;
     case 'solve': return <SolveScreen />;
     case 'problem': return <ProblemScreen key={id} id={id ?? ''} />;
+    case 'endgame': return <EndgameScreen key={id} id={id ?? ''} />;
     case 'drill': return <DrillScreen />;
     case 'train': return <TrainScreen />;
     case 'insights': return <InsightsScreen />;

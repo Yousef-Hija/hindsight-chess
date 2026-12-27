@@ -67,10 +67,11 @@ export default async function () {
     await button('Show the answer').click();
     await button('Next puzzle').waitFor({ timeout: 15_000 });
     check(await page.getByText(/^−\d+$/).isVisible(), 'giving up costs rating points');
-    const moves = page.getByRole('region', { name: 'Solution' }).locator('button[aria-current=step]');
-    const last = await moves.innerText();
+    // By place: a capture and its recapture read the same.
+    const step = () => page.getByRole('region', { name: 'Solution' }).getByRole('listitem').evaluateAll((all) => all.findIndex((x) => x.querySelector('[aria-current=step]')));
+    const last = await step();
     await page.keyboard.press('ArrowLeft');
-    check((await moves.innerText()) !== last, 'the solution can be stepped through');
+    check(last > 0 && (await step()) === last - 1, 'the solution can be stepped through');
     await page.keyboard.press('Escape');
     await page.getByRole('heading', { name: 'Puzzles', exact: true }).waitFor();
     check(await page.getByText(/^1 puzzle to solve again$/).isVisible(), 'closing leads back, and the missed one waits for a second try');

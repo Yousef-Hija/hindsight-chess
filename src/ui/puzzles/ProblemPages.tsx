@@ -1,5 +1,6 @@
 /** Pages of the composed problems: all kinds, and one kind with its rules and its problems. */
 import { useEffect, useMemo, useState } from 'react';
+import { isEndingFeat } from '@/core/endgames/catalog';
 import { FAIRY_PIECES, formOf, problemType, TWISTS, type Problem, type ProblemIndex, type ProblemType } from '@/core/problems/catalog';
 import { levelOf, LEVELS } from '@/core/puzzles/level';
 import { fitsView, nextProblem, PAGE, useProblemsView } from '@/store/problemsView';
@@ -40,7 +41,7 @@ const DidNotLoad = ({ error, again }: { error: string; again: () => void }) => (
 export function solvedByType(feats: ReadonlyMap<string, Feat>): Map<string, number> {
   const out = new Map<string, number>();
   for (const f of feats.values()) {
-    if (f.best === 'bad') continue;
+    if (f.best === 'bad' || isEndingFeat(f.id)) continue;
     const type = f.id.slice(0, f.id.lastIndexOf('-'));
     out.set(type, (out.get(type) ?? 0) + 1);
   }

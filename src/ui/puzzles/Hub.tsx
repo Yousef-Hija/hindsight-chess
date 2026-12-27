@@ -16,6 +16,7 @@ import { NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { ART } from './art';
 import { startDaily, useDaily } from './DailyPage';
+import { endingsDone, ENDING_COUNT } from './EndgamePages';
 import { LevelTag } from './LevelTag';
 import { useOpeningPictures } from './OpeningPages';
 import { firstPosition, OutcomeMark, solverSide } from './PuzzleCard';
@@ -147,15 +148,21 @@ function Today({ index }: { index: PuzzleIndex | null }) {
 function MoreKinds() {
   const feats = useFeats((s) => s.feats);
   const solved = useMemo(() => [...solvedByType(feats).values()].reduce((a, b) => a + b, 0), [feats]);
+  const held = useMemo(() => endingsDone(feats), [feats]);
   const { value: index } = useProblemIndex();
+  const kinds = [
+    { id: 'endgames', art: ART.endgames, name: 'Endgames', text: 'Basic mates, theory and studies, played out against the best defence', count: held ? <><strong className="text-ink">{held}</strong> of {ENDING_COUNT} done</> : `${ENDING_COUNT} endings` },
+    { id: 'problems', art: ART.problems, name: 'Chess problems', text: 'Mate in 2, 3 and more, helpmates, selfmates, proof games, fairy chess', count: solved ? <><strong className="text-ink">{solved.toLocaleString('en')}</strong> solved</> : index ? `${index.total.toLocaleString('en')} problems` : '' },
+  ];
   return (
-    <section className="mt-7" aria-label="Composed positions">
-      <button type="button" className="panel flex w-full items-center gap-4 p-3.5 text-left hover:bg-raised sm:p-4" onClick={() => navigate({ screen: 'puzzles', id: 'problems' })}>
-        <NavArt svg={ART.problems} size={46} />
-        <span className="flex-1"><span className="block text-[1.15rem] leading-tight font-bold">Chess problems</span><span className="mt-0.5 block text-muted">Mate in 2, 3 and more, helpmates, selfmates, proof games, fairy chess</span></span>
-        <span className="num text-right text-sm text-muted max-sm:hidden">{solved ? <><strong className="text-ink">{solved}</strong> solved</> : index ? `${index.total.toLocaleString('en')} problems` : ''}</span>
-        <Icon name="next" size={16} className="text-muted" />
-      </button>
+    <section className="mt-7 grid gap-2.5 lg:grid-cols-2" aria-label="Endgames and composed positions">
+      {kinds.map((k) => (
+        <button key={k.id} type="button" className="panel flex w-full items-center gap-4 p-3.5 text-left hover:bg-raised sm:p-4" onClick={() => navigate({ screen: 'puzzles', id: k.id })}>
+          <NavArt svg={k.art} size={46} />
+          <span className="flex-1"><span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-[1.15rem] leading-tight font-bold">{k.name}</span><span className="num text-sm text-muted">{k.count}</span></span><span className="mt-0.5 block text-muted">{k.text}</span></span>
+          <Icon name="next" size={16} className="text-muted" />
+        </button>
+      ))}
     </section>
   );
 }

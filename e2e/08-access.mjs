@@ -3,6 +3,13 @@ import { audit, BASE, check, launch, problemsOf, seed } from './lib.mjs';
 
 const problem = (type, wanted = () => true) => `#problem-${problemsOf(type).find(wanted).id}`;
 
+/** A move by keyboard, as someone without a mouse makes it. */
+async function typed(page, move) {
+  const field = page.getByLabel('Type a move, such as Nf3');
+  await field.fill(move);
+  await field.press('Enter');
+}
+
 /** What a first visit shows, before there are any games. */
 const EMPTY = [
   ['puzzles, first visit', '#puzzles', (page) => page.getByText(/puzzles, each with/).waitFor()], ['puzzle results, empty', '#puzzles-history'],
@@ -37,6 +44,16 @@ const SCREENS = (id) => [
   ['proof game', problem('proof'), (page) => page.getByRole('heading', { name: 'The game has to end here' }).waitFor()],
   ['small board', problem('boards', (p) => p.rows.split('/').length === 5)], ['cylinder', problem('boards', (p) => p.twist === 'cylinder')],
   ['grasshopper', problem('pieces', (p) => /g/i.test(p.rows))], ['grid chess', problem('rules', (p) => p.twist === 'grid')],
+  ['endgames', '#puzzles-endgames'], ['ending, hint', '#endgame-pawn-win', async (page) => { await page.getByRole('button', { name: 'Hint', disabled: false }).click(); await page.getByText(/^Move the piece on/).waitFor(); }],
+  ['ending, stages', '#endgame-rook', (page) => page.getByText(/^Shortest way/).waitFor({ timeout: 15_000 })],
+  ['ending, slip', '#endgame-rook-promotion', async (page) => { await typed(page, 'f8=Q'); await page.getByText(/^Stalemate/).waitFor(); }],
+  ['ending, over', '#endgame-rook-promotion', async (page) => {
+    await typed(page, 'f8=R');
+    await page.getByRole('button', { name: 'Take back a move', disabled: false }).waitFor();
+    await typed(page, 'Rh8');
+    await page.getByRole('heading', { name: 'How it works' }).waitFor();
+  }],
+  ['win or draw?', '#endgame-win-or-draw', async (page) => { await page.getByRole('button', { name: 'Draw', disabled: false }).click(); await page.getByRole('button', { name: 'Next position' }).waitFor(); }],
   ...['Themes', 'Board', 'Pieces', 'Labels', 'Page'].map((t) => [`look, ${t.toLowerCase()}`, `#review-${id}`, async (page) => {
     await page.getByRole('button', { name: 'Change the look' }).filter({ visible: true }).click();
     await page.getByRole('dialog').getByRole('tab', { name: t, exact: true }).click();

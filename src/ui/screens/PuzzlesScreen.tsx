@@ -10,6 +10,7 @@ import { useTraining } from '@/store/training';
 import { Empty } from '@/ui/common/bits';
 import { BattlePage, ChallengePage } from '@/ui/puzzles/BattlePage';
 import { DailyPage } from '@/ui/puzzles/DailyPage';
+import { EndgamesPage } from '@/ui/puzzles/EndgamePages';
 import { SprintPage, SurvivalPage } from '@/ui/puzzles/DrillPages';
 import { HistoryPage } from '@/ui/puzzles/HistoryPage';
 import { Hub } from '@/ui/puzzles/Hub';
@@ -38,6 +39,7 @@ export default function PuzzlesScreen() {
   if (page === 'survival') return <SurvivalPage />;
   if (page === 'battle') return <BattlePage />;
   if (page.startsWith('battle-')) return <ChallengePage code={page.slice(7)} />;
+  if (page === 'endgames') return <EndgamesPage />;
   if (page === 'problems') return <ProblemsPage />;
   if (page.startsWith('problems-') && isProblemType(page.slice(9))) return <ProblemTypePage type={page.slice(9) as ProblemType} />;
   if (error) return <Empty main title="The puzzles didn't load" action={<button type="button" className="btn btn-solid" onClick={again}>Try again</button>}>{error}.</Empty>;

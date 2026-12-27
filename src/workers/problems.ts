@@ -1,7 +1,7 @@
 /** Chess problems: their files on the site, and the solver behind them. */
 import { readProblem, type Problem, type ProblemIndex, type ProblemType } from '@/core/problems/catalog';
 import type { expand, judge, nearMisses } from '@/core/problems/play';
-import type { SolverTask } from './problem.worker';
+import { Remote } from './remote';
 
 async function get<T>(file: string): Promise<T> {
   let r: Response;
@@ -36,37 +36,10 @@ export const problemFiles = {
   },
 };
 
-class Solver {
-  private worker: Worker | null = null;
-  private next = 1;
-  private readonly waiting = new Map<number, { resolve: (value: never) => void; reject: (e: Error) => void }>();
+const remote = new Remote(() => new Worker(new URL('./problem.worker.ts', import.meta.url), { type: 'module' }));
 
-  private ask<T>(task: SolverTask, ...args: unknown[]): Promise<T> {
-    if (!this.worker) {
-      this.worker = new Worker(new URL('./problem.worker.ts', import.meta.url), { type: 'module' });
-      this.worker.onmessage = (e: MessageEvent<{ id: number; value?: never; error?: string }>) => {
-        const w = this.waiting.get(e.data.id);
-        this.waiting.delete(e.data.id);
-        if (e.data.error === undefined) w?.resolve(e.data.value!);
-        else w?.reject(new Error(e.data.error));
-      };
-      this.worker.onerror = (e) => {
-        e.preventDefault();
-        for (const w of this.waiting.values()) w.reject(new Error('The solver failed'));
-        this.waiting.clear();
-        this.worker = null;
-      };
-    }
-    return new Promise<T>((resolve, reject) => {
-      const id = this.next++;
-      this.waiting.set(id, { resolve, reject });
-      this.worker!.postMessage({ id, task, args });
-    });
-  }
-
-  judge = (p: Problem, moves: readonly string[], turn: number) => this.ask<ReturnType<typeof judge>>('judge', p, moves, turn);
-  expand = (p: Problem, moves: readonly string[]) => this.ask<ReturnType<typeof expand>>('expand', p, moves);
-  nearMisses = (p: Problem) => this.ask<ReturnType<typeof nearMisses>>('nearMisses', p);
-}
-
-export const problemSolver = new Solver();
+export const problemSolver = {
+  judge: (p: Problem, moves: readonly string[], turn: number) => remote.ask<ReturnType<typeof judge>>('judge', p, moves, turn),
+  expand: (p: Problem, moves: readonly string[]) => remote.ask<ReturnType<typeof expand>>('expand', p, moves),
+  nearMisses: (p: Problem) => remote.ask<ReturnType<typeof nearMisses>>('nearMisses', p),
+};

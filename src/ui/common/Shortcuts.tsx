@@ -30,6 +30,13 @@ const LISTS: Partial<Record<ScreenName, { name: string; rows: Row[] }>> = {
       [['←'], 'Take back a move, where you play both sides'], TYPE, [['Esc'], 'Leave'],
     ],
   },
+  endgame: {
+    name: 'Endgames',
+    rows: [
+      [['H'], 'Hint'], [['S'], 'Show how it goes'], [['B', '←'], 'Take back a move'], [['R'], 'Start again'], [['Space'], 'Take a wrong move back, or play another position'], [['N'], 'Next ending'],
+      [['←', '→'], 'Walk through the moves at the end'], [['A'], 'Analyse the moves at the end'], [['W', 'D'], 'Answer \u201cWin or draw?\u201d'], TYPE, [['Esc'], 'Leave'],
+    ],
+  },
   train: { name: 'My mistakes', rows: [[['H'], 'Hint'], [['S'], 'Show the solution'], [['R'], 'Try again'], [['N', 'Space'], 'Next puzzle'], [['Esc'], 'Leave'], TYPE] },
   analysis: { name: 'Analysis', rows: [...WALK, [['E'], 'Engine on and off'], FLIP, TYPE] },
   openings: { name: 'Openings', rows: [...WALK, [['E'], 'Engine on and off'], FLIP, TYPE] },

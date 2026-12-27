@@ -247,6 +247,31 @@ almost work, quiet or surprising first moves, and the men on the board. The rang
 **While solving,** a worker judges each move and picks the defence that holds out longest. Among equals it takes the one with an answer of its own.
 Nothing about the variations is stored: working them out takes a few milliseconds.
 
+## Endgames
+
+**Tables.** For a queen, a rook, a pawn, two rooks, queen and rook, two bishops, and bishop and knight against a bare king, and for a queen
+against a rook and a rook against a bishop or a knight, [`tables.ts`](src/core/endgames/tables.ts) knows the shortest way to mate from every
+position. It works backwards from all mates: White wins in $n$ moves where one move leads to a position that Black loses in $n - 1$, and Black
+loses in $n$ where every move leads to a position that White wins in $n$ at the latest. Positions that are turned or mirrored images of each
+other are kept once, so the biggest table has 462 pairs of kings and $462 \cdot 64^2 \approx 1.9 \cdot 10^6$ places for each side to move. The
+longest wins are 10, 16, 28, 7, 6, 19, 33, 35, 29 and 40 moves, as published tables say, and tests compare thousands of positions with the rules
+of the game. Nothing is downloaded: a worker needs up to three seconds for a table, once.
+
+**The opponent.** With a table, the losing side picks the longest way to the mate. A side that can only hope for a slip picks the move after
+which the fewest replies hold, avoids repetitions, and doesn't give its material away. Without a table Stockfish plays and judges: at depth 20,
+with at most 2.5 seconds, a win has to stay above 1.8 pawns. When the reader defends, it chooses among moves that are about equal the one after
+which the fewest replies hold. In Saavedra's study the opponent follows the famous line as long as the reader does.
+
+**When it is over.** A mate has to be played out. A pawn ending ends with a new piece that is safe, a fight against a last piece with its
+capture. A draw counts after 7 to 14 moves, or as soon as the rules make it one.
+
+**Win or draw?** picks positions close to the line between the two: with the other side to move the result would change, or one move alone keeps
+it. The reason comes from the position. A test goes through every king on a key square, and a second small table knows when Black wins the pawn by
+force.
+
+[`check.ts`](scripts/endgames/check.ts) plays all endings to their goal with the code of the site, and compares its verdicts on every first move
+with a deeper search.
+
 ## Progress and trouble
 
 - **Time left.** With three lines a search to depth $d$ costs about $1.5^{d-14}$, with one line $0.135 \cdot 1.72^{d-13}$, counted in

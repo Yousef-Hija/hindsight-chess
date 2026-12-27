@@ -33,6 +33,7 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Coach** | Four personalities, optional speech, and a story of the game with three things to work on. |
 | **Puzzles** | 1,090,218 rated puzzles in 86 themes and 77 openings, for beginners and experts. See [below](#puzzles). |
 | **Chess problems** | Composed positions with one solution: mates in 2 to 5, helpmates, selfmates, proof games, fairy chess and more. See [below](#chess-problems). |
+| **Endgames** | 36 endings to play out against the best defence: basic mates, king and pawn, rook endings, famous studies. See [below](#endgames). |
 | **Your mistakes** | They come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
 | **Insights** | Accuracy over time, openings, weakest phase, blunders by time control, tactics you miss, traps set and sprung, and an explorer of the openings you play. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
@@ -96,6 +97,25 @@ Once a problem is solved, you can play through every defence and see which other
 
 Apart from two classics by Paul Morphy and Sam Loyd, a program composed them for this app. A second solver that shares no code with the first one
 has gone through all of them and agrees that each has exactly one solution. [PLAN.md](PLAN.md#composed-problems) tells how both work.
+
+## Endgames
+
+Knowing that a position is won is one thing, winning it another. Here you play it out to the end, and the other side never makes it easy.
+
+| | |
+| --- | --- |
+| **Mate a lone king** | Queen, rook, two bishops, bishop and knight. A new position every time, from the last few moves or from anywhere on the board. |
+| **King and pawn** | The square, key squares, the opposition, breakthroughs, triangles, and pawns that must not be touched. |
+| **Rook endings** | Lucena, Philidor, Vančura, checks from the side, and a rook against a bishop, a knight or a pawn. |
+| **Queen, bishop and knight** | A queen against a pawn on the seventh, fortresses in the corner, the wrong bishop, bishops of opposite colours. |
+| **Studies** | Réti, Saavedra, Lasker and Reichhelm: one way only. The idea is explained once you have found it. |
+| **Win or draw?** | King and pawn against king, a new position each time. Decide at a glance, then read the reason. |
+
+Every move is judged at once. If the win or the draw slips away, you see the answer that proves it and can take the move back. After a mate you
+learn how many moves it took and how many it takes at best.
+
+Ten kinds of endings are known down to the last move: the app works out every possible position the first time you open one, which takes a second
+or three. In all others Stockfish is the opponent and the referee. The difficulty of an ending is an estimate.
 
 ## How moves are judged
 

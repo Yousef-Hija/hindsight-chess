@@ -1,18 +1,18 @@
 import { create } from 'zustand';
 
-export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
+export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'endgame' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
 
 export interface Route {
   screen: ScreenName;
-  /** The game on the review screen, a page of the puzzles, or a chess problem. */
+  /** The game on the review screen, a page of the puzzles, a chess problem or an ending. */
   id?: string;
 }
 
-const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'drill', 'train', 'insights', 'openings', 'preferences'];
+const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'endgame', 'drill', 'train', 'insights', 'openings', 'preferences'];
 /** Screens with pages of their own. */
-const PAGED: ScreenName[] = ['review', 'puzzles', 'problem'];
+const PAGED: ScreenName[] = ['review', 'puzzles', 'problem', 'endgame'];
 /** Screens that are nothing without one. */
-const NEEDS_PAGE: ScreenName[] = ['review', 'problem'];
+const NEEDS_PAGE: ScreenName[] = ['review', 'problem', 'endgame'];
 
 /** Routes are plain "#name" or "#name-<page>" hashes, so the build works on any static host. */
 export function parseHash(hash: string): Route {
