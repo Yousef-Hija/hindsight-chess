@@ -234,7 +234,9 @@ length, or a shorter one, reaches the same diagram. It prunes with the fewest mo
 
 **A second opinion.** [`check.py`](scripts/problems/check.py) solves every problem again. It uses the python-chess library for the usual rules and
 slow, simple rules of its own for fairy chess, written from their definitions. Proof games it counts by layers: all positions after each
-half-move, with the number of games that lead there. Not one problem in the app failed this check.
+half-move, with the number of games that lead there. It was worth the work: it found five series-helpmates with a shorter solution, because a king
+that steps back and forth fills up two moves and the first solver only looked one move shorter. Now it looks at every shorter length. Not one of
+the 5,668 problems in the app fails this check.
 
 **Difficulty** is an estimate. Every kind has a middle $m$ and a width $w$, chosen next to the puzzles of similar length in the Lichess database:
 a mate in 2 that begins with a quiet move has 1874 on average there. Within a kind a problem gets

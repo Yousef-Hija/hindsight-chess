@@ -96,8 +96,8 @@ the Elo range beside each one are an estimate.
 
 Once a problem is solved, you can play through every defence and see which other first moves almost work.
 
-Apart from two classics by Paul Morphy and Sam Loyd, a program composed them for this app. A second solver that shares no code with the first one
-has gone through all of them and agrees that each has exactly one solution. [PLAN.md](PLAN.md#composed-problems) tells how both work.
+There are 5,668 of them. Apart from two classics by Paul Morphy and Sam Loyd, a program composed them for this app. A second solver that shares no
+code with the first one has gone through all of them and agrees that each has exactly one solution. [PLAN.md](PLAN.md#composed-problems) tells how both work.
 
 ## Endgames
 

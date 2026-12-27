@@ -315,7 +315,9 @@ function judgeShared(a: Arena, units: number, n: number): Verdict {
   const plies = kind === 'help' ? Math.round(n * 2) : n;
   const find = (length: number, limit: number): number[][] => (kind === 'help' ? helpLines(a, length, goal, limit)
     : seriesLines(a, length, kind === 'series' ? 'direct' : kind === 'serieshelp' ? 'help' : 'self', goal, limit));
-  if (kind === 'help' ? plies > 2 && find(plies - 2, 1).length : n > 1 && find(n - 1, 1).length) return { score: -8 };
+  // Every shorter length counts, not only the next one: a king that steps back and forth fills up two moves.
+  const step = kind === 'help' ? 2 : 1;
+  for (let shorter = plies - step; shorter > 0; shorter -= step) if (find(shorter, 1).length) return { score: -8 };
   const found = find(plies, 3);
   if (found.length !== 1) return { score: found.length ? -2 - found.length : -9, solved: found.length > 0 };
   const [line] = found;
