@@ -48,8 +48,8 @@ async function options() {
     check(/#ffeedd/.test(own) && /#336699/.test(own) && /marble\.webp/.test(own), 'a board can have any two colours and any surface');
     check((await dialog.getByRole('button', { name: 'Your own' }).getAttribute('aria-pressed')) === 'true', 'and becomes the chosen one');
     await pick('Beside it');
-    const outside = await page.evaluate(() => { const b = document.querySelector('main .board:not(dialog *)'); return b.querySelector('.board-coords span[data-axis=rank]').getBoundingClientRect().right <= b.getBoundingClientRect().left + 1; });
-    check(outside, 'coordinates can stand beside the board');
+    const outside = await page.evaluate(() => { const b = document.querySelector('main .board:not(dialog *)'); return [b.querySelector('.board-coords span[data-axis=rank]').getBoundingClientRect().right, b.getBoundingClientRect().left]; });
+    check(outside[0] <= outside[1] + 1, `coordinates can stand beside the board (${outside.map(Math.round).join(' and ')})`);
     await pick('Off');
     check(await board.locator('.board-coords').count() === 0, 'or go away');
 

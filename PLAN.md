@@ -187,6 +187,35 @@ compared with the usual accuracy $U$ of players with the same overall accuracy $
 A summary of about 0.8 KB is stored with each reviewed game, so the dashboard never has to load whole reviews. The opening
 explorer finds games by position, so different move orders meet: 5,000 games take 0.8 s once and 13 ms per position after that.
 
+## Puzzles
+
+**Choosing.** Of the 6.2 million puzzles in the Lichess database, 1,090,218 are in the app. A puzzle needs at least 300 attempts, a
+popularity of 85 and a rating known to within 95 points. For rare themes, such as Boden's mate or underpromotion, the limits are lower.
+Every theme gets the best ones in each band of 100 rating points, so that beginners and experts both find enough.
+
+**Tagging.** The database names 67 of the 86 themes. The other 19 are found by reading each solution: what the moves attack, defend, open and
+close, and what the final position looks like. A perpetual check has to repeat a position, and Stockfish at depth 18 had to agree
+that it is a draw: 16 of 275 did not pass.
+
+**Packing.** A puzzle takes 30 bytes: position, moves, rating, uncertainty and themes, compressed together with its neighbours. The 706 files
+hold about 1,600 puzzles each, sorted by theme and rating, so a themed set opens one or two files of 50 KB. Once opened they are kept for offline use.
+
+**Difficulty.** The range beside a puzzle goes from $r - s$ to $r + s$, rounded to 50, where $r$ is its rating and $s$ the uncertainty of that
+rating. For most puzzles $s$ is about 75.
+
+**Your puzzle rating** follows Glicko, which is what the ratings of the puzzles are made with. Someone at rating $R$ solves a puzzle rated $r$
+with the probability
+
+$$p = \frac{1}{1 + 10^{(r - R) / 400}}$$
+
+A new rating starts with an uncertainty of 200 points if it was guessed from your games, and of 230 if you chose your level. It shrinks with every
+puzzle, and grows again while you are away. A puzzle solved with help counts as not solved.
+
+**The bots** in battles think as long and fail as often as people at their level: they fail with $1 - p$, and take longer for harder
+puzzles. In three minutes the weakest solves 7 and the strongest 48, as a median of 30 races.
+
+**A challenge** is a link with the seed of the puzzles and the moments of each answer. Nothing is stored anywhere.
+
 ## Progress and trouble
 
 - **Time left.** With three lines a search to depth $d$ costs about $1.5^{d-14}$, with one line $0.135 \cdot 1.72^{d-13}$, counted in
@@ -222,6 +251,35 @@ Each phase ends with its tests passing and a look at the running app.
 5. **Coach.** Detectors with tests, personalities, speech, game story.
 6. **Training and stats.** Spaced repetition, spot the trap, dashboard, opening explorer.
 7. **Polish.** Animation, shortcuts, themes, mobile, PGN, image and GIF export.
+
+## Second stage: puzzles for everything, accounts and a plan
+
+Asked for: puzzles of every kind with a difficulty and an Elo range beside each one, an account with a Chess.com name, statistics of all
+sorts, an improvement plan, a better logo and an easier start. Decisions, before any code:
+
+- **Two sources.** Practical puzzles come from the open Lichess puzzle database (CC0, 6.2 million positions from real games, each rated
+  by its solvers). Composed problems (directmate, helpmate, selfmate, reflexmate, seriesmovers, proof games, fairy chess) are made by a
+  generator of our own and checked by a second, independent solver.
+- **Small files, no server.** The puzzles are packed to about 30 bytes each and split into some 700 files, sorted by theme and rating.
+  A themed set opens one or two of them, about 50 kB each.
+- **Every puzzle has a difficulty** with a name and an Elo range. For practical puzzles the range is the rating and its uncertainty.
+  For composed problems it is an estimate, and the app says so.
+- **One log.** Every attempt goes into one list with time, result, themes and rating. Statistics and the plan are worked out from it.
+- **Accounts work without a server.** Each account has its own database and settings in the browser, and moves to another device as a file.
+  A password only locks the screen, and the app says that too. The code talks to one interface, so an online account can come later.
+- **The plan is evidence first.** Every piece of advice names the numbers behind it and links to the exercise that helps.
+
+Phases, each with its tests and a look at the running app:
+
+8. **Puzzle data.** Choose, tag, pack, load. Own detectors for what the database doesn't name: overloading, desperado, corridor mates,
+   opposition, pawn races, queen and exchange sacrifices, perpetual check and more.
+9. **Trainer.** Themes, openings, levels, rated mode, history, results per theme.
+10. **Drills.** Sprints, survival, battles against bots and friends, puzzle of the day, own mixes.
+11. **Composed problems.** Rules, solver, generator, player.
+12. **Endgames.** Play it out against perfect defence, and famous studies.
+13. **Accounts.** Create, sign in, switch, lock, move.
+14. **Statistics and plan.** Chess.com profile, statistics, weekly plan.
+15. **Home, logo, navigation.** Then tests on desktop and phone, documentation, and the public site.
 
 ## Design direction
 

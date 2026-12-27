@@ -4,7 +4,11 @@
  */
 import { openDB, type IDBPDatabase } from 'idb';
 
-export type StoreName = 'games' | 'reviews' | 'evals' | 'puzzles' | 'attempts';
+/**
+ * `puzzles` and `attempts` belong to the reader's own mistakes, `solves`, `runs` and `mixes` to rated puzzles, and `feats` to
+ * problems and endgames. `archives` holds lists of games from chess sites, a month at a time. `meta` holds single values.
+ */
+export type StoreName = 'games' | 'reviews' | 'evals' | 'puzzles' | 'attempts' | 'solves' | 'runs' | 'mixes' | 'feats' | 'archives' | 'meta';
 
 export interface Db {
   readonly persistent: boolean;
@@ -19,17 +23,42 @@ export interface Db {
 }
 
 const NAME = 'hindsight';
-const VERSION = 1;
-const STORES: StoreName[] = ['games', 'reviews', 'evals', 'puzzles', 'attempts'];
-
-const connect = (): Promise<IDBPDatabase> =>
-  openDB(NAME, VERSION, {
-    upgrade(d) {
-      for (const s of STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
-    },
-  });
+const VERSION = 2;
+const STORES: StoreName[] = ['games', 'reviews', 'evals', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta'];
 
 const named = (e: unknown, ...names: string[]): boolean => e instanceof Error && names.includes(e.name);
+
+/** `waiting`: a tab with an older version still holds the storage. `open`: it let go. `outdated`: a newer version has taken over. */
+export type DbState = 'waiting' | 'open' | 'outdated';
+let reportState: (state: DbState) => void = () => {};
+/** Called when another tab with a different version gets in the way. */
+export const onDbState = (handler: (state: DbState) => void): void => void (reportState = handler);
+
+async function connect(): Promise<IDBPDatabase> {
+  let waited = false;
+  try {
+    const db = await openDB(NAME, VERSION, {
+      upgrade(d) {
+        for (const s of STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
+      },
+      blocked() {
+        waited = true;
+        reportState('waiting');
+      },
+      blocking(_now, _wanted, event) {
+        // Let the newer version in the other tab go on. This page can't store anything from here on.
+        (event.target as IDBDatabase).close();
+        reportState('outdated');
+      },
+    });
+    if (waited) reportState('open');
+    return db;
+  } catch (e) {
+    if (named(e, 'VersionError')) reportState('outdated');
+    throw e;
+  }
+}
+
 /** Browsers may close the connection of a page that sat in the background. */
 const isLost = (e: unknown): boolean => named(e, 'InvalidStateError', 'UnknownError');
 

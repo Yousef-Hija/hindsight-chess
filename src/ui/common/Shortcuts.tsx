@@ -16,7 +16,14 @@ const LISTS: Partial<Record<ScreenName, { name: string; rows: Row[] }>> = {
     ],
   },
   play: { name: 'Play', rows: [FLIP, TYPE] },
-  train: { name: 'Train', rows: [[['H'], 'Hint'], [['S'], 'Show the solution'], [['R'], 'Try again'], [['N', 'Space'], 'Next puzzle'], [['Esc'], 'Leave'], TYPE] },
+  solve: {
+    name: 'Puzzles',
+    rows: [
+      [['H'], 'Hint'], [['S'], 'Show the answer'], [['N', 'Space'], 'Next puzzle'], [['R'], 'Try it again'], [['←', '→'], 'Walk through the answer'], [['↑', '↓'], 'Its start and end'],
+      [['A'], 'Analyse the position'], FLIP, TYPE, [['Esc'], 'Leave'],
+    ],
+  },
+  train: { name: 'My mistakes', rows: [[['H'], 'Hint'], [['S'], 'Show the solution'], [['R'], 'Try again'], [['N', 'Space'], 'Next puzzle'], [['Esc'], 'Leave'], TYPE] },
   analysis: { name: 'Analysis', rows: [...WALK, [['E'], 'Engine on and off'], FLIP, TYPE] },
   openings: { name: 'Openings', rows: [...WALK, [['E'], 'Engine on and off'], FLIP, TYPE] },
 };

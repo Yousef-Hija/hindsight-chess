@@ -2,7 +2,10 @@
 import { audit, BASE, check, launch, seed } from './lib.mjs';
 
 /** What a first visit shows, before there are any games. */
-const EMPTY = [['welcome', '#games'], ['train, empty', '#train'], ['insights, empty', '#insights'], ['openings, empty', '#openings'], ['game not found', '#review-none']];
+const EMPTY = [
+  ['puzzles, first visit', '#puzzles', (page) => page.getByText(/puzzles, each with/).waitFor()], ['puzzle results, empty', '#puzzles-history'],
+  ['welcome', '#games'], ['train, empty', '#train'], ['insights, empty', '#insights'], ['openings, empty', '#openings'], ['game not found', '#review-none'],
+];
 
 const SCREENS = (id) => [
   ['games', '#games'], ['import', '#import'], ['play', '#play'], ['train', '#train'], ['insights', '#insights'], ['openings', '#openings'], ['options', '#preferences'],
@@ -11,6 +14,17 @@ const SCREENS = (id) => [
   ...['Moves', 'Moments', 'Retry', 'Story'].map((t) => [t.toLowerCase(), `#review-${id}`, (page) => page.getByRole('tab', { name: t }).click()]),
   ['share', `#review-${id}`, async (page) => { await page.getByRole('button', { name: 'Share' }).click(); await page.locator('dialog img').waitFor(); }],
   ['shortcuts', '#games', (page) => page.keyboard.press('?')],
+  ['theme', '#puzzles-theme-fork', (page) => page.getByText(/^(White|Black) to move$/).first().waitFor()],
+  ['puzzle openings', '#puzzles-openings'], ['one opening', '#puzzles-opening-sicilian-defense'], ['puzzle of the day', '#puzzles-daily'], ['battle', '#puzzles-battle'],
+  ['new mix', '#puzzles-mixes', (page) => page.getByRole('button', { name: 'New mix' }).click()],
+  ['solving', '#puzzles-daily', async (page) => { await page.getByRole('button', { name: 'Solve', exact: true }).click(); await page.getByRole('button', { name: 'Hint' }).click(); }],
+  ['solved', '#puzzles-daily', async (page) => {
+    await page.getByRole('button', { name: 'Solve', exact: true }).click();
+    await page.getByRole('button', { name: 'Show the answer' }).click();
+    await page.getByRole('button', { name: 'Finish' }).waitFor({ timeout: 15_000 });
+  }],
+  ['sprint', '#puzzles-sprint', async (page) => { await page.getByRole('button', { name: /3 minutes/ }).click(); await page.getByRole('timer', { name: 'Time left' }).waitFor(); }],
+  ['puzzle results', '#puzzles-history'],
   ...['Themes', 'Board', 'Pieces', 'Labels', 'Page'].map((t) => [`look, ${t.toLowerCase()}`, `#review-${id}`, async (page) => {
     await page.getByRole('button', { name: 'Change the look' }).filter({ visible: true }).click();
     await page.getByRole('dialog').getByRole('tab', { name: t, exact: true }).click();
@@ -21,8 +35,8 @@ export default async function () {
   const problems = [];
   let screens = 0;
   await Promise.all([[true, false], [false, false], [true, true]].map(async ([dark, mobile]) => {
-    const { browser, page } = await launch({ dark, mobile, bypassCSP: true, ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } });
-    const visit = async (list) => {
+    const { browser, context, page } = await launch({ dark, mobile, bypassCSP: true, ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } });
+    const visit = async (page, list) => {
       for (const [name, hash, act] of list) {
         await page.goto('about:blank');
         await page.goto(BASE + hash);
@@ -33,8 +47,11 @@ export default async function () {
       }
     };
     try {
-      await visit(EMPTY);
-      await visit(SCREENS(await seed(page, 'trap', 'club')));
+      await visit(page, EMPTY);
+      const all = SCREENS(await seed(page, 'trap', 'club'));
+      const second = await context.newPage();
+      second.setDefaultTimeout(8000);
+      await Promise.all([visit(page, all.slice(0, all.length / 2)), visit(second, all.slice(all.length / 2))]);
     } finally {
       await browser.close();
     }

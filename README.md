@@ -1,8 +1,8 @@
 # Hindsight
 
 Hindsight reviews your chess games in the browser. Import a game or play one, and Stockfish looks at every move.
-You get a label for each move, a coach who explains it, and puzzles made from your own mistakes.
-There is no server and no account: games, reviews and training stay on your device.
+You get a label for each move, a coach who explains it, and puzzles made from your own mistakes. Over a million more puzzles
+train every theme, each with its difficulty as an Elo range. There is no server: games, reviews and training stay on your device.
 
 **[Open the app](https://yousef-hija.github.io/hindsight-chess/)**, or run it yourself as described below.
 
@@ -31,7 +31,8 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Review** | Accuracy, estimated ratings, every label counted, grades by phase, evaluation and time graphs, key moments, best lines you can play out, and your own variations with the engine running. |
 | **Retry** | Go back to your mistakes and find the better move, with hints. |
 | **Coach** | Four personalities, optional speech, and a story of the game with three things to work on. |
-| **Train** | Your mistakes come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
+| **Puzzles** | 1,090,218 rated puzzles in 86 themes and 77 openings, for beginners and experts. See [below](#puzzles). |
+| **Your mistakes** | They come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
 | **Insights** | Accuracy over time, openings, weakest phase, blunders by time control, tactics you miss, traps set and sprung, and an explorer of the openings you play. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
 | **Customise** | 13 ready-made looks, or your own mix of boards, pieces, labels and colours. |
@@ -54,6 +55,27 @@ that can be changed, with a board that shows each choice at once. The same setti
 | **Page** | Dark, light, or as your device has it. The colour of buttons, and seven backgrounds. |
 
 The shared picture and the GIF use the same board, pieces and labels.
+
+## Puzzles
+
+Every puzzle shows its difficulty: one of six levels, from Beginner to Expert, and the Elo range of the people who solve it about half the
+time. Pick one theme at a time, such as mate in 2, forks, smothered mates, rook endings or underpromotion, or let the app choose.
+
+| | |
+| --- | --- |
+| **Rated puzzles** | All kinds mixed, always at your level. Your puzzle rating moves with every answer, and you can ask for easier or harder ones. |
+| **By theme or opening** | Goals, tactical motifs, checkmate patterns, phases, endgames and special moves, or the opening you play. |
+| **Sprint and survival** | As many as you can in 3 or 5 minutes, or without a clock until the third mistake. |
+| **Battle** | Race one of eight bots, or send a friend a link: both get the same puzzles, and see each other's score climb. |
+| **Puzzle of the day** | One for everyone, with a calendar of the past days. |
+| **My mixes** | Your own choice of themes, opening, difficulty, number and time for each puzzle. |
+| **Second try and results** | Puzzles you missed come back. Charts show your rating, your days, and your level in every theme. |
+
+After each puzzle the coach says what the first move does, and you can step through the solution or analyse the position.
+
+The puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), which has 6.2 million positions from real games.
+The app keeps the well-liked ones whose rating is certain, and adds 19 themes of its own, among them overloading, desperado, corridor
+mate, opposition, pawn race and perpetual check. The files are small, so a set opens in a moment: see [PLAN.md](PLAN.md#puzzles).
 
 ## How moves are judged
 
@@ -164,7 +186,7 @@ src/store      app state and storage
 src/ui         board, screens, charts
 src/share      review picture and GIF
 src/offline    service worker
-public         engine, Maia networks, opening book, surfaces of the boards
+public         engine, Maia networks, opening book, puzzles, surfaces of the boards
 ```
 
 The looks are in [`src/config/look.ts`](src/config/look.ts), boards in [`src/ui/board/themes.ts`](src/ui/board/themes.ts), and pieces in
@@ -173,9 +195,20 @@ The looks are in [`src/config/look.ts`](src/config/look.ts), boards in [`src/ui/
 `npm run openings` rebuilds the opening book from the files in `data/openings`: a copy of the lichess dataset, and two lists that say which
 of its moves are not sound enough to count as book.
 
+The puzzle files are in `public/puzzles`. To make them anew, download `lichess_db_puzzle.csv.zst` from Lichess, and then run
+
+```bash
+zstd -dc lichess_db_puzzle.csv.zst | npx tsx scripts/puzzles/tag.ts > puzzles.tsv
+```
+
+```bash
+npx tsx scripts/puzzles/pack.ts puzzles.tsv
+```
+
 ## Licence
 
 GPL-3.0-or-later, because Stockfish and the Maia networks are. The opening names come from
-[lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0). The font Figtree is under the
+[lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0), and the rated puzzles from the
+[Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). The font Figtree is under the
 SIL Open Font License. Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
 of theirs is used. Hindsight has no connection to Chess.com or Lichess.

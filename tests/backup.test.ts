@@ -6,6 +6,7 @@ import { getDb, MemoryBackend, setDb } from '@/db/db';
 import { allGamesPgn, deleteEverything, makeBackup, readBackup, restoreBackup, storageFacts } from '@/store/backup';
 import { absorb } from '@/store/derived';
 import { useLibrary } from '@/store/library';
+import { usePractice } from '@/store/practice';
 import { DEFAULT_SETTINGS, knownSettings, useSettings } from '@/store/settings';
 import { useTraining } from '@/store/training';
 import { parsePgn } from '@/core/pgn/parse';
@@ -19,6 +20,7 @@ async function fresh() {
   useLibrary.setState({ loaded: false, games: [] });
   useTraining.setState({ loaded: false, puzzles: [], log: [], session: null });
   useSettings.setState({ ...DEFAULT_SETTINGS });
+  await usePractice.getState().reload();
 }
 
 /** A library with one reviewed game, one plain one, and an answered puzzle. */
@@ -43,7 +45,7 @@ describe('backup', () => {
     await fresh();
     const b = await readBackup(blob);
     expect([b.games.length, b.reviews.length, b.answers.length]).toEqual([2, 1, 1]);
-    expect(await restoreBackup(b, true)).toEqual({ games: 2, reviews: 1 });
+    expect(await restoreBackup(b, true)).toEqual({ games: 2, reviews: 1, puzzles: 0 });
     const byId = <T extends { id: string }>(l: T[]) => [...l].sort((x, y) => x.id.localeCompare(y.id));
     expect(byId(useLibrary.getState().games)).toEqual(byId(before.games));
     expect(byId(useTraining.getState().puzzles)).toEqual(byId(before.puzzles));
@@ -57,7 +59,7 @@ describe('backup', () => {
     const b = await readBackup((await makeBackup()).blob);
     useTraining.getState().record(answered, 'again');
     useSettings.getState().set({ board: 'purple', usernames: ['bert'] });
-    expect(await restoreBackup(b, false)).toEqual({ games: 0, reviews: 0 });
+    expect(await restoreBackup(b, false)).toEqual({ games: 0, reviews: 0, puzzles: 0 });
     expect(useTraining.getState().puzzles.find((p) => p.id === answered)!.schedule.seen).toBe(2);
     expect(useTraining.getState().log).toHaveLength(2);
     expect(useSettings.getState()).toMatchObject({ board: 'purple', usernames: ['bert'] });
@@ -67,8 +69,36 @@ describe('backup', () => {
     const b = await readBackup((await makeBackup()).blob);
     await fresh();
     await useLibrary.getState().add([mine]);
-    expect(await restoreBackup(b, false)).toEqual({ games: 1, reviews: 1 });
+    expect(await restoreBackup(b, false)).toEqual({ games: 1, reviews: 1, puzzles: 0 });
     expect(useLibrary.getState().get(mine.id)!.review.state).toBe('done');
+  });
+  it('takes puzzle results along and adds them up', async () => {
+    const p = { id: 'abcde', fen: '6k1/3p1ppp/8/8/8/8/1R3PPP/R5K1 b - - 0 1', moves: ['d7d6', 'a1a8'], rating: 1200, spread: 80, themes: ['fork'], opening: null };
+    const practice = usePractice.getState();
+    practice.place(1200, 200);
+    practice.record(p, 'rated', 'good', 1000);
+    practice.addRun({ id: 'run', at: 1, mode: 'sprint', seconds: 180, score: 9, misses: 3, best: 900, row: 5, ms: 90_000 });
+    practice.saveMix({ id: 'mix', name: 'Forks', themes: ['fork'], opening: null, from: 1000, to: 1400, count: 10, seconds: 0, at: 1 });
+    const { rating } = usePractice.getState();
+    const b = await readBackup((await makeBackup()).blob);
+    expect(b).toMatchObject({ solves: [{ id: 'abcde' }], runs: [{ id: 'run' }], mixes: [{ id: 'mix' }], rating: { rating } });
+    // Here already: nothing is doubled.
+    expect(await restoreBackup(b, false)).toEqual({ games: 0, reviews: 0, puzzles: 0 });
+    expect(usePractice.getState()).toMatchObject({ rating, log: { length: 1 }, runs: { length: 1 }, mixes: { length: 1 } });
+    // Another browser with a rating that rests on fewer puzzles.
+    await fresh();
+    usePractice.getState().place(2000);
+    expect(await restoreBackup(b, false)).toEqual({ games: 0, reviews: 0, puzzles: 1 });
+    expect(usePractice.getState()).toMatchObject({ rating, log: { length: 1 } });
+    // And one with more.
+    await fresh();
+    usePractice.getState().record({ ...p, id: 'x1' }, 'rated', 'good', 1);
+    usePractice.getState().record({ ...p, id: 'x2' }, 'rated', 'good', 1);
+    const { value } = usePractice.getState().rating;
+    await restoreBackup(b, false);
+    expect(usePractice.getState()).toMatchObject({ rating: { value, n: 2 }, log: { length: 3 } });
+    await deleteEverything();
+    expect(usePractice.getState()).toMatchObject({ placed: false, log: [], runs: [], mixes: [] });
   });
   it('reads files that were not compressed', async () => {
     await fill();

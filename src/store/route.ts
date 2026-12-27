@@ -1,23 +1,26 @@
 import { create } from 'zustand';
 
-export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'train' | 'insights' | 'openings' | 'preferences';
+export type ScreenName = 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'drill' | 'train' | 'insights' | 'openings' | 'preferences';
 
 export interface Route {
   screen: ScreenName;
-  /** Game id for the review screen. */
+  /** The game on the review screen, or a page of the puzzles. */
   id?: string;
 }
 
-const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'train', 'insights', 'openings', 'preferences'];
+const SCREENS: ScreenName[] = ['games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'drill', 'train', 'insights', 'openings', 'preferences'];
+/** Screens with pages of their own. */
+const PAGED: ScreenName[] = ['review', 'puzzles'];
 
-/** Routes are plain "#name" or "#review-<id>" hashes, so the build works on any static host. */
+/** Routes are plain "#name" or "#name-<page>" hashes, so the build works on any static host. */
 export function parseHash(hash: string): Route {
   const text = hash.replace(/^#/, '');
-  if (text.startsWith('review-')) return { screen: 'review', id: text.slice(7) };
+  const paged = PAGED.find((s) => text.startsWith(`${s}-`));
+  if (paged) return { screen: paged, id: text.slice(paged.length + 1) };
   return SCREENS.includes(text as ScreenName) && text !== 'review' ? { screen: text as ScreenName } : { screen: 'games' };
 }
 
-export const toHash = (r: Route): string => (r.screen === 'review' && r.id ? `#review-${r.id}` : `#${r.screen}`);
+export const toHash = (r: Route): string => (r.id && PAGED.includes(r.screen) ? `#${r.screen}-${r.id}` : `#${r.screen}`);
 
 export const useRoute = create<Route>(() => (typeof location === 'undefined' ? { screen: 'games' } : parseHash(location.hash)));
 
@@ -27,4 +30,10 @@ export function navigate(route: Route): void {
   const hash = toHash(route);
   if (location.hash === hash) useRoute.setState(route, true);
   else location.hash = hash;
+}
+
+/** Goes to a screen that takes the place of this one, so the back button doesn't return here. */
+export function redirect(route: Route): void {
+  history.replaceState(null, '', toHash(route));
+  useRoute.setState(route, true);
 }

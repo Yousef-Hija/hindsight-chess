@@ -3,6 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { ACCENTS, BACKDROPS, LABEL_PALETTES, type BackdropId, type LabelColors, type LabelPaletteId } from '@/config/look';
 import { VOICES, type CoachId } from '@/core/coach/voices';
 import { isHex } from '@/core/color';
+import { LEVELS, type LevelId } from '@/core/puzzles/level';
 import { FULL_PGN, type PgnOptions } from '@/core/pgn/write';
 import { PIECE_SETS, type PieceSetId } from '@/ui/board/pieceArt';
 import { BOARD_THEMES, CUSTOM_BOARD, knownCustomBoard, OLD_BOARDS, type BoardThemeId, type CustomBoard } from '@/ui/board/themes';
@@ -16,6 +17,8 @@ export type PieceSize = 'small' | 'normal' | 'large';
 export type BadgeRule = 'all' | 'key' | 'off';
 export type Notation = 'figurine' | 'letters';
 export type DepthPreset = 'fast' | 'standard' | 'deep';
+/** `mine` follows the own rating. */
+export type PuzzleLevel = 'mine' | 'all' | LevelId;
 
 export const ANIMATION_MS: Record<AnimationSpeed, number> = { off: 0, fast: 110, normal: 200, slow: 380 };
 
@@ -80,6 +83,10 @@ export interface SettingsData {
   /** Start a review as soon as an unreviewed game is opened. */
   autoReview: boolean;
   debug: boolean;
+  /** Difficulty last chosen for sets of puzzles. */
+  puzzleLevel: PuzzleLevel;
+  /** How far rated puzzles are from the own rating. */
+  ratedOffset: number;
   share: ShareSettings;
 }
 
@@ -119,6 +126,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
   evalBar: true,
   autoReview: true,
   debug: false,
+  puzzleLevel: 'mine',
+  ratedOffset: 0,
   share: { format: 'wide', theme: null, gifCount: 5, gifSize: 640, gifSpeed: 'normal', gifBest: true, pgn: FULL_PGN },
 };
 
@@ -126,7 +135,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
 const CHOICES: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'dark', 'light'], backdrop: Object.keys(BACKDROPS), board: [...Object.keys(BOARD_THEMES), 'custom'], pieces: Object.keys(PIECE_SETS), pieceSize: ['small', 'normal', 'large'],
   coordinates: ['inside', 'outside', 'off'], animation: Object.keys(ANIMATION_MS), labelStyle: Object.keys(LABEL_STYLES), labelPalette: Object.keys(LABEL_PALETTES), badges: ['all', 'key', 'off'],
-  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), preset: ['fast', 'standard', 'deep'],
+  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
 };
 
 /** Options with a shape of their own. What can't be used comes back as undefined, and the usual value stays. */

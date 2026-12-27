@@ -56,6 +56,18 @@ export class OpeningBook {
     return found;
   }
 
+  /** The first position with exactly this name, as "pieces turn castling en-passant", or null. */
+  positionOf(name: string): string | null {
+    // Several move orders may share a name. The one with most men at home comes first in a game.
+    const atHome = (key: string): number => key.split(' ')[0].split('/').filter((_, rank) => rank < 2 || rank > 5).join('').replace(/\d/g, '').length;
+    let found: string | null = null;
+    for (const [key, id] of this.positions) {
+      const i = id <= -2 ? -2 - id : id;
+      if (i >= 0 && this.names[i].name === name && (!found || atHome(key) > atHome(found))) found = key;
+    }
+    return found;
+  }
+
   get size(): number {
     return this.positions.size;
   }

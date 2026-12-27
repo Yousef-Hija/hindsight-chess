@@ -20,11 +20,12 @@ import { BoardLayout } from '@/ui/common/BoardLayout';
 import { CoachText } from '@/ui/common/Coach';
 import { Icon, type IconName } from '@/ui/common/Icon';
 import { Empty } from '@/ui/common/bits';
-import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
 import { QueueStrip } from '@/ui/library/QueueStrip';
 import { WhoAreYou } from '@/ui/library/WhoAreYou';
+import { ART } from '@/ui/puzzles/art';
+import { BackTo } from '@/ui/puzzles/SetPage';
 import { San } from '@/ui/panels/San';
 import { solverBoard } from '@/ui/training/solverBoard';
 import { isFinished, SolverButtons, SolverFeedback, useFinished } from '@/ui/training/SolverView';
@@ -83,7 +84,8 @@ function Hub() {
   if (!all.length)
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
-        <h1 className="text-3xl md:text-4xl">Train</h1>
+        <BackTo to={{ screen: 'puzzles' }}>All puzzles</BackTo>
+        <h1 className="mt-2 text-3xl md:text-4xl">From your games</h1>
         <QueueStrip className="mt-5" />
         <WhoAreYou className="mt-5" />
         <Empty title="No puzzles yet" action={<button type="button" className="btn btn-solid btn-lg" onClick={() => navigate({ screen: 'games' })}>Your games</button>}>
@@ -93,7 +95,8 @@ function Hub() {
     );
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:py-10">
-      <h1 className="text-3xl md:text-4xl">Train</h1>
+      <BackTo to={{ screen: 'puzzles' }}>All puzzles</BackTo>
+      <h1 className="mt-2 text-3xl md:text-4xl">From your games</h1>
       <QueueStrip className="mt-5" />
       <WhoAreYou className="mt-5" />
       <div className="mt-5 grid gap-3 lg:grid-cols-2">
@@ -176,7 +179,7 @@ function Solve({ item }: { item: SessionItem }) {
     <BoardLayout orientation={side} top={bar(them)} bottom={bar(side)}
       board={<Board fen={view?.fen ?? p.exercise.fen} orientation={side} lastMove={view?.lastMove ?? null} label={view?.label ?? null} arrows={view?.arrows ?? []} marks={view?.marks ?? []} movable={view?.movable ?? 'none'}
         onMove={(uci) => void solver.answer(uci)} onIllegal={() => playMove('illegal')} />}>
-      <PanelHead art={NAV_ART.train} title={session.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="End training" title="End training" onClick={quit}><Icon name="close" /></button>} />
+      <PanelHead art={ART.mistakes} title={session.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="End training" title="End training" onClick={quit}><Icon name="close" /></button>} />
       <p className="num px-4 pt-3 text-sm font-semibold text-muted">{item.repeat ? 'Once more: ' : ''}{session.at + 1} of {session.items.length}</p>
       <ol className="flex gap-1 px-4 pt-1.5" aria-label="Progress">
         {session.items.map((x, i) => (

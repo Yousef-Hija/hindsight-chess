@@ -3,6 +3,7 @@ import { plural } from '@/core/plural';
 import { download, fileSize } from '@/share/deliver';
 import { allGamesPgn, clearEvaluations, deleteEverything, keepData, makeBackup, readBackup, restoreBackup, storageFacts, type Backup, type StorageFacts } from '@/store/backup';
 import { useLibrary } from '@/store/library';
+import { usePractice } from '@/store/practice';
 import { useTraining } from '@/store/training';
 import { Icon } from '@/ui/common/Icon';
 import { Dialog, Toggle } from '@/ui/common/bits';
@@ -15,11 +16,12 @@ function RestoreDialog({ backup, onClose, onDone }: { backup: Backup; onClose: (
   const restore = async () => {
     setBusy(true);
     const r = await restoreBackup(backup, settings);
-    onDone(r.games || r.reviews ? `Restored ${plural(r.games, 'game')} and ${plural(r.reviews, 'review')}.` : 'Everything in this backup was here already.');
+    const parts = [r.games && plural(r.games, 'game'), r.reviews && plural(r.reviews, 'review'), r.puzzles && plural(r.puzzles, 'solved puzzle')].filter(Boolean);
+    onDone(parts.length ? `Restored ${parts.join(' and ')}.` : 'Everything in this backup was here already.');
   };
   return (
     <Dialog title="Restore this backup?" onClose={onClose}>
-      <p>{backup.made ? `Made on ${day(backup.made)}. ` : ''}It holds {plural(backup.games.length, 'game')}, {plural(backup.reviews.length, 'review')} and {plural(backup.puzzles.length, 'puzzle')}.</p>
+      <p>{backup.made ? `Made on ${day(backup.made)}. ` : ''}It holds {plural(backup.games.length, 'game')}, {plural(backup.reviews.length, 'review')} and the results of {plural(backup.solves.length + backup.answers.length, 'puzzle')}.</p>
       <p className="mt-2 text-muted">Nothing here is overwritten. Only what is missing is added.</p>
       <div className="mt-2"><Toggle id="restore-settings" label="Use its options too" hint="Theme, board, coach and review options" checked={settings} onChange={setSettings} /></div>
       <div className="mt-4 flex justify-end gap-2">
@@ -34,6 +36,7 @@ function RestoreDialog({ backup, onClose, onDone }: { backup: Backup; onClose: (
 export function DataOptions() {
   const games = useLibrary((s) => s.games.length);
   const puzzles = useTraining((s) => s.puzzles.length);
+  const solves = usePractice((s) => s.log.length);
   const [facts, setFacts] = useState<StorageFacts | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -41,7 +44,8 @@ export function DataOptions() {
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const refresh = useCallback(() => void storageFacts().then(setFacts), []);
-  useEffect(refresh, [refresh, games, puzzles]);
+  useEffect(() => void usePractice.getState().load(), []);
+  useEffect(refresh, [refresh, games, puzzles, solves]);
   const run = async (work: () => Promise<string | void>) => {
     setBusy(true);
     setNote(null);
@@ -63,11 +67,11 @@ export function DataOptions() {
     <>
       <p className="text-muted">
         Everything stays in this browser. Nothing is uploaded.
-        {facts && <> You have <span className="text-ink">{plural(facts.games, 'game')}</span>, {plural(facts.reviews, 'review')} and {plural(facts.puzzles, 'puzzle')}{facts.bytes ? <>, using {fileSize(facts.bytes)}</> : ''}.</>}
+        {facts && <> You have <span className="text-ink">{plural(facts.games, 'game')}</span>, {plural(facts.reviews, 'review')}, {plural(facts.puzzles, 'puzzle')} from your games and {plural(facts.solves, 'puzzle result')}{facts.bytes ? <>, using {fileSize(facts.bytes)}</> : ''}.</>}
       </p>
       {facts && !facts.stored && <p className="mt-2 font-semibold text-danger">This browser blocks storage here, so your games are lost when you close the page. Save a backup before you leave.</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className="btn" disabled={busy || !games} onClick={() => void save()}><Icon name="download" size={18} />Save a backup</button>
+        <button type="button" className="btn" disabled={busy || !(games || solves)} onClick={() => void save()}><Icon name="download" size={18} />Save a backup</button>
         <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}><Icon name="upload" size={18} />Restore a backup</button>
         <button type="button" className="btn" disabled={busy || !games} onClick={() => download(allGamesPgn(), 'hindsight-games.pgn')}><Icon name="list" size={18} />All games as PGN</button>
         <input ref={file} id="backup-file" type="file" accept=".json,.gz,application/json,application/gzip" aria-label="Backup file" tabIndex={-1} className="hidden"
@@ -90,7 +94,7 @@ export function DataOptions() {
           <button type="button" className="btn shrink-0" disabled={busy || !facts?.evaluations} onClick={() => void run(async () => { await clearEvaluations(); return 'Evaluations cleared.'; })}>Clear</button>
         </li>
         <li className="flex items-center justify-between gap-4 pt-3">
-          <span>Delete everything<span className="block text-sm text-muted">Games, reviews, puzzles and usernames</span></span>
+          <span>Delete everything<span className="block text-sm text-muted">Games, reviews, puzzle results and usernames</span></span>
           <button type="button" className="btn shrink-0 text-danger" disabled={busy} onClick={() => setAsking(true)}>Delete</button>
         </li>
       </ul>

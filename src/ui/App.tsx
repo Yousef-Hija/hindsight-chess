@@ -21,7 +21,7 @@ import { ReviewScreen } from './screens/ReviewScreen';
 const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
   { screen: 'games', label: 'Games' },
   { screen: 'play', label: 'Play' },
-  { screen: 'train', label: 'Train' },
+  { screen: 'puzzles', label: 'Puzzles' },
   { screen: 'insights', label: 'Insights' },
   { screen: 'openings', label: 'Openings', more: true },
   { screen: 'analysis', label: 'Analysis', more: true },
@@ -31,6 +31,9 @@ const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
 const OptionsScreen = lazy(() => import('./screens/OptionsScreen'));
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
 const PlayScreen = lazy(() => import('./screens/PlayScreen'));
+const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
+const SolveScreen = lazy(() => import('./screens/SolveScreen'));
+const DrillScreen = lazy(() => import('./screens/DrillScreen'));
 const TrainScreen = lazy(() => import('./screens/TrainScreen'));
 const InsightsScreen = lazy(() => import('./screens/InsightsScreen'));
 const OpeningsScreen = lazy(() => import('./screens/OpeningsScreen'));
@@ -52,6 +55,9 @@ function Screen() {
     case 'review': return <ReviewScreen key={id} id={id ?? ''} />;
     case 'play': return <PlayScreen />;
     case 'analysis': return <AnalysisScreen />;
+    case 'puzzles': return <PuzzlesScreen />;
+    case 'solve': return <SolveScreen />;
+    case 'drill': return <DrillScreen />;
     case 'train': return <TrainScreen />;
     case 'insights': return <InsightsScreen />;
     case 'openings': return <OpeningsScreen />;
@@ -74,7 +80,7 @@ export function App() {
   useLayoutEffect(() => applyTheme(theme), [theme]);
   useLayoutEffect(() => applyLook(settings), [settings]);
   useEffect(() => void document.documentElement.toggleAttribute('data-still', animation === 'off'), [animation]);
-  const current = screen === 'import' ? 'games' : screen;
+  const current = screen === 'import' ? 'games' : screen === 'solve' || screen === 'drill' || screen === 'train' ? 'puzzles' : screen;
   return (
     <div className="flex h-full flex-col-reverse bg-panel side:flex-row pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
       <PieceSprites />

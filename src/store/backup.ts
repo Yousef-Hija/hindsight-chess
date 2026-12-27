@@ -1,19 +1,23 @@
 /** Everything the reader owns in one file: saving it, reading it back, and clearing it out. */
 import { writePgn } from '@/core/pgn/write';
 import { isWhole } from '@/core/review/check';
+import type { Solve } from '@/core/puzzles/log';
 import type { GameReview } from '@/core/review/types';
+import { isTheme } from '@/core/puzzles/themes';
 import type { Answer } from '@/core/training/activity';
 import type { Puzzle } from '@/core/training/puzzles';
 import type { GameRecord } from '@/core/types';
-import { getDb } from '@/db/db';
+import { getDb, type StoreName } from '@/db/db';
 import { evalCache } from '@/workers/services';
 import { useLibrary } from './library';
+import { RATING_KEY, usePractice, type DrillRun, type Mix, type StoredRating } from './practice';
 import { useReviews } from './reviews';
 import { useSession } from './session';
 import { knownSettings, useSettings, type SettingsData } from './settings';
 import { useTraining } from './training';
 
-const FORMAT = 1;
+/** 1 had no puzzles but the reader's own mistakes. */
+const FORMAT = 2;
 
 export interface Backup {
   made: number;
@@ -22,6 +26,10 @@ export interface Backup {
   reviews: GameReview[];
   puzzles: Puzzle[];
   answers: Answer[];
+  solves: Solve[];
+  runs: DrillRun[];
+  mixes: Mix[];
+  rating: StoredRating | null;
 }
 
 const all = <T>(list: unknown, ok: (x: T) => boolean): T[] => {
@@ -35,9 +43,10 @@ const all = <T>(list: unknown, ok: (x: T) => boolean): T[] => {
   });
 };
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
+const areNumbers = (...list: unknown[]): boolean => list.every((v) => typeof v === 'number' && Number.isFinite(v));
 
 export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: string }> {
-  await Promise.all([useLibrary.getState().load(), useTraining.getState().load()]);
+  await Promise.all([useLibrary.getState().load(), useTraining.getState().load(), usePractice.getState().load()]);
   const { games } = useLibrary.getState();
   const { puzzles, log } = useTraining.getState();
   const db = await getDb();
@@ -56,7 +65,12 @@ export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: 
   add(puzzles, true);
   parts.push('],"answers":[');
   add(log, true);
-  parts.push(']}');
+  const practice = usePractice.getState();
+  for (const name of ['solves', 'runs', 'mixes'] as const) {
+    parts.push(`],"${name}":[`);
+    add(name === 'solves' ? practice.log : practice[name], true);
+  }
+  parts.push(`],"rating":${JSON.stringify(practice.placed ? { rating: practice.rating, placed: true } : null)}}`);
   const plain = new Blob(parts, { type: 'application/json' });
   const day = new Date(now);
   const name = `hindsight-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.json`;
@@ -91,11 +105,15 @@ export async function readBackup(file: Blob): Promise<Backup> {
     reviews,
     puzzles: all<Puzzle>(data.puzzles, (p) => isText(p.id) && lengths.has(p.gameId) && isText(p.exercise.fen) && typeof p.schedule.due === 'number'),
     answers: all<Answer>(data.answers, (a) => isText(a.id) && isText(a.puzzleId) && typeof a.at === 'number'),
+    solves: all<Solve>(data.solves, (s) => isText(s.key) && isText(s.id) && isText(s.fen) && isText(s.moves) && ['good', 'help', 'bad'].includes(s.result) && areNumbers(s.at, s.ms, s.rating, s.spread, ...s.themes)),
+    runs: all<DrillRun>(data.runs, (r) => isText(r.id) && isText(r.mode) && areNumbers(r.at, r.seconds, r.score, r.misses, r.best, r.row, r.ms)),
+    mixes: all<Mix>(data.mixes, (m) => isText(m.id) && isText(m.name) && m.themes.every(isTheme) && areNumbers(m.at, m.from, m.to, m.count, m.seconds)),
+    rating: all<StoredRating>([data.rating], (r) => areNumbers(r.rating.value, r.rating.deviation, r.rating.at, r.rating.n))[0] ?? null,
   };
 }
 
 /** Adds what is missing here. Games that are here already stay as they are, unless only the backup has their review. */
-export async function restoreBackup(b: Backup, withSettings: boolean): Promise<{ games: number; reviews: number }> {
+export async function restoreBackup(b: Backup, withSettings: boolean): Promise<{ games: number; reviews: number; puzzles: number }> {
   await Promise.all([useLibrary.getState().load(), useTraining.getState().load()]);
   const library = useLibrary.getState();
   const here = new Map(library.games.map((g) => [g.id, g]));
@@ -116,10 +134,29 @@ export async function restoreBackup(b: Backup, withSettings: boolean): Promise<{
   await db.putMany('puzzles', puzzles.map((p) => [p.id, p]));
   await db.putMany('attempts', answers.map((a) => [a.id, a]));
   if (withSettings) useSettings.getState().set({ ...b.settings, usernames: [...new Set([...useSettings.getState().usernames, ...(b.settings.usernames ?? [])])] });
+  const solved = await restorePractice(b);
   useLibrary.setState({ loaded: false, games: [] });
   useTraining.setState({ loaded: false, puzzles: [], log: [] });
   await Promise.all([useLibrary.getState().load(), useTraining.getState().load()]);
-  return { games: added, reviews: taken.length };
+  return { games: added, reviews: taken.length, puzzles: solved };
+}
+
+/** Adds the puzzles that were solved elsewhere. Returns how many are new. */
+async function restorePractice(b: Backup): Promise<number> {
+  await usePractice.getState().load();
+  const { log, runs, mixes, rating, placed } = usePractice.getState();
+  const db = await getDb();
+  const add = async <T>(store: StoreName, here: readonly T[], there: readonly T[], key: (x: T) => string): Promise<number> => {
+    const have = new Set(here.map(key));
+    const missing = there.filter((x) => !have.has(key(x)));
+    await db.putMany(store, missing.map((x) => [key(x), x]));
+    return missing.length;
+  };
+  const [solved] = await Promise.all([add('solves', log, b.solves, (s) => s.key), add('runs', runs, b.runs, (r) => r.id), add('mixes', mixes, b.mixes, (m) => m.id)]);
+  // The rating with more puzzles behind it knows more.
+  if (b.rating && (!placed || b.rating.rating.n > rating.n)) await db.put('meta', RATING_KEY, b.rating);
+  await usePractice.getState().reload();
+  return solved;
 }
 
 export async function clearEvaluations(): Promise<void> {
@@ -132,9 +169,10 @@ export async function deleteEverything(): Promise<void> {
   useSession.getState().close();
   const db = await getDb();
   await clearEvaluations();
-  for (const store of ['games', 'reviews', 'puzzles', 'attempts'] as const) await db.clear(store);
+  for (const store of ['games', 'reviews', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta'] as const) await db.clear(store);
   useLibrary.setState({ games: [] });
   useTraining.setState({ puzzles: [], log: [], session: null });
+  await usePractice.getState().reload();
   useSettings.getState().set({ usernames: [], strangersUntil: 0 });
 }
 
@@ -144,7 +182,10 @@ export const allGamesPgn = (): Blob => new Blob(useLibrary.getState().games.toRe
 export interface StorageFacts {
   games: number;
   reviews: number;
+  /** From the reader's own games. */
   puzzles: number;
+  /** Attempts at rated puzzles. */
+  solves: number;
   evaluations: number;
   /** Null when the browser doesn't tell. */
   bytes: number | null;
@@ -156,10 +197,10 @@ export interface StorageFacts {
 
 export async function storageFacts(): Promise<StorageFacts> {
   const db = await getDb();
-  const [games, reviews, puzzles, evaluations] = await Promise.all((['games', 'reviews', 'puzzles', 'evals'] as const).map((s) => db.count(s)));
+  const [games, reviews, puzzles, solves, evaluations] = await Promise.all((['games', 'reviews', 'puzzles', 'solves', 'evals'] as const).map((s) => db.count(s)));
   const manager = typeof navigator === 'undefined' ? undefined : navigator.storage;
   const [estimate, kept] = await Promise.all([manager?.estimate?.().catch(() => null), manager?.persisted?.().catch(() => null)]);
-  return { games, reviews, puzzles, evaluations, bytes: estimate?.usage ?? null, stored: db.persistent, kept: kept ?? null };
+  return { games, reviews, puzzles, solves, evaluations, bytes: estimate?.usage ?? null, stored: db.persistent, kept: kept ?? null };
 }
 
 /** Asks the browser not to clear the data on its own. */

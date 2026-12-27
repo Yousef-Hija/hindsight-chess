@@ -19,7 +19,7 @@ export interface Activity {
   streak: number;
 }
 
-export function activity(log: readonly Answer[], now: number): Activity {
+export function activity(log: readonly { at: number }[], now: number): Activity {
   const days = new Set(log.map((a) => daysBetween(a.at, now)));
   let streak = 0;
   // A streak is still alive on a day that has not been used yet.

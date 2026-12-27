@@ -55,6 +55,13 @@
   --win: #81b64c;
   --draw: #8f8c88;
   --loss: #d9534a;
+  /* Difficulty, from beginner to expert. A word always stands beside the colour. */
+  --level-1: #7fb84c;
+  --level-2: #3fa7a0;
+  --level-3: #4b98dc;
+  --level-4: #f0a02b;
+  --level-5: #e2574c;
+  --level-6: #a565d8;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light'], [data-mode='light']) {
@@ -276,7 +283,7 @@
 .move-field:not(:focus-within) { opacity: 0; pointer-events: none; }
 
 /* Animation switched off in Options, or by the device. */
-:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition: none !important; }
 }

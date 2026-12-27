@@ -89,7 +89,7 @@ export default async function () {
     await button('Delete').click();
     await button('Delete everything').click();
     await page.getByText('Everything was deleted.').waitFor();
-    await page.waitForFunction(() => /0 games, 0 reviews and 0 puzzles/.test(document.body.textContent));
+    await page.waitForFunction(() => /0 games, 0 reviews, 0 puzzles from your games and 0 puzzle results/.test(document.body.textContent));
     check(true, 'everything can be deleted');
     await page.locator('#backup-file').setInputFiles(backup.path);
     await page.getByRole('dialog', { name: 'Restore this backup?' }).waitFor();
