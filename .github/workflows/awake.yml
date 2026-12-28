@@ -1,0 +1,34 @@
+# Supabase pauses a free project that hardly anybody uses for a week, and then nobody can sign in. A few questions a day keep it awake.
+# GitHub switches this off once the repository hasn't changed for 60 days. "Enable workflow" on its page under Actions turns it on again.
+name: Keep the server awake
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  # Shows at once whether it still works after a change.
+  push:
+    branches: [main]
+    paths: [.github/workflows/awake.yml, scripts/online/awake.ts, src/config/online.ts]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: awake
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # The script needs nothing else, and nothing from npm.
+          sparse-checkout: |
+            scripts/online
+            src/config
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/online/awake.ts

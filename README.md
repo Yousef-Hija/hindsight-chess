@@ -329,8 +329,8 @@ Accounts for all devices also contact their server. Without one, nobody's browse
 A copy of the app uses the accounts of the public site until you give it a project of its own, or none. With an empty address in
 [`src/config/online.ts`](src/config/online.ts) it offers only accounts that stay in the browser. For a project of your own:
 
-1. Make one on [supabase.com](https://supabase.com). The free plan is enough, but it pauses a project after a week without visitors. The app then goes on
-   as it does without a connection, until you start the project again on their website.
+1. Make one on [supabase.com](https://supabase.com). The free plan is enough, but it pauses a project that hardly anybody uses for a week. The app then
+   goes on as it does without a connection, until you start the project again on their website. See below for how to keep it awake.
 2. Put its address, its publishable key and its region into [`src/config/online.ts`](src/config/online.ts), and the address into the content policy in
    [`public/_headers`](public/_headers) and [`vercel.json`](vercel.json).
 3. Set up the database and the server function with the [Supabase CLI](https://supabase.com/docs/guides/local-development):
@@ -365,6 +365,11 @@ BASE=https://your-site.example/ npm run online:round
 
 The row in the table `hindsight.limits` says how much an account may hold, and how many can be made in a day.
 
+**Keeping it awake.** GitHub asks the server a few questions every day ([`awake.yml`](.github/workflows/awake.yml)), so that Supabase sees it in use.
+That is usually enough, but Supabase doesn't promise it. It writes to the owner of a project about a week before it pauses it. In a copy of this
+repository the job is off until you allow workflows under **Actions**. GitHub also switches it off when nothing in the repository has changed for 60
+days. **Enable workflow** on the job's page under **Actions** turns it on again.
+
 ## Checks
 
 | Command | What it runs |
@@ -374,6 +379,7 @@ The row in the table `hindsight.limits` says how much an account may hold, and h
 | `npm run test:e2e` | The app in a browser: every screen, accessibility, offline use, and what happens when things fail |
 | `npm run online:check` | The real server of the online accounts, from the outside |
 | `npm run online:round` | The app at `BASE` with that server: a computer and a phone share an account, which is deleted at the end |
+| `npm run online:awake` | A few questions to that server, as GitHub asks them every day |
 | `npm run corpus -- games=20` | Reviews real games and lists every Brilliant, Great and Tricky move, to check for false positives |
 
 The browser tests need a browser once (`npx playwright install chromium`) and a build (`npm run build`), which they serve themselves.

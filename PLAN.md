@@ -376,7 +376,10 @@ with a deeper search.
   visitor, and poor passwords are refused.
 - **Limits.** The free plan holds 500 MB. An account may take 30 MB, one document 256 KB, and new accounts end before the database is full.
   Whatever doesn't fit stays on the device, and the app says so.
-- **The server can sleep.** A free project pauses after a week without visitors. Then the app behaves as without a connection.
+- **The server can sleep.** A free project pauses when hardly anybody uses it for a week. Then the app behaves as without a connection.
+  A job on GitHub keeps it awake with five questions a day: what an account is called that doesn't exist. Supabase looks at how much the
+  database is used, and each of them goes through the server function to the database twice. They need no password and leave nothing behind but a count
+  that is thrown away after three days. If there is no good answer within about five minutes, the job fails.
 - **The function runs next to the database**, wherever the visitor is, because it asks the database several times and the app asks it once.
   From across an ocean an answer takes 0.2 seconds instead of 0.9.
 - **Tests without the server.** The unit tests and the browser tests run the real rules on a Postgres inside the test, next to the real server

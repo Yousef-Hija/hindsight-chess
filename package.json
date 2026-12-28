@@ -26,6 +26,7 @@
     "test:engine": "vitest run --config vitest.engine.config.ts",
     "test:e2e": "node e2e/run.mjs",
     "corpus": "tsx scripts/corpus/run.ts",
+    "online:awake": "node scripts/online/awake.ts",
     "online:check": "tsx scripts/online/check.ts",
     "online:round": "node e2e/real.mjs"
   },

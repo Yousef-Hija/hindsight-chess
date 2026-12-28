@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ONLINE } from '@/config/online';
 import { createApi } from '@/online/api';
+import { keepAwake, QUESTIONS, WAITS } from '../scripts/online/awake';
 import { addressOf, codeHash, newCode, nameKey, passwordProblem, readCode, tidyName } from '../supabase/functions/account/names';
 import { contract } from './online/contract';
 import { startHost, type Host } from './online/host';
@@ -74,6 +75,43 @@ describe('the server', () => {
   it('leaves nothing behind', async () => {
     await checks.tidy();
     for (const table of ['hindsight.accounts', 'hindsight.documents', 'auth.users', 'auth.sessions']) expect((await host.db.query(`select 1 from ${table}`)).rows).toEqual([]);
+  });
+});
+
+describe('the daily questions that keep the server awake', () => {
+  const run = async (send: typeof fetch) => {
+    const waits: number[] = [];
+    const said: string[] = [];
+    const fine = await keepAwake({ url: host.url, key: host.key, fetch: send, wait: async (seconds) => waits.push(seconds), say: (line) => said.push(line) });
+    return { fine, waits, said };
+  };
+  /** How often the function asked the database for a name. */
+  const counted = async (): Promise<number> => Number((await host.db.query<{ n: string }>(`select coalesce(sum(times), 0) as n from hindsight.tries where what like 'name-%'`)).rows[0].n);
+
+  it('reach the database, and change nothing else there', async () => {
+    const before = await counted();
+    const { fine, waits, said } = await run((...a) => host.fetch(...a));
+    expect([fine, waits.length, said.length]).toEqual([true, QUESTIONS - 1, QUESTIONS]);
+    expect(await counted()).toBe(before + QUESTIONS);
+    for (const table of ['hindsight.accounts', 'hindsight.documents', 'auth.users', 'auth.sessions']) expect((await host.db.query(`select 1 from ${table}`)).rows).toEqual([]);
+  });
+
+  it('are asked again after a short trouble', async () => {
+    let n = 0;
+    const { fine, waits, said } = await run(async (...a) => {
+      n++;
+      if (n === 1) throw new TypeError('fetch failed', { cause: new Error('getaddrinfo ENOTFOUND') });
+      return n === 2 ? new Response('upstream', { status: 503 }) : host.fetch(...a);
+    });
+    expect(fine).toBe(true);
+    expect(waits).toEqual([...WAITS.slice(0, 2), ...Array(QUESTIONS - 1).fill(1)]);
+    expect(said.slice(0, 2)).toEqual(['No good answer: getaddrinfo ENOTFOUND', 'No good answer: 503 upstream']);
+  });
+
+  it('end in a failure when the database stays silent', async () => {
+    // The function is there, but what is behind it isn't.
+    const { fine, waits, said } = await run(async () => Response.json({ error: 'broken' }, { status: 500 }));
+    expect([fine, waits, said.length]).toEqual([false, WAITS, WAITS.length + 1]);
   });
 });
 
