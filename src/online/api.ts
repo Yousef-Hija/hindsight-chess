@@ -1,4 +1,5 @@
 /** Talks to the server: signing in and out at Supabase Auth, the function that looks after accounts, and the documents. */
+import { ONLINE } from '@/config/online';
 import type { Doc, Portion, Sent } from './sync';
 
 /** Why something didn't work, in one word. The screens have sentences for it. */
@@ -31,6 +32,12 @@ export interface Pass {
   until: number;
   /** Good for the next one. */
   refresh: string;
+}
+
+/** What a sign-in brings besides: the name as its owner writes it, and when the account was made. */
+export interface Entry extends Pass {
+  name: string;
+  made: number;
 }
 
 export interface Server {
@@ -98,9 +105,9 @@ export function createApi({ url, key, fetch: ask }: Server) {
 
   return {
     /** `address` is made from the name. */
-    signIn: async (address: string, password: string): Promise<Pass & { name: string }> => {
+    signIn: async (address: string, password: string): Promise<Entry> => {
       const r = await send('POST', '/auth/v1/token?grant_type=password', { email: address, password });
-      if (r.status === 200) return { ...passFrom(r), name: String(r.data.user.user_metadata?.name ?? '') };
+      if (r.status === 200) return { ...passFrom(r), name: String(r.data.user.user_metadata?.name ?? ''), made: Date.parse(r.data.user.created_at as string) || Date.now() };
       if (r.data?.error_code === 'invalid_credentials') throw new OnlineError('wrong');
       return failed(r);
     },
@@ -139,3 +146,6 @@ export function createApi({ url, key, fetch: ask }: Server) {
 }
 
 export type Api = ReturnType<typeof createApi>;
+
+/** The server of this app. */
+export const api: Api = createApi({ url: ONLINE.url, key: ONLINE.key, fetch: (...a) => fetch(...a) });

@@ -7,8 +7,8 @@ import type { GameReview } from '@/core/review/types';
 import { statusOf } from '@/core/stats/digest';
 import type { GameRecord } from '@/core/types';
 import type { Db, Step, StoreName, Touch } from '@/db/db';
-import { marksOf, newMark, SHARED_STORES, type Mark } from '@/db/marks';
-import { awayKey, strayKey, type Kind } from './docs';
+import { awayKey, marksOf, newMark, SHARED_STORES, type Mark } from '@/db/marks';
+import { strayKey, type Kind } from './docs';
 import { canonical, hashOf, pack, TooNew, unpack } from './pack';
 
 /** A document on its way here. Reviews are only announced, with their size in the place of their data. */
@@ -116,12 +116,6 @@ export async function markAll(db: Db): Promise<void> {
     const marks = marksOf(store, await db.keys(store));
     if (marks.length) await db.putMany('marks', marks.map((m) => [m.doc, m]));
   }
-}
-
-/** Which of these games were deleted, on this device or on another. */
-export async function deletedGames(db: Db, ids: readonly string[]): Promise<Set<string>> {
-  const notes = await db.getMany<Note>('sync', ids.map((id) => `game/${id}`));
-  return new Set(ids.filter((_, i) => notes[i]?.gone));
 }
 
 export function createSync({ db, remote, kinds, hooks }: { db: Db; remote: Remote; kinds: Record<string, Kind>; hooks: Hooks }) {
@@ -280,15 +274,20 @@ export function createSync({ db, remote, kinds, hooks }: { db: Db; remote: Remot
     let left = [...new Set(ids)];
     while (left.length) {
       const asked = left.slice(0, FEW);
+      const announced = await db.getMany<Away>('sync', asked.map(awayKey));
       const docs = await remote.fetch('review', asked);
       const contents = await Promise.all(docs.map((d) => read({ k: 'review', ...d })));
-      const touched = await db.change(EVERYTHING, async (step) => {
-        const lists = await Promise.all(docs.map(async (d, i) => (contents[i] !== undefined && (await step.get('games', d.i)) ? settle(step, `review/${d.i}`, contents[i], d.r) : [])));
-        return lists.flat();
-      });
       // The answer keeps the order, so whatever is missing before its last review doesn't exist.
       const reached = docs.length ? asked.indexOf(docs.at(-1)!.i) + 1 : asked.length;
-      await db.delete('sync', asked.slice(0, reached).map(awayKey));
+      const revs = new Map(docs.map((d) => [d.i, d.r]));
+      const touched = await db.change(EVERYTHING, async (step) => {
+        const lists = await Promise.all(docs.map(async (d, i) => (contents[i] !== undefined && (await step.get('games', d.i)) ? settle(step, `review/${d.i}`, contents[i], d.r) : [])));
+        await Promise.all(asked.slice(0, reached).map(async (id, i) => {
+          // A newer one may have been announced while this one was on its way.
+          if (((await step.get<Away>('sync', awayKey(id)))?.rev ?? 0) <= Math.max(revs.get(id) ?? 0, announced[i]?.rev ?? 0)) step.delete('sync', awayKey(id));
+        }));
+        return lists.flat();
+      });
       left = left.slice(reached);
       await tell(touched);
     }

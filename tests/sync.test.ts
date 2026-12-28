@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { GameReview } from '@/core/review/types';
 import { puzzlesFrom } from '@/core/training/puzzles';
@@ -6,25 +5,21 @@ import type { Puzzle } from '@/core/training/puzzles';
 import { schedule } from '@/core/training/schedule';
 import type { GameRecord } from '@/core/types';
 import type { Solve } from '@/core/puzzles/log';
-import { MemoryBackend, setMarking, type StoreName, type Touch } from '@/db/db';
-import { docOf } from '@/db/marks';
-import { createApi, OnlineError, type Pass } from '@/online/api';
-import { KINDS, type Kind } from '@/online/docs';
+import { setMarking, type StoreName } from '@/db/db';
+import { deletedGames, docOf } from '@/db/marks';
+import { createApi, OnlineError } from '@/online/api';
+import { KINDS } from '@/online/docs';
 import { canonical, FORMAT, hashOf, pack, rounded, toColumns, toRows, TooNew, unpack } from '@/online/pack';
-import { createSync, deletedGames, markAll, type Remote } from '@/online/sync';
+import { markAll } from '@/online/sync';
 import type { Feat } from '@/store/feats';
 import type { StoredPlan } from '@/store/plan';
 import { newLink, type Link } from '@/store/profile';
-import { addressOf, codeHash, newCode } from '../supabase/functions/account/names';
+import { codeHash, newCode } from '../supabase/functions/account/names';
+import { deviceOf, done, opera, plain, trap, type Device } from './online/device';
 import { startHost, type Host } from './online/host';
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 28, 12);
-const read = (name: string) => JSON.parse(readFileSync(new URL(`../e2e/fixtures/${name}.json`, import.meta.url), 'utf8')) as { game: GameRecord; review: GameReview };
-const trap = read('trap');
-const opera = read('opera');
-const done = (g: GameRecord, r: GameReview, extra: object = {}): GameRecord => ({ ...g, review: { state: 'done', preset: r.preset, at: r.at, white: 80, black: 70, ...extra } });
-const plain = (id: string, change: Partial<GameRecord> = {}): GameRecord => ({ ...trap.game, id, userColor: null, review: { state: 'none' }, ...change });
 const solve = (at: number, id = 'p1'): Solve => ({ key: `${at}-${id}`, id, at, mode: 'rated', result: 'good', ms: 4000, rating: 1200, spread: 80, themes: [1, 2], opening: null, fen: 'fen', moves: 'e2e4 e7e5' });
 const feat = (id: string, change: Partial<Feat> = {}): Feat => ({ id, best: 'good', last: 'good', n: 1, at: NOW, ms: 900, ...change });
 const plan = (change: Partial<StoredPlan> = {}): StoredPlan => ({ minutes: 20, week: null, past: [], goal: null, ...change });
@@ -78,22 +73,9 @@ describe('documents', () => {
   });
 });
 
-/** A document outside the storage, like the options. */
-function watched(start: Record<string, unknown>): Kind & { now: Record<string, unknown> } {
-  const kind = {
-    now: start, watched: true as const,
-    read: async () => kind.now,
-    write: async (_s: unknown, _id: string, next: unknown) => { kind.now = next as Record<string, unknown>; return []; },
-    out: (x: unknown) => x, into: (x: unknown) => x as never, base: (x: unknown) => x,
-    merge: (here: Record<string, unknown>, there: Record<string, unknown>, base: unknown) => (base ? { ...there, ...here } : { ...here, ...there }),
-  };
-  return kind;
-}
-
 let host: Host;
 let nr = 0;
 let account = '';
-const open: { db: MemoryBackend }[] = [];
 beforeAll(async () => {
   host = await startHost();
 }, 30_000);
@@ -108,31 +90,10 @@ beforeEach(async () => {
 afterEach(() => {
   setMarking(false);
   host.before = null;
-  open.length = 0;
 });
 
 /** A browser that is signed in to the account of this test. */
-async function device(options: Record<string, unknown> = { theme: 'dark' }) {
-  const db = new MemoryBackend();
-  const api = createApi(host);
-  const { access }: Pass = await api.signIn(await addressOf(account), 'a long password');
-  const touched: Touch[] = [];
-  const sent: string[][] = [];
-  const settings = watched(options);
-  const remote: Remote = {
-    pull: (since) => api.pull(since, access),
-    fetch: (kind, ids) => api.fetch(kind, ids, access),
-    push: (since, changes) => {
-      sent.push(changes.map((c) => `${c.k}/${c.i}${c.d === null ? ' gone' : ''}`));
-      return api.push(since, changes, access);
-    },
-  };
-  const sync = createSync({ db, remote, kinds: { ...KINDS, settings }, hooks: { changed: (t) => void touched.push(...t), progress: () => {} } });
-  const it = { db, sync, settings, touched, sent, api, pass: access, get: <T>(store: StoreName, key: string) => db.get<T>(store, key) };
-  open.push(it);
-  return it;
-}
-type Device = Awaited<ReturnType<typeof device>>;
+const device = (options?: Record<string, unknown>) => deviceOf(host, account, 'a long password', options);
 /** Everything that devices share, as it lies in the storage. */
 const STORES: StoreName[] = ['games', 'reviews', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'meta'];
 const contents = async (d: Device, stores = STORES) => Object.fromEntries(await Promise.all(stores.map(async (s) => {

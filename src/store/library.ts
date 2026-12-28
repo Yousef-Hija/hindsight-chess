@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getDb } from '@/db/db';
 import { Shelf } from '@/core/pgn/shelf';
 import type { GameRecord } from '@/core/types';
+import { reread } from './reread';
 import { useTraining } from './training';
 
 interface LibraryState {
@@ -11,9 +12,12 @@ interface LibraryState {
   load: () => Promise<void>;
   /** Adds games, keeping existing reviews when a game is imported again. Returns them as they are stored. */
   add: (games: GameRecord[]) => Promise<GameRecord[]>;
-  update: (games: GameRecord[]) => Promise<void>;
+  /** `quiet` for what other devices don't have to hear about. */
+  update: (games: GameRecord[], quiet?: boolean) => Promise<void>;
   remove: (ids: string[]) => Promise<void>;
   get: (id: string) => GameRecord | undefined;
+  /** Takes over what another device or another tab has changed. */
+  take: (ids: string[]) => Promise<void>;
 }
 
 const newestFirst = (a: GameRecord, b: GameRecord) => b.playedAt - a.playedAt || b.importedAt - a.importedAt;
@@ -39,10 +43,10 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     await (await getDb()).putMany('games', saved.map((g) => [g.id, g]));
     return saved;
   },
-  update: async (games) => {
+  update: async (games, quiet) => {
     const changed = new Map(games.map((g) => [g.id, g]));
     set((s) => ({ games: s.games.map((g) => changed.get(g.id) ?? g) }));
-    await (await getDb()).putMany('games', games.map((g) => [g.id, g]));
+    await (await getDb()).putMany('games', games.map((g) => [g.id, g]), quiet);
   },
   remove: async (ids) => {
     const gone = new Set(ids);
@@ -55,4 +59,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     await db.delete('puzzles', puzzles.filter((p) => gone.has(p.gameId)).map((p) => p.id));
   },
   get: (id) => get().games.find((g) => g.id === id),
+  take: async (ids) => {
+    await get().load();
+    set({ games: (await reread('games', ids, () => get().games, (g) => g.id)).sort(newestFirst) });
+  },
 }));

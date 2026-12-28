@@ -3,7 +3,7 @@
  * "solves/2026-12-28" are the puzzles of one day. Whatever changes on this device leaves a mark on its document, in the same
  * step as the change itself, so nothing is forgotten when the page closes before it was sent.
  */
-import type { StoreName } from './db';
+import type { Db, StoreName } from './db';
 
 /** Something changed since the document was last sent. */
 export interface Mark {
@@ -43,6 +43,15 @@ export function docOf(store: StoreName, key: string): string | null {
     case 'meta': return VALUES[key] ?? null;
     default: return null;
   }
+}
+
+/** Where the announcement of a review is noted that this device has not fetched yet, in the store `sync`. */
+export const awayKey = (id: string): string => `away/${id}`;
+
+/** Which of these games were deleted, on this device or on another. Known only for accounts that are online. */
+export async function deletedGames(db: Db, ids: readonly string[]): Promise<Set<string>> {
+  const notes = await db.getMany<{ gone?: true }>('sync', ids.map((id) => `game/${id}`));
+  return new Set(ids.filter((_, i) => notes[i]?.gone));
 }
 
 let ticks = 0;

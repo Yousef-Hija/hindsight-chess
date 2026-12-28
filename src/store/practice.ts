@@ -4,6 +4,7 @@ import type { RatedPuzzle } from '@/core/puzzles/pack';
 import { solveOf, type Mode, type Outcome, type Solve } from '@/core/puzzles/log';
 import { newRating, rate, type Rating } from '@/core/puzzles/rating';
 import { getDb } from '@/db/db';
+import { reread } from './reread';
 
 /** A finished sprint, survival or battle. */
 export interface DrillRun {
@@ -57,6 +58,8 @@ interface PracticeState {
   addRun: (run: DrillRun) => void;
   saveMix: (mix: Mix) => void;
   dropMix: (id: string) => void;
+  /** Takes over what another device or another tab has changed. `meta` is the rating. */
+  take: (store: 'solves' | 'runs' | 'mixes' | 'meta', keys: string[]) => Promise<void>;
 }
 
 export interface StoredRating {
@@ -67,6 +70,7 @@ export interface StoredRating {
 /** Where the rating is kept. */
 export const RATING_KEY = 'puzzle-rating';
 
+const byTime = (a: { at: number }, b: { at: number }): number => a.at - b.at;
 const keep = (rating: Rating, placed: boolean) => void getDb().then((db) => db.put<StoredRating>('meta', RATING_KEY, { rating, placed }));
 
 export const usePractice = create<PracticeState>((set, get) => ({
@@ -85,8 +89,8 @@ export const usePractice = create<PracticeState>((set, get) => ({
       // Keep anything added while storage was opening.
       const have = new Set(s.log.map((x) => x.key));
       return {
-        loaded: true, log: [...log.filter((x) => !have.has(x.key)), ...s.log].sort((a, b) => a.at - b.at), runs: [...runs, ...s.runs].sort((a, b) => a.at - b.at),
-        mixes: mixes.sort((a, b) => a.at - b.at), ...(stored && !s.placed ? stored : {}),
+        loaded: true, log: [...log.filter((x) => !have.has(x.key)), ...s.log].sort(byTime), runs: [...runs, ...s.runs].sort(byTime),
+        mixes: mixes.sort(byTime), ...(stored && !s.placed ? stored : {}),
       };
     });
   },
@@ -115,11 +119,24 @@ export const usePractice = create<PracticeState>((set, get) => ({
     void getDb().then((db) => db.put('runs', run.id, run));
   },
   saveMix: (mix) => {
-    set((s) => ({ mixes: [...s.mixes.filter((m) => m.id !== mix.id), mix].sort((a, b) => a.at - b.at) }));
+    set((s) => ({ mixes: [...s.mixes.filter((m) => m.id !== mix.id), mix].sort(byTime) }));
     void getDb().then((db) => db.put('mixes', mix.id, mix));
   },
   dropMix: (id) => {
     set((s) => ({ mixes: s.mixes.filter((m) => m.id !== id) }));
     void getDb().then((db) => db.delete('mixes', [id]));
+  },
+  take: async (store, keys) => {
+    await get().load();
+    switch (store) {
+      case 'solves': return set({ log: (await reread('solves', keys, () => get().log, (s) => s.key)).sort(byTime) });
+      case 'runs': return set({ runs: (await reread('runs', keys, () => get().runs, (r) => r.id)).sort(byTime) });
+      case 'mixes': return set({ mixes: (await reread('mixes', keys, () => get().mixes, (m) => m.id)).sort(byTime) });
+      case 'meta': {
+        const before = get().rating;
+        const stored = await (await getDb()).get<StoredRating>('meta', RATING_KEY);
+        if (get().rating === before) set(stored ?? { rating: newRating(), placed: false });
+      }
+    }
   },
 }));

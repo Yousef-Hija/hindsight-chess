@@ -32,8 +32,17 @@ export interface Account {
   lock?: Lock;
   /** Stays signed in after the browser is closed, although it has a password. */
   stay: boolean;
-  /** Set for an account that all devices share. `user` is its id on the server. */
-  online?: { user: string };
+  /** Set for an account that all devices share. */
+  online?: Online;
+}
+
+export interface Online {
+  /** The id of the account on the server. */
+  user: string;
+  /** The server has signed this device out: the password was changed, or the account was closed. The password has to be typed again. */
+  ended?: true;
+  /** The recovery code was shown here, but nobody has said that it is in a safe place. */
+  codeOpen?: true;
 }
 
 export interface Registry {
@@ -61,7 +70,7 @@ function knownAccount(raw: unknown): Account | null {
   if (!a || !isText(a.id) || !isText(a.name) || typeof a.space !== 'string') return null;
   const face = knownFace(a.face);
   const lock = a.lock && isText(a.lock.salt) && isText(a.lock.hash) && a.lock.rounds > 0 ? { lock: { salt: a.lock.salt, hash: a.lock.hash, rounds: a.lock.rounds } } : {};
-  const online = isText(a.online?.user) ? { online: { user: a.online.user } } : {};
+  const online = isText(a.online?.user) ? { online: { user: a.online.user, ...(a.online.ended ? { ended: true as const } : {}), ...(a.online.codeOpen ? { codeOpen: true as const } : {}) } } : {};
   return { id: a.id, name: a.name, face, space: a.space, made: Number(a.made) || 0, seen: Number(a.seen) || 0, stay: a.stay === true, ...lock, ...online };
 }
 

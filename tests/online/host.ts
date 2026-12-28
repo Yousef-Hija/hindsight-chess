@@ -17,6 +17,7 @@ interface Person {
   about: object;
   email: string;
   password: string;
+  made: string;
 }
 
 interface Session {
@@ -47,14 +48,13 @@ const json = (status: number, body: unknown): Response =>
 const wrong = (status: number, error_code: string): Response => json(status, { code: status, error_code, msg: error_code.replaceAll('_', ' ') });
 const part = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
 
-export async function startHost(url = 'https://online.test'): Promise<Host> {
+export async function startHost(url = 'https://online.test', key = 'sb_publishable_test'): Promise<Host> {
   const db = new PGlite();
   await db.exec(read(new URL('./stage.sql', import.meta.url)));
   await db.exec('set role owner_of_all');
   for (const file of readdirSync(MIGRATIONS).sort()) await db.exec(read(new URL(file, MIGRATIONS)));
   await db.exec('reset role');
 
-  const key = 'sb_publishable_test';
   const secret = 'sb_secret_test';
   const people = new Map<string, Person>();
   const sessions = new Map<string, Session>();
@@ -68,7 +68,7 @@ export async function startHost(url = 'https://online.test'): Promise<Host> {
       iss: `${url}/auth/v1`, sub: person.id, aud: 'authenticated', role: 'authenticated', email: person.email, iat: now(), exp: now() + 3600,
       session_id: session.id, aal: 'aal1', amr: [{ method: 'password', timestamp: session.signedIn }],
     };
-    return { access_token: `${part({ alg: 'none' })}.${part(claims)}.test`, token_type: 'bearer', expires_in: 3600, expires_at: now() + 3600, refresh_token: session.token, user: { id: person.id, email: person.email, user_metadata: person.about } };
+    return { access_token: `${part({ alg: 'none' })}.${part(claims)}.test`, token_type: 'bearer', expires_in: 3600, expires_at: now() + 3600, refresh_token: session.token, user: { id: person.id, email: person.email, created_at: person.made, user_metadata: person.about } };
   };
   const end = async (id: string): Promise<void> => {
     sessions.delete(id);
@@ -112,7 +112,7 @@ export async function startHost(url = 'https://online.test'): Promise<Host> {
       if (body.password !== undefined && weak(body.password)) return wrong(422, 'weak_password');
       if (body.email && [...people.values()].some((p) => p.email === body.email && p.id !== id)) return wrong(422, 'email_exists');
       if (request.method === 'POST') {
-        const made: Person = { id: randomUUID(), about: body.user_metadata ?? {}, email: body.email, password: body.password };
+        const made: Person = { id: randomUUID(), about: body.user_metadata ?? {}, email: body.email, password: body.password, made: new Date().toISOString() };
         await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [made.id, made.email, body.user_metadata ?? {}]);
         people.set(made.id, made);
         return json(200, { id: made.id, email: made.email });

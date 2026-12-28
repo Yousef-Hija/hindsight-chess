@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccounts } from '@/store/accounts';
 import { unpack } from '@/store/arrival';
 import { useLibrary } from '@/store/library';
+import { firstLook, startOnline } from '@/store/online';
 import { useProfile } from '@/store/profile';
 import { navigate, useRoute, type ScreenName } from '@/store/route';
 import { useSettings } from '@/store/settings';
@@ -123,8 +124,9 @@ function Frame() {
   useEffect(() => {
     void load();
     void useTraining.getState().load();
-    // New games of the linked account, unless the last look was just now.
-    void unpack().then(() => useProfile.getState().refresh());
+    startOnline();
+    // New games of the linked account, unless the last look was just now. Another device may have fetched them already.
+    void unpack().then(firstLook).then(() => useProfile.getState().refresh());
   }, [load]);
   // In braces, because newer browsers return a promise here, which React would take for a clean-up.
   useLayoutEffect(() => { main.current?.scrollTo(0, 0); }, [screen, id, who]);

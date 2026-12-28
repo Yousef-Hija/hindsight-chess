@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import type { Outcome } from '@/core/puzzles/log';
 import { getDb } from '@/db/db';
+import { reread } from './reread';
 
 export interface Feat {
   /** "mate2-k3x9q" for a problem, "endgame-lucena" for an ending. */
@@ -46,6 +47,8 @@ interface FeatState {
   load: () => Promise<void>;
   reload: () => Promise<void>;
   record: (id: string, result: Outcome, ms: number, extra?: Extra) => void;
+  /** Takes over what another device or another tab has changed. */
+  take: (ids: string[]) => Promise<void>;
 }
 
 export const useFeats = create<FeatState>((set, get) => ({
@@ -67,5 +70,10 @@ export const useFeats = create<FeatState>((set, get) => ({
     const feat: Feat = { id, best: old ? better(old.best, result) : result, last: result, n: (old?.n ?? 0) + 1, at, ...(solvedAt ? { solvedAt } : {}), ms: Math.round(ms), ...bestExtra(old ?? {}, extra) };
     set((s) => ({ feats: new Map(s.feats).set(id, feat) }));
     void getDb().then((db) => db.put('feats', id, feat));
+  },
+  take: async (ids) => {
+    await get().load();
+    const all = await reread('feats', ids, () => [...get().feats.values()], (f) => f.id);
+    set({ feats: new Map(all.map((f) => [f.id, f])) });
   },
 }));

@@ -51,10 +51,10 @@ export const useReviews = create<ReviewsState>((set, get) => {
     });
   const count = (change: { wanted?: number; finished?: number }) =>
     set((s) => ({ batch: { ...s.batch, wanted: s.batch.wanted + (change.wanted ?? 0), finished: s.batch.finished + (change.finished ?? 0) } }));
-  /** Marks the game so the list can offer to resume. A finished review keeps its status while a deeper one runs. */
+  /** Marks the game so the list can offer to resume, on this device. A finished review keeps its status while a deeper one runs. */
   const markPartial = async (id: string, preset: DepthPreset, done: number, total: number) => {
     const game = useLibrary.getState().get(id);
-    if (game && game.review.state !== 'done') await useLibrary.getState().update([{ ...game, review: { state: 'partial', preset, done, total } }]);
+    if (game && game.review.state !== 'done') await useLibrary.getState().update([{ ...game, review: { state: 'partial', preset, done, total } }], true);
   };
 
   const run = async (id: string): Promise<void> => {

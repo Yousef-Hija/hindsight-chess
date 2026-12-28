@@ -270,6 +270,8 @@ export const useSettings = create<SettingsStore>()(
   ),
 );
 
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === spaced(KEY)) void useSettings.persist.rehydrate(); });
+
 /** Another account in this browser starts out with the same look and options. Only names belong to one person. */
 export function handOnOptions(space: string): void {
   const { usernames: _names, strangersUntil: _asked, ...rest } = knownSettings(useSettings.getState());

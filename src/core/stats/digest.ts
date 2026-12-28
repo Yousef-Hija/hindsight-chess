@@ -103,4 +103,5 @@ export const statusOf = (review: GameReview, seen?: number): ReviewStatus & { st
   state: 'done', preset: review.preset, at: review.at, white: review.sides.w.accuracy, black: review.sides.b.accuracy, digest: digestOf(review), ...(seen ? { seen } : {}),
 });
 
-export const isCurrent = (d: GameDigest | undefined): d is GameDigest => d?.version === DIGEST_VERSION && d.rules === RULES_VERSION;
+/** Made by this version of the app or a newer one, on another device. Newer ones have to stay readable for this one. */
+export const isCurrent = (d: GameDigest | undefined): d is GameDigest => !!d && d.version >= DIGEST_VERSION && d.rules >= RULES_VERSION;

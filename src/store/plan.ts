@@ -8,6 +8,7 @@ import { shelf } from '@/workers/puzzles';
 import { useCareer } from './career';
 import { useFeats } from './feats';
 import { useLibrary } from './library';
+import { firstLook } from './online';
 import { usePractice } from './practice';
 import { useTraining } from './training';
 
@@ -48,6 +49,8 @@ interface PlanState extends StoredPlan {
   /** Puts another task in the place of one. */
   swap: (data: PlanData, id: string) => void;
   setGoal: (goal: Goal | null) => void;
+  /** Takes over what another device or another tab has changed. */
+  take: () => Promise<void>;
 }
 
 export const PLAN_KEY = 'plan';
@@ -85,6 +88,12 @@ export const usePlan = create<PlanState>((set, get) => {
       if (week) keep({ week: swapTask(week, id, { ...data.input, minutes }) });
     },
     setGoal: (goal) => keep({ goal }),
+    take: async () => {
+      await get().load();
+      const before = get();
+      const stored = await (await getDb()).get<StoredPlan>('meta', PLAN_KEY);
+      if (get() === before) set({ ...EMPTY, ...stored });
+    },
   };
 });
 
@@ -127,6 +136,10 @@ export function usePlanData(): PlanData | null {
 export function useNewWeek(data: PlanData | null): void {
   const week = usePlan((s) => s.week);
   useEffect(() => {
-    if (data && week && data.now >= endOf(week)) usePlan.getState().begin(data);
+    if (!data || !week || data.now < endOf(week)) return;
+    let live = true;
+    // Another device may have begun it already.
+    void firstLook().then(() => live && usePlan.getState().week === week && usePlan.getState().begin(data));
+    return () => { live = false; };
   }, [data, week]);
 }

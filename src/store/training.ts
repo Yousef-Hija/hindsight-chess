@@ -6,6 +6,7 @@ import { buildSession, mergePuzzles, puzzlesFrom, type Puzzle, type PuzzleFilter
 import { isNew, schedule, type Grade } from '@/core/training/schedule';
 import type { GameRecord } from '@/core/types';
 import { getDb } from '@/db/db';
+import { reread } from './reread';
 import { redirect, type Route } from './route';
 
 export interface SessionItem {
@@ -34,6 +35,8 @@ interface TrainingState {
   /** Makes the puzzles of a game match its review. */
   sync: (game: GameRecord, review: GameReview) => Promise<void>;
   forget: (gameIds: string[]) => void;
+  /** Takes over what another device or another tab has changed. */
+  take: (store: 'puzzles' | 'attempts', keys: string[]) => Promise<void>;
   /** Schedules a puzzle after an answer. Unknown ids are ignored, so Retry can call it for any mistake. */
   record: (puzzleId: string, grade: Grade) => void;
   start: (title: string, filter: PuzzleFilter, back?: Route) => boolean;
@@ -69,6 +72,11 @@ export const useTraining = create<TrainingState>((set, get) => ({
   forget: (gameIds) => {
     const out = new Set(gameIds);
     set((s) => ({ puzzles: s.puzzles.filter((p) => !out.has(p.gameId)) }));
+  },
+  take: async (store, keys) => {
+    await get().load();
+    if (store === 'puzzles') set({ puzzles: await reread('puzzles', keys, () => get().puzzles, (p) => p.id) });
+    else set({ log: (await reread('attempts', keys, () => get().log, (a) => a.id)).sort((a, b) => a.at - b.at) });
   },
   record: (puzzleId, grade) => {
     const now = Date.now();

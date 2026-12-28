@@ -8,6 +8,7 @@ import type { ColorChar, GameRecord } from '@/core/types';
 import { getDb } from '@/db/db';
 import { openingBook } from '@/workers/services';
 import { useLibrary } from './library';
+import { bringReviews, firstLook, isAway, isOnline } from './online';
 import { useSettings } from './settings';
 import { useTraining } from './training';
 
@@ -15,21 +16,71 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /** The first version of the digest that came with a note of when a review was looked at. */
 const SEEN_SINCE = 3;
 
-/** The stored review of a game under today's rules. When it is missing or damaged, the game counts as not reviewed again. */
-export async function openReview(game: GameRecord): Promise<GameReview | null> {
-  const db = await getDb();
-  const stored = await db.get<GameReview>('reviews', game.id);
-  if (!stored || !isWhole(stored, game.moves.length)) {
-    await useLibrary.getState().update([{ ...game, review: { state: 'none' } }]);
-    return null;
+/** Another device has reviewed the game, but its review can't be had now: `missing` when it hasn't arrived at the server yet. */
+export class ReviewAway extends Error {
+  readonly why: 'unreachable' | 'missing';
+  constructor(why: ReviewAway['why']) {
+    super(why);
+    this.why = why;
   }
-  if (stored.rules === RULES_VERSION) return stored;
+}
+
+/** The review as this device has it. Null when it is missing or damaged. */
+async function storedReview(game: GameRecord): Promise<GameReview | null> {
+  const stored = await (await getDb()).get<GameReview>('reviews', game.id);
+  return stored && isWhole(stored, game.moves.length) ? stored : null;
+}
+
+/** A review under today's rules. Other devices work this out by themselves, so they don't have to hear of it. */
+async function upToDate(game: GameRecord, stored: GameReview): Promise<GameReview> {
+  if (stored.rules >= RULES_VERSION) return stored;
   const book = await openingBook().catch(() => null);
   const review = relabel(game, stored, book);
   // Without the book, book moves are only guessed. That will do for now, but it still counts as old, so the next visit tries again.
   if (!book) return { ...review, rules: stored.rules };
-  await db.put('reviews', game.id, review);
+  await (await getDb()).put('reviews', game.id, review, true);
   return review;
+}
+
+/**
+ * The review of a game under today's rules, fetched from the server if another device has made it. Throws ReviewAway when that
+ * doesn't work. A review that is lost for good counts as never made.
+ */
+export async function openReview(game: GameRecord): Promise<GameReview | null> {
+  let stored = await storedReview(game);
+  if (isOnline() && (!stored || (await isAway(game.id)))) {
+    try {
+      await bringReviews([game.id]);
+    } catch {
+      if (!stored) throw new ReviewAway('unreachable');
+    }
+    stored = await storedReview(game);
+    if (!stored) throw new ReviewAway('missing');
+    if (game.userColor) await useTraining.getState().sync(game, stored);
+  }
+  if (stored) return upToDate(game, stored);
+  await useLibrary.getState().update([{ ...game, review: { state: 'none' } }]);
+  return null;
+}
+
+const FEW = 20;
+/** Goes through the reviews of many games. Those that are on other devices only are fetched a few at a time, and left out if that fails. */
+async function eachReview(games: readonly GameRecord[], work: (game: GameRecord, review: GameReview) => Promise<void>): Promise<void> {
+  for (let i = 0; i < games.length; i += FEW) {
+    const part = games.slice(i, i + FEW).map((g) => useLibrary.getState().get(g.id)).filter((g) => g?.review.state === 'done') as GameRecord[];
+    if (isOnline()) {
+      const missing: string[] = [];
+      for (const g of part) if (!(await storedReview(g)) || (await isAway(g.id))) missing.push(g.id);
+      await bringReviews(missing).catch(() => {});
+    }
+    for (const { id } of part) {
+      const game = useLibrary.getState().get(id);
+      if (game?.review.state !== 'done') continue;
+      const stored = await storedReview(game);
+      const review = stored ? await upToDate(game, stored) : isOnline() ? null : await openReview(game);
+      if (review) await work(game, review);
+    }
+  }
 }
 
 /** Files a finished review: its summary goes on the game, its errors and traps become puzzles. */
@@ -59,12 +110,11 @@ export function refreshDerived(): Promise<void> {
   return (refreshing ??= (async () => {
     await useLibrary.getState().load();
     await useTraining.getState().load();
-    const stale = useLibrary.getState().games.filter((g) => g.review.state === 'done' && !isCurrent(g.review.digest));
-    for (const { id } of stale) {
-      const game = useLibrary.getState().get(id);
-      const review = game && (await openReview(game));
-      if (review) await absorb(game, review);
-    }
+    const stale = (): GameRecord[] => useLibrary.getState().games.filter((g) => g.review.state === 'done' && !isCurrent(g.review.digest));
+    if (!stale().length) return;
+    // Another device may have done it already.
+    await firstLook();
+    await eachReview(stale(), absorb);
   })().finally(() => { refreshing = null; }));
 }
 
@@ -73,10 +123,7 @@ async function chooseSides(games: readonly GameRecord[], sideFor: (g: GameRecord
   const changed = games.filter((g) => sideFor(g) !== g.userColor).map((g) => ({ ...g, userColor: sideFor(g) }));
   if (!changed.length) return;
   await useLibrary.getState().update(changed);
-  for (const g of changed) {
-    const review = g.review.state === 'done' && (await openReview(g));
-    if (review) await useTraining.getState().sync(g, review);
-  }
+  await eachReview(changed, (g, review) => useTraining.getState().sync(g, review));
 }
 
 export async function chooseSide(id: string, color: ColorChar | null): Promise<void> {

@@ -9,7 +9,7 @@ import type { Answer } from '@/core/training/activity';
 import type { Puzzle } from '@/core/training/puzzles';
 import type { GameRecord, ReviewStatus } from '@/core/types';
 import type { Step, StoreName, Touch } from '@/db/db';
-import { docOf, VALUES } from '@/db/marks';
+import { awayKey, docOf, VALUES } from '@/db/marks';
 import { mergeFeats, type Feat } from '@/store/feats';
 import { isAnswer, isFeat, isGame, isMix, isPlan, isPuzzle, isRating, isReviewOf, isRun, isSolve, linkOf, only } from '@/store/known';
 import type { StoredPlan } from '@/store/plan';
@@ -74,9 +74,11 @@ export function mergeGames(here: GameRecord, there: GameRecord, base: unknown): 
 
 const game: Kind<GameRecord> = {
   read: (step, id) => step.get('games', id),
-  write: async (step, id, next) => {
+  write: async (step, id, next, now) => {
     if (next) {
-      step.put('games', id, next);
+      // A review that is half done here can still be finished here.
+      const half = now?.review.state === 'partial' && next.review.state === 'none';
+      step.put('games', id, half ? { ...next, review: now.review } : next);
       return [{ store: 'games', keys: [id] }];
     }
     // Whatever belongs to a game goes with it.
@@ -119,8 +121,6 @@ const review: Kind<GameReview> = {
   merge: (here, there) => (here.at > there.at || (here.at === there.at && here.rules > there.rules) ? here : there),
 };
 
-/** Where the announcement of a review is noted that this device has not fetched yet. */
-export const awayKey = (id: string): string => `away/${id}`;
 /** Where something is noted that came without its game. The game may still come. */
 export const strayKey = (doc: string): string => `stray/${doc}`;
 

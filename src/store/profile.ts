@@ -5,9 +5,11 @@ import { readMonth, readMonths, readProfile, readStats, type SiteProfile, type S
 import { fromGames, RATING } from '@/core/puzzles/rating';
 import { BRIEF_VERSION, type Brief } from '@/core/stats/brief';
 import { getDb } from '@/db/db';
+import { deletedGames } from '@/db/marks';
 import { openingBook } from '@/workers/services';
 import { claimName } from './derived';
 import { useLibrary } from './library';
+import { firstLook } from './online';
 import { usePractice } from './practice';
 import { useReviews } from './reviews';
 
@@ -73,6 +75,8 @@ interface ProfileState {
   adopt: (link: Pick<Link, 'name' | 'add' | 'review'>) => Promise<void>;
   /** Forgets the account. Games in the library stay. */
   disconnect: () => Promise<void>;
+  /** Takes over what another device or another tab has changed. */
+  take: () => Promise<void>;
 }
 
 export const LINK_KEY = 'chesscom';
@@ -99,8 +103,10 @@ interface Haul {
   reviews: number;
   /** The first look was cut short: its newest months are read again, because the games themselves are not in the store. */
   again: boolean;
+  /** Games from before this moment were dealt with on another device. */
+  since: number;
 }
-const NOTHING: Haul = { known: new Set(), games: 0, reviews: 0, again: false };
+const NOTHING: Haul = { known: new Set(), games: 0, reviews: 0, again: false, since: 0 };
 
 let control: AbortController | null = null;
 let running: Promise<void> | null = null;
@@ -128,7 +134,9 @@ export const useProfile = create<ProfileState>((set, get) => {
       set((s) => ({ busy: { note: `Reading ${monthName(key)}`, done: (i + 0.3) / keys.length, quiet: s.busy?.quiet ?? false } }));
       const month = await readMonth(link.name, key, book, Math.max(0, left), { signal });
       signal.throwIfAborted();
-      const fresh = month.games.filter((g) => !haul.known.has(g.id));
+      // What was deleted on purpose doesn't come back.
+      const gone = await deletedGames(db, month.games.map((g) => g.id));
+      const fresh = month.games.filter((g) => !haul.known.has(g.id) && !gone.has(g.id) && g.playedAt >= haul.since);
       if (fresh.length) {
         const saved = await useLibrary.getState().add(fresh);
         added.push(...saved.map((g) => g.id));
@@ -153,9 +161,10 @@ export const useProfile = create<ProfileState>((set, get) => {
     // New months would push the oldest ones out of the wanted number otherwise.
     const link = { ...old, stats, months, wanted: old.months.length ? old.wanted + Math.max(0, months.length - old.months.length) : YEAR };
     await keep(link);
-    const news = await readMissing(link, signal, { known, games: old.add ? (old.at ? NEW_GAMES : FIRST_GAMES) : 0, reviews: old.review ? FIRST_REVIEWS : 0, again: !old.at });
+    const before = !!old.at || !!old.since;
+    const news = await readMissing(link, signal, { known, games: old.add ? (before ? NEW_GAMES : FIRST_GAMES) : 0, reviews: old.review ? FIRST_REVIEWS : 0, again: !old.at, since: old.at || !old.since ? 0 : old.since - DAY });
     await keep({ ...get().link!, at: Date.now() });
-    set({ news: old.at ? news : [] });
+    set({ news: before ? news : [] });
   };
 
   /** One thing at a time. What was read before an error stays. */
@@ -262,6 +271,26 @@ export const useProfile = create<ProfileState>((set, get) => {
       const db = await getDb();
       await db.delete('meta', [LINK_KEY]);
       await db.clear('archives');
+    },
+    take: async () => {
+      const known = get().loaded;
+      await get().load();
+      // Not before it is known which games are there already.
+      const ask = (): void => void firstLook().then(() => get().refresh());
+      if (!known) return ask();
+      const db = await getDb();
+      const link = (await db.get<Link>('meta', LINK_KEY)) ?? null;
+      const old = get().link;
+      if (!link && !old) return;
+      if (link && link.name === old?.name) return set({ link: { ...old, add: link.add, review: link.review } });
+      control?.abort();
+      await running;
+      // The other account may have stored something until it was stopped.
+      await db.clear('archives');
+      if (link) await db.put('meta', LINK_KEY, link, true);
+      else await db.delete('meta', [LINK_KEY], true);
+      set({ link, briefs: [], news: [], error: null });
+      ask();
     },
   };
 });
