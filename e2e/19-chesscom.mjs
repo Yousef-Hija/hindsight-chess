@@ -56,6 +56,8 @@ async function desktop() {
     await insights('');
     check(await tile('Games') === '60' && await tile('Games', 2) === `${all.win} won, ${all.draw} drew, ${all.loss} lost`, 'the overview counts every game, not only those in the library');
     check(await tile('Score') === percent(share(all)) && await tile('Blitz rating') === String(blitz.at(-1).mine), 'with score and rating');
+    // This part needs the list of openings, which comes over the network.
+    await region('What stands out').waitFor();
     check(await region('What stands out').locator('li').count() >= 3, 'and says what stands out');
     const scored = games.filter((g) => g.raw.accuracies);
     const accuracy = scored.reduce((n, g) => n + g.raw.accuracies[g.side === 'w' ? 'white' : 'black'], 0) / scored.length;
