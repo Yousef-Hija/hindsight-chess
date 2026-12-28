@@ -3,7 +3,7 @@
 Hindsight reviews your chess games in the browser. Import a game or play one, and Stockfish looks at every move.
 You get a label for each move, a coach who explains it out loud, and puzzles made from your own mistakes. Link your Chess.com account, and
 Hindsight sees what costs you points and makes a training plan from it. Over a million more puzzles train every theme, each with its
-difficulty as an Elo range. There is no server: games, reviews and training stay on your device.
+difficulty as an Elo range. Everything is worked out on your device, and it stays there unless you make an account for all your devices.
 
 **[Open the app](https://yousef-hija.github.io/hindsight-chess/)**, or run it yourself as described below.
 
@@ -11,7 +11,7 @@ difficulty as an Elo range. There is no server: games, reviews and training stay
 
 ## Start
 
-You need Node.js 22.12 or newer.
+You need Node.js 22.18 or newer.
 
 ```bash
 npm install
@@ -44,7 +44,7 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **My plan** | Three things to work on, the numbers behind them, and small tasks for each day of the week. See [below](#my-plan). |
 | **Openings** | An explorer of the openings you play, with your results after every move. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
-| **Accounts** | Several people can share a browser, each with their own games, results and options. See [below](#accounts). |
+| **Accounts** | One account on all your devices, or several in one browser, each with their own games, results and options. See [below](#accounts). |
 | **Customise** | 13 ready-made looks, or your own mix of boards, pieces, labels and colours. |
 
 Press `?` in the app for the keyboard shortcuts. `M` lets you type a move instead of dragging a piece.
@@ -162,7 +162,7 @@ after a click on "Yes, that's me" it reads what anyone can see there: ratings, r
 - **Statistics** come from all of these games at once. They don't need a review.
 - **The library** gets your 30 newest games, and from then on every new one. The last ten are reviewed in the background, if you like.
 - **Later visits** look for new games by themselves, at most once an hour.
-- **Unlinking** removes the statistics from this browser. Games in your library stay.
+- **Unlinking** removes the statistics. Games in your library stay.
 
 No password is needed, because nothing private is read.
 
@@ -202,16 +202,33 @@ It works without a Chess.com account as well: it then begins with puzzles and en
 
 ## Accounts
 
-You can use everything without an account. Make one under **Account** if others use the same browser, or if you want to take your games
-along to another device. It takes over what you have done so far.
+You can use everything without an account. Make one under **Account** if you want your games on all your devices, or if others use the
+same browser. It takes over what you have done so far.
 
-- **Name and picture.** A piece on a colour, or a photo, which stays in your browser like everything else.
-- **Password, if you like.** It keeps others who use this browser out of your account. It doesn't encrypt anything: someone who knows
-  their way around the browser's storage can still read it. Only a stretched hash of the password is kept (PBKDF2, 600,000 rounds), so
-  nobody can look it up for you either.
-- **On another device.** Save the account as a file, and open the file there when you create the account. Later files add only what is missing.
+**On all your devices.** Sign in with your name and your password, on as many devices as you like. Games, reviews, results, options, your
+plan and the link to Chess.com come along.
 
-There is no server behind these accounts, so they don't follow you by themselves.
+- **Without a connection** everything works as always. What you do is kept on the device and goes to the others later.
+- **The recovery code** comes when you make the account. It lets you choose a new password if you forget yours. You are never asked for an
+  email address, so keep the code in a safe place: without it nobody can help you.
+- **After a new password**, your other devices ask for it.
+- **Signing out** can leave a copy on the device, behind your password, or remove everything from it.
+
+**Only in this browser.** Such an account never leaves the device, and a password is up to you. You can put the account online later, or save
+it as a file and open the file when you create an account on another device. Later files add only what is missing.
+
+A password keeps others who use the browser out of your account. It doesn't encrypt what is stored on the device: someone who knows
+their way around the browser's storage can still read it. The browser only keeps a stretched hash of it (PBKDF2, 600,000 rounds).
+
+### What the server knows
+
+Online accounts of the public site are kept in a [Supabase](https://supabase.com) project in Ireland: your name and picture, games, reviews,
+results and options, the link to Chess.com, and hashes of your password and your recovery code. Whoever runs the site can see all of this apart from
+the password and the code. Other visitors can't. To stop abuse, the server also counts for up to three days how often accounts are made or recovered from
+one network address, which it only stores as a hash.
+
+**Delete this account** removes all of it from the server and from the device at once. An account holds 30 MB. That is
+room for about 3,000 games with their reviews.
 
 ## How moves are judged
 
@@ -305,14 +322,51 @@ npm run build
   Its `detail` holds the `blob` and the `name`.
 
 The app only contacts `api.chess.com` and `lichess.org`, and only when you import by username or have linked your Chess.com account.
+Accounts for all devices also contact their server. Without one, nobody's browser does.
+
+### A server of your own
+
+A copy of the app uses the accounts of the public site until you give it a project of its own, or none. With an empty address in
+[`src/config/online.ts`](src/config/online.ts) it offers only accounts that stay in the browser. For a project of your own:
+
+1. Make one on [supabase.com](https://supabase.com). The free plan is enough, but it pauses a project after a week without visitors. The app then goes on
+   as it does without a connection, until you start the project again on their website.
+2. Put its address and its publishable key into [`src/config/online.ts`](src/config/online.ts), and the address into the content policy in
+   [`public/_headers`](public/_headers) and [`vercel.json`](vercel.json).
+3. Set up the database and the server function with the [Supabase CLI](https://supabase.com/docs/guides/local-development):
+
+```bash
+npx supabase login
+```
+
+```bash
+npx supabase link --project-ref your-project
+```
+
+```bash
+npx supabase db push --remote
+```
+
+```bash
+npx supabase functions deploy account
+```
+
+This checks the result from the outside. It makes two accounts, tries every way in and out, and deletes them again:
+
+```bash
+npm run online:check
+```
+
+The row in the table `hindsight.limits` says how much an account may hold, and how many can be made in a day.
 
 ## Checks
 
 | Command | What it runs |
 | --- | --- |
-| `npm test` | Unit tests: rules, PGN, import, every label, scores, coaches, speech, training, statistics, the plan, storage, accounts, exports, backup |
+| `npm test` | Unit tests: rules, PGN, import, every label, scores, coaches, speech, training, statistics, the plan, storage, accounts, exports, backup, and online accounts on a Postgres inside the test |
 | `npm run test:engine` | The engine code against the real Stockfish: mates, order of lines, time caps, cancelling, strength |
 | `npm run test:e2e` | The app in a browser: every screen, accessibility, offline use, and what happens when things fail |
+| `npm run online:check` | The server of the online accounts, from the outside |
 | `npm run corpus -- games=20` | Reviews real games and lists every Brilliant, Great and Tricky move, to check for false positives |
 
 The browser tests need a browser once (`npx playwright install chromium`) and a build (`npm run build`), which they serve themselves.
@@ -327,9 +381,11 @@ src/core       everything that thinks, without React or the browser: also runs i
 src/audio      sounds and speech
 src/workers    Stockfish, Maia, the voices and the GIF encoder off the main thread
 src/store      app state and storage
+src/online     accounts for all devices: signing in, and keeping devices in step
 src/ui         board, screens, charts
 src/share      review picture and GIF
 src/offline    service worker
+supabase       the server of the online accounts: rules of the database, and one function
 public         engine, Maia networks, opening book, puzzles, problems, surfaces of the boards
 ```
 

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ONLINE } from '@/config/online';
 import { addressOf, codeHash, newCode, nameKey, passwordProblem, readCode, tidyName } from '../supabase/functions/account/names';
 import { contract } from './online/contract';
 import { startHost, type Host } from './online/host';
@@ -46,6 +48,15 @@ describe('names, passwords and codes', () => {
     expect(readCode('K7QW-M3XP')).toBeNull();
     expect(readCode('UUUU-UUUU-UUUU-UUUU-UUUU')).toBeNull();
     expect(await codeHash(code)).toBe(await codeHash(code.toLowerCase()));
+  });
+});
+
+describe('where the app may connect to', () => {
+  it('includes the server, whoever hosts the site', () => {
+    const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+    const policies = [read('public/_headers'), read('vercel.json')].map((t) => /default-src 'none';[^"\n]*/.exec(t)?.[0]);
+    expect(policies[0]).toContain(` ${ONLINE.url};`);
+    expect(policies[1]).toBe(policies[0]);
   });
 });
 

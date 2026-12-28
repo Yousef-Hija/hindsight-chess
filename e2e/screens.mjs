@@ -13,7 +13,7 @@ async function typed(page, move) {
 }
 
 const onlyHere = (page) => page.getByRole('button', { name: /^Only in this browser/ }).click();
-/** The accounts change everything after them, so they come last. */
+/** One account, from the form that makes it to the way back in. */
 const ACCOUNTS = [
   ['account, new', '#account', (page) => page.getByRole('button', { name: 'Open the file' }).waitFor()],
   ['account, new, only here', '#account', async (page) => { await onlyHere(page); await page.getByRole('switch', { name: 'Password' }).check(); }],
@@ -32,7 +32,7 @@ const ACCOUNTS = [
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
     await page.getByRole('button', { name: /^Sam/ }).click();
-    await page.getByLabel('Password').waitFor();
+    await page.getByRole('listitem').getByLabel('Password', { exact: true }).waitFor();
   }],
   ['welcome back', '#home', async (page) => { await page.getByRole('button', { name: /^Sam/ }).click(); await page.getByLabel('Password').waitFor(); }],
 ];
@@ -155,12 +155,10 @@ const loseReview = (page, id) => page.evaluate(async (key) => {
   db.close();
 }, id);
 
-/** Opens every screen in one look and checks it. */
+/** Opens every screen in one look and checks it. The accounts have a browser of their own, beside all the rest. */
 export async function everyScreen({ dark = false, mobile = false }) {
   const problems = [];
   let screens = 0;
-  const server = await startServer();
-  const { browser, context, page } = await launch({ dark, mobile, bypassCSP: true, serviceWorkers: 'block', ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } });
   const visit = async (page, list) => {
     for (const [name, hash, act] of list) {
       await page.goto('about:blank');
@@ -171,11 +169,11 @@ export async function everyScreen({ dark = false, mobile = false }) {
       screens++;
     }
   };
-  try {
-    await server.join(context);
+  const look = { dark, mobile, bypassCSP: true, serviceWorkers: 'block', ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } };
+
+  const pages = async ({ context, page }) => {
     await visit(page, EMPTY);
-    const id = await seed(page, 'trap', 'club');
-    const all = SCREENS(id);
+    const all = SCREENS(await seed(page, 'trap', 'club'));
     // Several pages work through one list, each taking the next screen.
     await Promise.all(Array.from({ length: PAGES }, async () => {
       const own = await context.newPage();
@@ -187,6 +185,11 @@ export async function everyScreen({ dark = false, mobile = false }) {
     await chesscom(context);
     await linkAda(page, BASE);
     await visit(page, LINKED);
+  };
+  const accounts = async ({ context, page }, server) => {
+    await server.join(context);
+    page.setDefaultTimeout(10_000);
+    const id = await seed(page, 'trap', 'club');
     await visit(page, ACCOUNTS);
     // Back in, and then a tab that doesn't know the password yet.
     await page.getByLabel('Password').fill('knight7');
@@ -200,9 +203,13 @@ export async function everyScreen({ dark = false, mobile = false }) {
     server.back(context);
     await server.host.db.query('delete from auth.sessions');
     await visit(page, ENDED);
+  };
+
+  const [one, two, server] = await Promise.all([launch(look), launch(look), startServer()]);
+  try {
+    await Promise.all([pages(one), accounts(two, server)]);
   } finally {
-    await browser.close();
-    await server.host.close();
+    await Promise.all([one.browser.close(), two.browser.close(), server.host.close()]);
   }
   if (problems.length) console.log(problems.join('\n'));
   check(problems.length === 0, `${screens} screens pass the axe rules and fit the page (${problems.length} problems)`);

@@ -1,0 +1,6 @@
+# For the Supabase CLI. The README says how to set up a project of your own.
+project_id = "hindsight"
+
+# The function looks at who is asking by itself: whoever makes an account has no pass yet.
+[functions.account]
+verify_jwt = false

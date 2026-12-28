@@ -2,11 +2,11 @@
   "name": "hindsight-chess",
   "version": "1.0.0",
   "private": true,
-  "description": "Hindsight: a chess game review platform that runs entirely in the browser.",
+  "description": "Hindsight: a chess game review platform in the browser, with coaches, puzzles and a training plan.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "assets": "node scripts/copy-assets.mjs",

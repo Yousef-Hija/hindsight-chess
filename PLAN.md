@@ -2,7 +2,8 @@
 
 Hindsight is a chess game review platform that runs entirely in the browser: import a game, let a
 Stockfish worker pool analyse it, then walk through it with a coach, retry your mistakes, and train on them.
-There is no server. Games, evaluations and training state live in IndexedDB.
+Games, evaluations and training state live in IndexedDB. The only server is for accounts that are used on several devices, and the
+app doesn't need it.
 
 ## Facts checked before planning
 
@@ -351,6 +352,31 @@ with a deeper search.
   deleted elsewhere stops storing and says why.
 - **Moving.** The file is the usual backup with name and picture. A new account takes it in before the page loads again and unpacks it there.
 
+## Accounts on all devices
+
+- **The device comes first.** An online account is one of the accounts above, with a server behind it. Everything is still read from and written
+  to the device, so nothing waits for the network, and all of it works without one. The code for the server is only loaded for such an account.
+- **Everything is a document** of a kind, with an id: a game, a review, the results of a day, the options. The app packs it, and the server
+  doesn't look inside. It numbers the changes of an account, so a device asks for what is new since the last number that it has seen.
+- **Marks.** Whatever changes the storage leaves a mark in the same transaction. A few seconds later the marked documents are compared
+  with what was sent last, and those that differ are sent. A tab that is closed too early loses nothing: the mark is still there next time.
+- **Nothing is overwritten unseen.** The server takes changes only from a device that knows all the others. One that is behind fetches first.
+  If both have changed the same document, a rule for its kind puts them together: results of both count, the later review wins, and an
+  option that was changed here stays while the others come from there. A test lets three devices work in random order, with
+  lost answers and tabs that close half way, and in the end all three hold the same.
+- **Reviews are fetched when they are opened**, because they take most of the space. The latest ones come ahead of time, unless the device saves data.
+- **No email address.** The mail that comes with a free project only reaches its owner, so a forgotten password is replaced with a recovery code instead.
+  Supabase Auth wants an address all the same. It gets one that is made from the name and that no mail can reach.
+- **Safety.** The tables are in a part of the database that the web API doesn't show. The only ways in are a few functions that look at who is
+  asking, and at whether the server still knows the session: a device that was signed out gets nothing from that moment on. A new recovery
+  code or a deletion needs a password that was typed in the last ten minutes. New accounts and tries with a code are counted per
+  visitor, and poor passwords are refused.
+- **Limits.** The free plan holds 500 MB. An account may take 30 MB, one document 256 KB, and new accounts end before the database is full.
+  Whatever doesn't fit stays on the device, and the app says so.
+- **The server can sleep.** A free project pauses after a week without visitors. Then the app behaves as without a connection.
+- **Tests without the server.** The unit tests and the browser tests run the real rules on a Postgres inside the test, next to the real server
+  function and an imitation of Supabase Auth. The same list of checks runs against the real project with `npm run online:check`.
+
 ## Coaches and their voices
 
 - **Characters of our own.** People asked for the voices of famous players and for a famous cat. Voices, names and faces belong to the people
@@ -378,7 +404,7 @@ with a deeper search.
   the same game, so nothing is imported twice.
 - **Offline.** The service worker keeps files by name and content hash, so an update downloads only what changed, and the old version
   stays whole until the reader reloads. It also adds the headers that engine threads need.
-- **Content policy.** Scripts, workers and fonts only from the site itself, connections only to Chess.com and Lichess.
+- **Content policy.** Scripts, workers and fonts only from the site itself, connections only to Chess.com, Lichess and the server of the online accounts.
 - **Three board layouts:** panel below the board, panel beside it, and a compact one for phones held sideways. A test checks that the
   board, both clocks and the buttons are in view together on eight window sizes.
 - **Without a mouse or without seeing the board.** Every screen passes the axe rules (WCAG 2.2 AA) in dark, light and on a phone. Moves can be
@@ -430,6 +456,13 @@ Phases, each with its tests and a look at the running app:
 16. **Voices.** Natural speech on the device, with fallbacks for every browser.
 17. **Coaches.** Ten characters with portraits, words and voices of their own, chosen anywhere in the app.
 18. **Opponents.** Play against any of them, with remarks at the board.
+
+## Fourth stage: one account on every device
+
+19. **Server.** Rules of the database and one function, tested on a Postgres inside the unit tests before anything goes to the real project.
+20. **Keeping in step.** Documents, marks, rounds, rules for changes on both sides, tests in random order.
+21. **Screens.** Make an account, sign in, recovery code, state of the account, signing out, deleting.
+22. **For real.** A browser test with three devices, then the same checks against the real project, and the public site.
 
 ## Design direction
 
