@@ -32,6 +32,8 @@ export interface Account {
   lock?: Lock;
   /** Stays signed in after the browser is closed, although it has a password. */
   stay: boolean;
+  /** Set for an account that all devices share. `user` is its id on the server. */
+  online?: { user: string };
 }
 
 export interface Registry {
@@ -59,7 +61,8 @@ function knownAccount(raw: unknown): Account | null {
   if (!a || !isText(a.id) || !isText(a.name) || typeof a.space !== 'string') return null;
   const face = knownFace(a.face);
   const lock = a.lock && isText(a.lock.salt) && isText(a.lock.hash) && a.lock.rounds > 0 ? { lock: { salt: a.lock.salt, hash: a.lock.hash, rounds: a.lock.rounds } } : {};
-  return { id: a.id, name: a.name, face, space: a.space, made: Number(a.made) || 0, seen: Number(a.seen) || 0, stay: a.stay === true, ...lock };
+  const online = isText(a.online?.user) ? { online: { user: a.online.user } } : {};
+  return { id: a.id, name: a.name, face, space: a.space, made: Number(a.made) || 0, seen: Number(a.seen) || 0, stay: a.stay === true, ...lock, ...online };
 }
 
 /** The list as it was stored. Whatever can't be read is left out. */
@@ -86,8 +89,11 @@ export const loadRegistry = (): Registry => readRegistry(stored(REGISTRY_KEY));
 
 export const spaceOf = (r: Registry): string => r.accounts.find((a) => a.id === r.active)?.space ?? r.guest;
 
+const atStart = loadRegistry();
 /** The part of the storage that this page works with. */
-export const SPACE: string = spaceOf(loadRegistry());
+export const SPACE: string = spaceOf(atStart);
+/** Whether that part belongs to an account that other devices share. */
+export const SHARED: boolean = atStart.accounts.some((a) => a.id === atStart.active && a.online);
 
 /** The name of something in a part of the storage. */
 export const spaced = (name: string, space = SPACE): string => (space ? `${name}-${space}` : name);

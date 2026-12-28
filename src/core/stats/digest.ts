@@ -7,7 +7,7 @@ import { SERIOUS_ERRORS, ERROR_LABELS, type LabelId } from '@/config/labels';
 import { diagnose, type Theme } from '../coach/ideas';
 import { accuracyOf, movesByArea } from '../review/scores';
 import type { GameReview, MoveReview, SkillArea } from '../review/types';
-import type { ColorChar } from '../types';
+import type { ColorChar, ReviewStatus } from '../types';
 
 /** Bump when the shape or meaning changes: digests are then rebuilt from the stored reviews. */
 export const DIGEST_VERSION = 3;
@@ -96,6 +96,11 @@ export const digestOf = (review: GameReview): GameDigest => ({
   version: DIGEST_VERSION, rules: review.rules,
   early: review.moves.slice(0, EARLY_PLIES).map((m) => LETTERS[m.label]).join(''),
   sides: { w: sideDigest(review, 'w'), b: sideDigest(review, 'b') },
+});
+
+/** What a game says about its review. `seen` is when somebody looked at it first. */
+export const statusOf = (review: GameReview, seen?: number): ReviewStatus & { state: 'done' } => ({
+  state: 'done', preset: review.preset, at: review.at, white: review.sides.w.accuracy, black: review.sides.b.accuracy, digest: digestOf(review), ...(seen ? { seen } : {}),
 });
 
 export const isCurrent = (d: GameDigest | undefined): d is GameDigest => d?.version === DIGEST_VERSION && d.rules === RULES_VERSION;

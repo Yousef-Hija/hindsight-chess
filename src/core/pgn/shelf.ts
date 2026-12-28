@@ -14,7 +14,7 @@ function sameStart(a: GameRecord, b: GameRecord): boolean {
 }
 
 /** How well an export knows its game: the exact start counts most, then the clocks. */
-const detail = (g: GameRecord): number => (startOf(g.headers)?.exact ? 2 : 0) + (g.moves.some((m) => m.clock !== undefined) ? 1 : 0);
+export const detail = (g: GameRecord): number => (startOf(g.headers)?.exact ? 2 : 0) + (g.moves.some((m) => m.clock !== undefined) ? 1 : 0);
 
 /** A game that comes in again keeps its place, its side and its review. The better informed copy supplies the rest. */
 const merge = (old: GameRecord, again: GameRecord): GameRecord => ({

@@ -3,31 +3,46 @@
  * sandboxed frames) so the app still works for the session.
  */
 import { deleteDB, openDB, type IDBPDatabase } from 'idb';
-import { SPACE, spaced } from './space';
+import { marksOf, SHARED_STORES, type Mark } from './marks';
+import { SHARED, SPACE, spaced } from './space';
 
 /**
  * `puzzles` and `attempts` belong to the reader's own mistakes, `solves`, `runs` and `mixes` to rated puzzles, and `feats` to
  * problems and endgames. `archives` holds lists of games from chess sites, a month at a time. `meta` holds single values.
+ * An account that is online as well has `marks` on what still has to be sent, and notes in `sync` on what the server has.
  */
-export type StoreName = 'games' | 'reviews' | 'evals' | 'puzzles' | 'attempts' | 'solves' | 'runs' | 'mixes' | 'feats' | 'archives' | 'meta';
+export type StoreName = 'games' | 'reviews' | 'evals' | 'puzzles' | 'attempts' | 'solves' | 'runs' | 'mixes' | 'feats' | 'archives' | 'meta' | 'marks' | 'sync';
+
+/** Works on several stores in one go: all of it happens, or nothing. Wait for nothing else in between, or the browser ends it. */
+export interface Step {
+  get<T>(store: StoreName, key: string): Promise<T | undefined>;
+  /** Everything with a key from `from` up to `to`. */
+  range<T>(store: StoreName, from: string, to: string): Promise<T[]>;
+  put(store: StoreName, key: string, value: unknown): void;
+  delete(store: StoreName, key: string): void;
+}
 
 export interface Db {
   readonly persistent: boolean;
   get<T>(store: StoreName, key: string): Promise<T | undefined>;
   getMany<T>(store: StoreName, keys: string[]): Promise<(T | undefined)[]>;
   all<T>(store: StoreName): Promise<T[]>;
-  put<T>(store: StoreName, key: string, value: T): Promise<void>;
-  putMany<T>(store: StoreName, entries: [string, T][]): Promise<void>;
-  delete(store: StoreName, keys: string[]): Promise<void>;
+  keys(store: StoreName): Promise<string[]>;
+  /** `quiet` for what other devices don't have to hear about, because they can work it out themselves. */
+  put<T>(store: StoreName, key: string, value: T, quiet?: boolean): Promise<void>;
+  putMany<T>(store: StoreName, entries: [string, T][], quiet?: boolean): Promise<void>;
+  delete(store: StoreName, keys: string[], quiet?: boolean): Promise<void>;
   clear(store: StoreName): Promise<void>;
   count(store: StoreName): Promise<number>;
+  /** Leaves no marks by itself. */
+  change<T>(stores: StoreName[], work: (step: Step) => Promise<T>): Promise<T>;
   /** Lets go of the storage. */
   close(): void;
 }
 
 const NAME = 'hindsight';
-const VERSION = 2;
-const STORES: StoreName[] = ['games', 'reviews', 'evals', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta'];
+const VERSION = 3;
+const STORES: StoreName[] = ['games', 'reviews', 'evals', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta', 'marks', 'sync'];
 
 const named = (e: unknown, ...names: string[]): boolean => e instanceof Error && names.includes(e.name);
 
@@ -76,6 +91,19 @@ let reportUnsaved: () => void = () => {};
 /** Called when something could not be stored and will be gone once the page closes. */
 export const onUnsaved = (handler: () => void): void => void (reportUnsaved = handler);
 
+/** Entries that have changed. */
+export interface Touch {
+  store: StoreName;
+  keys: string[];
+}
+let marking = SHARED;
+/** Begins to leave marks when an account goes online while the page is open, and ends it when it stays here. */
+export const setMarking = (on: boolean): void => void (marking = on);
+let reportTouch: (touch: Touch) => void = () => {};
+/** Called after a change that other devices have to hear about. */
+export const onTouch = (handler: (touch: Touch) => void): void => void (reportTouch = handler);
+const marksFor = (store: StoreName, keys: string[], quiet = false): Mark[] => (marking && !quiet ? marksOf(store, keys) : []);
+
 class IdbBackend implements Db {
   readonly persistent = true;
   /** What could not be stored, by store and key. The app works with it as if it were. */
@@ -92,13 +120,30 @@ class IdbBackend implements Db {
     }
   }
 
-  private write(store: StoreName, entries: [string, unknown][]): Promise<void> {
+  private write(store: StoreName, entries: [string, unknown][], marks: Mark[]): Promise<void> {
     return this.use(async (db) => {
-      const tx = db.transaction(store, 'readwrite');
+      const tx = db.transaction(marks.length ? [store, 'marks'] : store, 'readwrite');
       // The transaction reports what went wrong with any of them.
-      for (const [k, v] of entries) tx.store.put(v, k).catch(() => {});
+      for (const [k, v] of entries) tx.objectStore(store).put(v, k).catch(() => {});
+      for (const m of marks) tx.objectStore('marks').put(m, m.doc).catch(() => {});
       await tx.done;
     });
+  }
+
+  /** When space runs out, the evaluations go first: they can be worked out again. */
+  private async pressed<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (e) {
+      if (!named(e, 'QuotaExceededError')) throw e;
+      await this.clear('evals');
+      return work();
+    }
+  }
+
+  /** What isn't stored, of one store. */
+  private looseIn(store: StoreName): [string, unknown][] {
+    return [...this.loose].filter(([id]) => id.startsWith(`${store} `)).map(([id, v]) => [id.slice(store.length + 1), v]);
   }
 
   async get<T>(store: StoreName, key: string): Promise<T | undefined> {
@@ -117,43 +162,94 @@ class IdbBackend implements Db {
     if (!this.loose.size) return this.use((db) => db.getAll(store));
     const [keys, values] = await this.use((db) => Promise.all([db.getAllKeys(store), db.getAll(store) as Promise<T[]>]));
     const every = new Map(keys.map((k, i) => [String(k), values[i]]));
-    for (const [id, v] of this.loose) if (id.startsWith(`${store} `)) every.set(id.slice(store.length + 1), v as T);
+    for (const [k, v] of this.looseIn(store)) every.set(k, v as T);
     return [...every.values()];
   }
-  put<T>(store: StoreName, key: string, value: T): Promise<void> {
-    return this.putMany(store, [[key, value]]);
+  async keys(store: StoreName): Promise<string[]> {
+    const keys = await this.use((db) => db.getAllKeys(store));
+    return [...new Set([...keys.map(String), ...this.looseIn(store).map(([k]) => k)])];
   }
-  /** Stores entries together. When space runs out, the evaluations go first: they can be worked out again. */
-  async putMany<T>(store: StoreName, entries: [string, T][]): Promise<void> {
+  put<T>(store: StoreName, key: string, value: T, quiet?: boolean): Promise<void> {
+    return this.putMany(store, [[key, value]], quiet);
+  }
+  /** Stores entries together. */
+  async putMany<T>(store: StoreName, entries: [string, T][], quiet?: boolean): Promise<void> {
+    const keys = entries.map(([k]) => k);
+    const marks = marksFor(store, keys, quiet);
     try {
-      await this.write(store, entries).catch(async (e) => {
-        if (!named(e, 'QuotaExceededError')) throw e;
-        await this.clear('evals');
-        await this.write(store, entries);
-      });
-      for (const [k] of entries) this.loose.delete(`${store} ${k}`);
+      await this.pressed(() => this.write(store, entries, marks));
+      for (const k of keys) this.loose.delete(`${store} ${k}`);
+      for (const m of marks) this.loose.delete(`marks ${m.doc}`);
     } catch (e) {
       // Not the browser's fault but ours: something that can't be stored at all.
       if (named(e, 'DataCloneError', 'DataError')) throw e;
       if (store === 'evals') return;
       for (const [k, v] of entries) this.loose.set(`${store} ${k}`, v);
+      for (const m of marks) this.loose.set(`marks ${m.doc}`, m);
       reportUnsaved();
     }
+    if (marks.length) reportTouch({ store, keys });
   }
-  async delete(store: StoreName, keys: string[]): Promise<void> {
+  async delete(store: StoreName, keys: string[], quiet?: boolean): Promise<void> {
+    const marks = marksFor(store, keys, quiet);
     for (const k of keys) this.loose.delete(`${store} ${k}`);
     await this.use(async (db) => {
-      const tx = db.transaction(store, 'readwrite');
-      for (const k of keys) tx.store.delete(k).catch(() => {});
+      const tx = db.transaction(marks.length ? [store, 'marks'] : store, 'readwrite');
+      for (const k of keys) tx.objectStore(store).delete(k).catch(() => {});
+      for (const m of marks) tx.objectStore('marks').put(m, m.doc).catch(() => {});
       await tx.done;
     });
+    if (marks.length) reportTouch({ store, keys });
   }
   async clear(store: StoreName): Promise<void> {
-    for (const id of this.loose.keys()) if (id.startsWith(`${store} `)) this.loose.delete(id);
+    if (marking && SHARED_STORES.includes(store)) return this.delete(store, await this.keys(store));
+    for (const [k] of this.looseIn(store)) this.loose.delete(`${store} ${k}`);
     await this.use((db) => db.clear(store));
   }
   async count(store: StoreName): Promise<number> {
     return this.loose.size ? (await this.all(store)).length : this.use((db) => db.count(store));
+  }
+  change<T>(stores: StoreName[], work: (step: Step) => Promise<T>): Promise<T> {
+    return this.pressed(() => this.use(async (db) => {
+      const tx = db.transaction(stores, 'readwrite');
+      const done = tx.done;
+      // Whoever waits for the work hears of it there.
+      done.catch(() => {});
+      const settled: string[] = [];
+      const step: Step = {
+        get: async <T,>(store: StoreName, key: string) => (this.loose.get(`${store} ${key}`) ?? (await tx.objectStore(store).get(key))) as T | undefined,
+        range: async <T,>(store: StoreName, from: string, to: string) => {
+          const within = IDBKeyRange.bound(from, to);
+          const loose = this.looseIn(store).filter(([k]) => k >= from && k <= to);
+          const values = (await tx.objectStore(store).getAll(within)) as T[];
+          if (!loose.length) return values;
+          const keys = await tx.objectStore(store).getAllKeys(within);
+          return [...new Map([...keys.map((k, i) => [String(k), values[i]] as const), ...(loose as [string, T][])]).values()];
+        },
+        put: (store, key, value) => {
+          settled.push(`${store} ${key}`);
+          tx.objectStore(store).put!(value, key).catch(() => {});
+        },
+        delete: (store, key) => {
+          settled.push(`${store} ${key}`);
+          tx.objectStore(store).delete!(key).catch(() => {});
+        },
+      };
+      let out: T;
+      try {
+        out = await work(step);
+      } catch (e) {
+        try {
+          tx.abort();
+        } catch {
+          /* It has ended already. */
+        }
+        throw tx.error ?? e;
+      }
+      await done;
+      for (const id of settled) this.loose.delete(id);
+      return out;
+    }));
   }
   close(): void {
     this.db.close();
@@ -175,20 +271,38 @@ export class MemoryBackend implements Db {
   async all<T>(store: StoreName): Promise<T[]> {
     return [...this.table(store).values()] as T[];
   }
-  async put<T>(store: StoreName, key: string, value: T): Promise<void> {
-    this.table(store).set(key, structuredClone(value));
+  async keys(store: StoreName): Promise<string[]> {
+    return [...this.table(store).keys()];
   }
-  async putMany<T>(store: StoreName, entries: [string, T][]): Promise<void> {
+  put<T>(store: StoreName, key: string, value: T, quiet?: boolean): Promise<void> {
+    return this.putMany(store, [[key, value]], quiet);
+  }
+  async putMany<T>(store: StoreName, entries: [string, T][], quiet?: boolean): Promise<void> {
     for (const [k, v] of entries) this.table(store).set(k, structuredClone(v));
+    this.mark(store, entries.map(([k]) => k), quiet);
   }
-  async delete(store: StoreName, keys: string[]): Promise<void> {
+  async delete(store: StoreName, keys: string[], quiet?: boolean): Promise<void> {
     for (const k of keys) this.table(store).delete(k);
+    this.mark(store, keys, quiet);
+  }
+  private mark(store: StoreName, keys: string[], quiet?: boolean): void {
+    const marks = marksFor(store, keys, quiet);
+    for (const m of marks) this.table('marks').set(m.doc, m);
+    if (marks.length) reportTouch({ store, keys });
   }
   async clear(store: StoreName): Promise<void> {
-    this.table(store).clear();
+    return this.delete(store, await this.keys(store));
   }
   async count(store: StoreName): Promise<number> {
     return this.table(store).size;
+  }
+  change<T>(_stores: StoreName[], work: (step: Step) => Promise<T>): Promise<T> {
+    return work({
+      get: (store, key) => this.get(store, key),
+      range: async <T,>(store: StoreName, from: string, to: string) => [...this.table(store)].filter(([k]) => k >= from && k <= to).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v as T),
+      put: (store, key, value) => void this.table(store).set(key, structuredClone(value)),
+      delete: (store, key) => void this.table(store).delete(key),
+    });
   }
   close(): void {}
 }

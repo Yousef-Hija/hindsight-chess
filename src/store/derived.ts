@@ -3,7 +3,7 @@ import { RULES_VERSION } from '@/config/classification';
 import { isWhole } from '@/core/review/check';
 import { relabel } from '@/core/review/explain';
 import type { GameReview } from '@/core/review/types';
-import { digestOf, isCurrent } from '@/core/stats/digest';
+import { isCurrent, statusOf } from '@/core/stats/digest';
 import type { ColorChar, GameRecord } from '@/core/types';
 import { getDb } from '@/db/db';
 import { openingBook } from '@/workers/services';
@@ -41,7 +41,7 @@ export async function absorb(game: GameRecord, review: GameReview): Promise<void
     ...game,
     eco: game.eco ?? review.opening?.eco,
     opening: review.opening?.name ?? game.opening,
-    review: { state: 'done', preset: review.preset, at: review.at, white: review.sides.w.accuracy, black: review.sides.b.accuracy, digest: digestOf(review), ...(seen ? { seen } : {}) },
+    review: statusOf(review, seen),
   }]);
   await useTraining.getState().sync(game, review);
 }

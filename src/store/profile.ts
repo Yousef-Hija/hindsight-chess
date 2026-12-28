@@ -24,7 +24,14 @@ export interface Link {
   /** New games go to the library, and are reviewed there. */
   add: boolean;
   review: boolean;
+  /** Another device has looked up to this day. What was played before is in the library, or was taken out of it. */
+  since?: number;
 }
+
+/** An account of which only the name is known. The rest comes with the first look. */
+export const newLink = ({ name, add, review }: Pick<Link, 'name' | 'add' | 'review'>): Link => ({
+  name, profile: { name, url: `https://www.chess.com/member/${name}` }, stats: { speeds: {} }, at: 0, months: [], wanted: YEAR, add, review,
+});
 
 interface StoredMonth {
   key: string;
@@ -241,10 +248,10 @@ export const useProfile = create<ProfileState>((set, get) => {
       const { link } = get();
       if (link) void keep({ ...link, ...options });
     },
-    adopt: async ({ name, add, review }) => {
+    adopt: async (choice) => {
       await get().load();
       if (get().link) return;
-      await keep({ name, profile: { name, url: `https://www.chess.com/member/${name}` }, stats: { speeds: {} }, at: 0, months: [], wanted: YEAR, add, review });
+      await keep(newLink(choice));
       // Nobody has to wait for it, and without a connection it is tried again another time.
       void get().refresh();
     },

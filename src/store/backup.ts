@@ -1,9 +1,7 @@
 /** Everything the reader owns in one file: saving it, reading it back, and clearing it out. */
 import { writePgn } from '@/core/pgn/write';
-import { isWhole } from '@/core/review/check';
 import type { Solve } from '@/core/puzzles/log';
 import type { GameReview } from '@/core/review/types';
-import { isTheme } from '@/core/puzzles/themes';
 import type { Answer } from '@/core/training/activity';
 import type { Puzzle } from '@/core/training/puzzles';
 import type { GameRecord } from '@/core/types';
@@ -12,10 +10,11 @@ import { knownFace, type Face } from '@/db/space';
 import { evalCache } from '@/workers/services';
 import { ARRIVAL_KEY, MAX_NAME, useAccounts } from './accounts';
 import { mergeFeats, useFeats, type Feat } from './feats';
+import { isAnswer, isFeat, isGame, isMix, isPlan, isPuzzle, isRating, isReviewOf, isRun, isSolve, isText, linkOf, only, type LinkChoice } from './known';
 import { useLibrary } from './library';
-import { MINUTES, PLAN_KEY, usePlan, type StoredPlan } from './plan';
+import { PLAN_KEY, usePlan, type StoredPlan } from './plan';
 import { RATING_KEY, usePractice, type DrillRun, type Mix, type StoredRating } from './practice';
-import { useProfile, type Link } from './profile';
+import { useProfile } from './profile';
 import { useReviews } from './reviews';
 import { useSession } from './session';
 import { knownSettings, useSettings, type SettingsData } from './settings';
@@ -40,23 +39,9 @@ export interface Backup {
   /** Results of problems and endgames. */
   feats: Feat[];
   /** The linked account on Chess.com. Its games are read again from there. */
-  chesscom: Pick<Link, 'name' | 'add' | 'review'> | null;
+  chesscom: LinkChoice | null;
   plan: StoredPlan | null;
 }
-
-const all = <T>(list: unknown, ok: (x: T) => boolean): T[] => {
-  if (!Array.isArray(list)) return [];
-  return (list as T[]).filter((x) => {
-    try {
-      return Boolean(x) && ok(x);
-    } catch {
-      return false;
-    }
-  });
-};
-const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
-const isOutcome = (v: unknown): boolean => v === 'good' || v === 'help' || v === 'bad';
-const areNumbers = (...list: unknown[]): boolean => list.every((v) => typeof v === 'number' && Number.isFinite(v));
 
 export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: string }> {
   await Promise.all([useLibrary, useTraining, usePractice, useFeats, useProfile, usePlan].map((s) => s.getState().load()));
@@ -107,12 +92,6 @@ function ownerOf(raw: unknown): Backup['owner'] {
   return isText(name) && name.length <= MAX_NAME ? { name, face: knownFace(face) } : null;
 }
 
-function planOf(raw: unknown): StoredPlan | null {
-  const isWeek = (w: StoredPlan['week']): boolean => w === null || (areNumbers(w.from, w.minutes) && w.focus.every((f) => isText(f.id) && isText(f.title) && isText(f.text)) && w.tasks.every((t) => isText(t.id) && isText(t.kind) && areNumbers(t.goal)));
-  const isGoal = (g: StoredPlan['goal']): boolean => g === null || (isText(g.line) && areNumbers(g.rating, g.start, g.at));
-  return all<StoredPlan>([raw], (p) => (MINUTES as readonly number[]).includes(p.minutes) && isWeek(p.week) && isGoal(p.goal) && p.past.every((x) => areNumbers(x.from, x.to, x.done, x.of, x.share) && x.focus.every(isText)))[0] ?? null;
-}
-
 /** Reads a backup, leaving out anything damaged. Throws with a sentence for the reader. */
 export async function readBackup(file: Blob): Promise<Backup> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
@@ -126,10 +105,9 @@ export async function readBackup(file: Blob): Promise<Backup> {
   }
   if (data?.app !== 'hindsight') throw new Error('This file is not a Hindsight backup');
   if (typeof data.format !== 'number' || data.format > FORMAT) throw new Error('This backup comes from a newer version of Hindsight');
-  const games = all<GameRecord>(data.games, (g) => isText(g.id) && isText(g.initialFen) && isText(g.white.name) && isText(g.black.name) && isText(g.review.state)
-    && typeof g.playedAt === 'number' && typeof g.headers === 'object' && isText(g.timeControl.speed) && g.moves.every((m) => isText(m.san) && isText(m.uci)));
+  const games = only(data.games, isGame);
   const lengths = new Map(games.map((g) => [g.id, g.moves.length]));
-  const reviews = all<GameReview>(data.reviews, (r) => isWhole(r, lengths.get(r.gameId) ?? -1));
+  const reviews = (Array.isArray(data.reviews) ? (data.reviews as GameReview[]) : []).filter((r) => isReviewOf(lengths.get(r?.gameId) ?? -1)(r));
   const reviewed = new Set(reviews.map((r) => r.gameId));
   return {
     made: typeof data.made === 'number' ? data.made : 0,
@@ -138,15 +116,15 @@ export async function readBackup(file: Blob): Promise<Backup> {
     // A game whose review is missing can be reviewed again.
     games: games.map((g) => (g.review.state === 'done' && !reviewed.has(g.id) ? { ...g, review: { state: 'none' } } : g)),
     reviews,
-    puzzles: all<Puzzle>(data.puzzles, (p) => isText(p.id) && lengths.has(p.gameId) && isText(p.exercise.fen) && typeof p.schedule.due === 'number'),
-    answers: all<Answer>(data.answers, (a) => isText(a.id) && isText(a.puzzleId) && typeof a.at === 'number'),
-    solves: all<Solve>(data.solves, (s) => isText(s.key) && isText(s.id) && isText(s.fen) && isText(s.moves) && isOutcome(s.result) && areNumbers(s.at, s.ms, s.rating, s.spread, ...s.themes)),
-    runs: all<DrillRun>(data.runs, (r) => isText(r.id) && isText(r.mode) && areNumbers(r.at, r.seconds, r.score, r.misses, r.best, r.row, r.ms)),
-    mixes: all<Mix>(data.mixes, (m) => isText(m.id) && isText(m.name) && m.themes.every(isTheme) && areNumbers(m.at, m.from, m.to, m.count, m.seconds)),
-    rating: all<StoredRating>([data.rating], (r) => areNumbers(r.rating.value, r.rating.deviation, r.rating.at, r.rating.n))[0] ?? null,
-    feats: all<Feat>(data.feats, (f) => isText(f.id) && isOutcome(f.best) && isOutcome(f.last) && areNumbers(f.n, f.at, f.ms, f.solvedAt ?? 0)),
-    chesscom: all<NonNullable<Backup['chesscom']>>([data.chesscom], (c) => isText(c.name)).map((c) => ({ name: c.name, add: c.add !== false, review: c.review === true }))[0] ?? null,
-    plan: planOf(data.plan),
+    puzzles: only(data.puzzles, isPuzzle).filter((p) => lengths.has(p.gameId)),
+    answers: only(data.answers, isAnswer),
+    solves: only(data.solves, isSolve),
+    runs: only(data.runs, isRun),
+    mixes: only(data.mixes, isMix),
+    rating: isRating(data.rating) ? data.rating : null,
+    feats: only(data.feats, isFeat),
+    chesscom: linkOf(data.chesscom),
+    plan: isPlan(data.plan) ? data.plan : null,
   };
 }
 

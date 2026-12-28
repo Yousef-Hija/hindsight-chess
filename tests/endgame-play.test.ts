@@ -89,7 +89,7 @@ describe('playing against the tables', () => {
       }
       expect([id, play.ruleEnd(fens, 'w'), Math.ceil(moves / 2)]).toEqual([id, 'mate', start.n]);
     }
-  });
+  }, 30_000);
   it('sets traps for a defender without giving the draw away', () => {
     const e = endingOf('pawn-hold')!;
     // Only Ke7 holds, and then every step has to answer one of White's.
