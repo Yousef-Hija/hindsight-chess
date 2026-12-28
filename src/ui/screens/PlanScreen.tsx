@@ -9,7 +9,7 @@ import { reviewedOf } from '@/core/stats/insights';
 import { MINUTES, useNewWeek, usePlan, usePlanData } from '@/store/plan';
 import { useProfile } from '@/store/profile';
 import { navigate } from '@/store/route';
-import { Dialog, NavArt, Progress } from '@/ui/common/bits';
+import { Dialog, Loading, NavArt, Progress } from '@/ui/common/bits';
 import { shortDay } from '@/ui/common/dates';
 import { Icon } from '@/ui/common/Icon';
 import { Compare, FindingRow } from '@/ui/insights/FindingRow';
@@ -28,7 +28,7 @@ export default function PlanScreen() {
   const data = usePlanData();
   useNewWeek(data);
   useEffect(() => void useProfile.getState().load(), []);
-  if (!loaded || !data) return <p className="p-8 text-muted">Loading your plan</p>;
+  if (!loaded || !data) return <Loading what="your plan" />;
   return week ? <Week week={week} data={data} /> : <Begin data={data} />;
 }
 

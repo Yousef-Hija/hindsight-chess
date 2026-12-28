@@ -104,6 +104,11 @@ export function Pick<T extends string>({ legend, value, options, onChange }: { l
   );
 }
 
+/** Stands where a page will be. It says so only once the wait is long enough to be noticed. */
+export function Loading({ what }: { what?: string }) {
+  return <p className="late p-8 text-muted">Loading{what && ` ${what}`}</p>;
+}
+
 /** `main` when nothing else on the page is a heading. */
 export function Empty({ title, children, action, main }: { title: string; children: ReactNode; action?: ReactNode; main?: boolean }) {
   const Heading = main ? 'h1' : 'h2';

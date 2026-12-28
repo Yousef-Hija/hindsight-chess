@@ -12,7 +12,7 @@ import { Board, type SquareMark } from '@/ui/board/Board';
 import { piecesOf } from '@/ui/board/track';
 import { BoardLayout } from '@/ui/common/BoardLayout';
 import { Says } from '@/ui/common/Coach';
-import { Empty, Glyph, NavArt } from '@/ui/common/bits';
+import { Empty, Glyph, Loading, NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
@@ -50,7 +50,7 @@ function Loaded({ id, type }: { id: string; type: Problem['type'] }) {
     useProblemsView.getState().visit(type);
   }, [type]);
   if (error) return <Empty main title="The problem didn't load" action={<button type="button" className="btn btn-solid" onClick={again}>Try again</button>}>{error}.</Empty>;
-  if (!all) return <p className="p-8 text-muted">Loading the problem</p>;
+  if (!all) return <Loading what="the problem" />;
   const p = all.find((x) => x.id === id);
   return p ? <Solve problem={p} all={all} /> : <Missing />;
 }

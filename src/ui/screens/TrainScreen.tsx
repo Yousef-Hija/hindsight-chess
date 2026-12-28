@@ -19,7 +19,7 @@ import { PlayerBar } from '@/ui/board/PlayerBar';
 import { BoardLayout } from '@/ui/common/BoardLayout';
 import { CoachText } from '@/ui/common/Coach';
 import { Icon, type IconName } from '@/ui/common/Icon';
-import { Empty } from '@/ui/common/bits';
+import { Empty, Loading } from '@/ui/common/bits';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
 import { QueueStrip } from '@/ui/library/QueueStrip';
@@ -39,7 +39,7 @@ export default function TrainScreen() {
     void useTraining.getState().load();
     void refreshDerived();
   }, []);
-  if (!loaded) return <p className="p-8 text-muted">Loading your puzzles</p>;
+  if (!loaded) return <Loading what="your puzzles" />;
   if (!session) return <Hub />;
   const item = session.items[session.at];
   return item ? <Solve key={session.at} item={item} /> : <Finished />;

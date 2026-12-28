@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playMove } from '@/audio/sound';
 import { PRESETS } from '@/config/engine';
 import type { ColorChar } from '@/core/chess/position';
@@ -24,6 +24,7 @@ import { CoachText, Says } from '@/ui/common/Coach';
 import { Empty, LabelIcon, Progress } from '@/ui/common/bits';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { REVIEW_ART } from '@/ui/common/navArt';
+import { later } from '@/ui/common/later';
 import { useKeys } from '@/ui/common/useKeys';
 import { useLive, type LiveState } from '@/ui/common/useLive';
 import { Controls, useAutoplay } from '@/ui/panels/Controls';
@@ -37,7 +38,7 @@ import { RetryPanel } from '@/ui/review/RetryPanel';
 import { StoryPanel } from '@/ui/review/StoryPanel';
 import { solverBoard, THREAT_COLOR } from '@/ui/training/solverBoard';
 
-const ShareDialog = lazy(() => import('@/ui/share/ShareDialog'));
+const ShareDialog = later(() => import('@/ui/share/ShareDialog'));
 
 const TABS: [Mode, string, IconName][] = [['summary', 'Report', 'report'], ['moves', 'Moves', 'list'], ['moments', 'Moments', 'star'], ['retry', 'Retry', 'refresh'], ['story', 'Story', 'book']];
 
@@ -156,11 +157,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
           ))}
         </div>
       )}
-      {sharing && (
-        <Suspense fallback={null}>
-          <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />
-        </Suspense>
-      )}
+      {sharing && <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />}
       {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : pending ? <p className="p-4 text-muted">Opening the review</p> : (
         <>
           {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : <ProgressPanel game={game} />}

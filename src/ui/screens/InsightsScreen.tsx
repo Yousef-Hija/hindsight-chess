@@ -15,7 +15,7 @@ import { usePlan, usePlanData } from '@/store/plan';
 import { useProfile } from '@/store/profile';
 import { navigate, useRoute } from '@/store/route';
 import { useTraining } from '@/store/training';
-import { Empty } from '@/ui/common/bits';
+import { Empty, Loading } from '@/ui/common/bits';
 import { MovesPage } from '@/ui/insights/MovesPage';
 import { OpeningsPage } from '@/ui/insights/OpeningsPage';
 import { Overview } from '@/ui/insights/Overview';
@@ -53,7 +53,7 @@ export default function InsightsScreen() {
   const filter = useMemo<CareerFilter>(() => (chosen.from === 'people' && career.list.every((b) => b.from === 'here') ? { ...chosen, from: 'any' } : chosen), [chosen, career.list]);
   const list = useMemo(() => pickGames(career.list, filter, now), [career.list, filter, now]);
   const mine = useMemo(() => myGames(library, filter, now).filter((g) => comesFrom(originOf(g.game), filter.from)), [library, filter, now]);
-  if (!career.ready) return <p className="p-8 text-muted">Loading your games</p>;
+  if (!career.ready) return <Loading what="your games" />;
   const known = career.list.length > 0;
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 md:py-8">

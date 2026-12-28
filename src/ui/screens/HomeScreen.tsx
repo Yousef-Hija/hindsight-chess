@@ -1,13 +1,13 @@
 /** The start page. A first visit gets the way in, everybody else their day. */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLibrary } from '@/store/library';
 import { usePractice } from '@/store/practice';
 import { useProfile } from '@/store/profile';
+import { Loading } from '@/ui/common/bits';
+import { later } from '@/ui/common/later';
 import { Welcome } from '@/ui/home/Welcome';
 
-const load = () => import('@/ui/home/Home');
-const Home = lazy(load);
-const WAIT = <p className="p-8 text-muted">Loading</p>;
+const Home = later(() => import('@/ui/home/Home'), <Loading />);
 
 /** Somebody can have made a plan before anything else. */
 async function hasPlan(): Promise<boolean> {
@@ -24,9 +24,9 @@ export function HomeScreen() {
   useEffect(() => {
     void Promise.all([useLibrary.getState().load(), useProfile.getState().load(), usePractice.getState().load()]);
     // The page comes along meanwhile, so neither waits for the other. Should it not arrive, the screen itself says so.
-    load().catch(() => {});
+    Home.ready().catch(() => {});
     hasPlan().then(setPlanned).catch(() => {});
   }, []);
-  if (![games, profile, practice].every((s) => s.loaded)) return WAIT;
-  return games.games.length || profile.link || practice.log.length || planned ? <Suspense fallback={WAIT}><Home /></Suspense> : <Welcome />;
+  if (![games, profile, practice].every((s) => s.loaded)) return <Loading />;
+  return games.games.length || profile.link || practice.log.length || planned ? <Home /> : <Welcome />;
 }

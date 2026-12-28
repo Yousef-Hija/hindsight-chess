@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccounts } from '@/store/accounts';
 import { unpack } from '@/store/arrival';
 import { useLibrary } from '@/store/library';
@@ -13,10 +13,11 @@ import { PieceSprites } from './board/PieceSprites';
 import { applyLook, applyTheme } from './theme';
 import { Icon } from './common/Icon';
 import { ShortcutsDialog } from './common/Shortcuts';
-import { Dialog, Logo, NavArt } from './common/bits';
+import { Dialog, Loading, Logo, NavArt } from './common/bits';
 import { Guard } from './common/Guard';
 import { NAV_ART } from './common/navArt';
 import { Notices } from './common/Notices';
+import { later } from './common/later';
 import { useKeys } from './common/useKeys';
 import { GamesScreen } from './screens/GamesScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -39,19 +40,19 @@ const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
 /** Screens that belong to the puzzles. */
 const PUZZLING: ScreenName[] = ['solve', 'problem', 'endgame', 'drill', 'train'];
 
-const AccountScreen = lazy(() => import('./screens/AccountScreen'));
-const OptionsScreen = lazy(() => import('./screens/OptionsScreen'));
-const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
-const PlayScreen = lazy(() => import('./screens/PlayScreen'));
-const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
-const SolveScreen = lazy(() => import('./screens/SolveScreen'));
-const ProblemScreen = lazy(() => import('./screens/ProblemScreen'));
-const EndgameScreen = lazy(() => import('./screens/EndgameScreen'));
-const DrillScreen = lazy(() => import('./screens/DrillScreen'));
-const TrainScreen = lazy(() => import('./screens/TrainScreen'));
-const InsightsScreen = lazy(() => import('./screens/InsightsScreen'));
-const PlanScreen = lazy(() => import('./screens/PlanScreen'));
-const OpeningsScreen = lazy(() => import('./screens/OpeningsScreen'));
+const AccountScreen = later(() => import('./screens/AccountScreen'), <Loading />);
+const OptionsScreen = later(() => import('./screens/OptionsScreen'), <Loading />);
+const AnalysisScreen = later(() => import('./screens/AnalysisScreen'), <Loading />);
+const PlayScreen = later(() => import('./screens/PlayScreen'), <Loading />);
+const PuzzlesScreen = later(() => import('./screens/PuzzlesScreen'), <Loading />);
+const SolveScreen = later(() => import('./screens/SolveScreen'), <Loading />);
+const ProblemScreen = later(() => import('./screens/ProblemScreen'), <Loading />);
+const EndgameScreen = later(() => import('./screens/EndgameScreen'), <Loading />);
+const DrillScreen = later(() => import('./screens/DrillScreen'), <Loading />);
+const TrainScreen = later(() => import('./screens/TrainScreen'), <Loading />);
+const InsightsScreen = later(() => import('./screens/InsightsScreen'), <Loading />);
+const PlanScreen = later(() => import('./screens/PlanScreen'), <Loading />);
+const OpeningsScreen = later(() => import('./screens/OpeningsScreen'), <Loading />);
 
 const NAV_ITEM = 'flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[0.74rem] font-semibold text-muted hover:text-ink aria-[current=page]:text-ink tabs:min-h-14 '
   + 'side:flex-none side:rounded-md side:py-2 side:hover:bg-raised side:aria-[current=page]:bg-raised short:py-1.5 short:text-[0.72rem] short:leading-tight '
@@ -162,9 +163,7 @@ function Frame() {
       )}
       <main ref={main} className="backdrop thin-scroll relative flex-1 overflow-x-clip overflow-y-auto">
         <Guard key={`${screen} ${id ?? ''}`}>
-          <Suspense fallback={<p className="p-8 text-muted">Loading</p>}>
-            <Screen />
-          </Suspense>
+          <Screen />
         </Guard>
       </main>
     </div>

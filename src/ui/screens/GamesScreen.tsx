@@ -9,6 +9,7 @@ import { useLibrary } from '@/store/library';
 import { useReviews } from '@/store/reviews';
 import { navigate } from '@/store/route';
 import { Icon } from '@/ui/common/Icon';
+import { Loading } from '@/ui/common/bits';
 import { GameButton, userAccuracy } from '@/ui/library/GameButton';
 import { NoStorage } from '@/ui/library/NoStorage';
 import { QueueStrip } from '@/ui/library/QueueStrip';
@@ -41,7 +42,7 @@ export function GamesScreen() {
     return list;
   }, [games, query, speed, result, status, sort]);
 
-  if (!loaded) return <p className="p-8 text-muted">Loading your games</p>;
+  if (!loaded) return <Loading what="your games" />;
   if (!games.length) return <NoGames />;
   const unreviewed = shown.filter((g) => g.review.state !== 'done' && !jobs[g.id] && g.moves.length > 1);
   const toReview = [...picked].filter((id) => !jobs[id] && games.some((g) => g.id === id && g.review.state !== 'done'));

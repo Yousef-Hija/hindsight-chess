@@ -7,7 +7,7 @@ import { useFeats } from '@/store/feats';
 import { usePractice } from '@/store/practice';
 import { redirect, useRoute } from '@/store/route';
 import { useTraining } from '@/store/training';
-import { Empty } from '@/ui/common/bits';
+import { Empty, Loading } from '@/ui/common/bits';
 import { BattlePage, ChallengePage } from '@/ui/puzzles/BattlePage';
 import { DailyPage } from '@/ui/puzzles/DailyPage';
 import { EndgamesPage } from '@/ui/puzzles/EndgamePages';
@@ -31,7 +31,7 @@ export default function PuzzlesScreen() {
     void useTraining.getState().load();
     void useFeats.getState().load();
   }, []);
-  if (!loaded) return <p className="p-8 text-muted">Loading your puzzles</p>;
+  if (!loaded) return <Loading what="your puzzles" />;
   if (page === 'history') return <HistoryPage />;
   if (page === 'sprint') return <SprintPage />;
   if (page === 'survival') return <SurvivalPage />;
@@ -43,7 +43,7 @@ export default function PuzzlesScreen() {
   if (error) return <Empty main title="The puzzles didn't load" action={<button type="button" className="btn btn-solid" onClick={again}>Try again</button>}>{error}.</Empty>;
   if (!page) return <Hub index={index} />;
   if (page === 'daily') return <DailyPage index={index} />;
-  if (!index) return <p className="p-8 text-muted">Loading the puzzles</p>;
+  if (!index) return <Loading what="the puzzles" />;
   if (page === 'mixes') return <MixesPage index={index} />;
   if (page === 'openings') return <OpeningsPage index={index} />;
   if (page.startsWith('opening-')) return <OpeningPage index={index} slug={page.slice(8)} />;

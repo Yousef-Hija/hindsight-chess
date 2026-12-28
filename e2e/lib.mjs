@@ -87,9 +87,18 @@ export async function importPgn(page, pgn) {
 
 const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 
+/** Waits until nothing on the page has changed for a tenth of a second. A page that never rests, such as one with a clock, gets half a second. */
+const settled = (page) => page.evaluate(() => new Promise((done) => {
+  const end = () => { clearTimeout(quiet); clearTimeout(late); watch.disconnect(); document.fonts.ready.then(() => requestAnimationFrame(() => done())); };
+  let quiet = setTimeout(end, 100);
+  const late = setTimeout(end, 500);
+  const watch = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(end, 100); });
+  watch.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+}));
+
 /** What the axe rules find on the page as it is now, and what doesn't fit. The page needs `bypassCSP`. */
 export async function audit(page) {
-  await page.waitForTimeout(250);
+  await settled(page);
   return page.evaluate(async (source) => {
     if (!window.axe) new Function(source).call(window);
     const { violations } = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] });
