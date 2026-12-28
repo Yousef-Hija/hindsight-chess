@@ -3,6 +3,7 @@ import type { OpeningBook } from '@/core/openings/book';
 import { median, type Solve, type ThemeResult } from '@/core/puzzles/log';
 import { performance } from '@/core/puzzles/rating';
 import type { PuzzleIndex } from '@/core/puzzles/shelf';
+import { find, openingEntries } from '@/core/puzzles/search';
 import { slugOf } from '@/core/puzzles/slug';
 import { usePractice } from '@/store/practice';
 import { redirect } from '@/store/route';
@@ -10,7 +11,7 @@ import { Empty } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { openingBook } from '@/workers/services';
 import { BackTo, SetPage } from './SetPage';
-import { Tile } from './ThemeTile';
+import { countText, Tile } from './ThemeTile';
 
 /** Bands of the counts per opening. */
 export const OPENING_BAND = 400;
@@ -20,6 +21,16 @@ export function useOpeningPictures(): (name: string) => string | null {
   const [book, setBook] = useState<OpeningBook | null>(null);
   useEffect(() => { let live = true; openingBook().then((b) => live && setBook(b)).catch(() => { /* tiles without a picture */ }); return () => { live = false; }; }, []);
   return useCallback((name) => book?.positionOf(name)?.split(' ')[0] ?? null, [book]);
+}
+
+export function OpeningTiles({ names, index }: { names: readonly string[]; index: PuzzleIndex | null }) {
+  const pictures = useOpeningPictures();
+  if (!names.length || !index) return null;
+  return (
+    <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      {names.map((n) => <Tile key={n} name={n} fen={pictures(n) ?? undefined} count={countText(index.byOpening[index.openings.indexOf(n)])} to={`opening-${slugOf(n)}`} />)}
+    </div>
+  );
 }
 
 const resultFor = (log: readonly Solve[], opening: string, own: number): ThemeResult | undefined => {
@@ -33,9 +44,10 @@ export function OpeningsPage({ index }: { index: PuzzleIndex }) {
   const log = usePractice((s) => s.log);
   const own = usePractice((s) => s.rating.value);
   const pictures = useOpeningPictures();
-  const words = search.trim().toLowerCase();
   const list = useMemo(() => index.openings.map((name, i) => ({ name, n: index.byOpening[i].reduce((a, b) => a + b, 0) })).sort((a, b) => b.n - a.n), [index]);
-  const shown = list.filter((o) => o.name.toLowerCase().includes(words));
+  const entries = useMemo(() => openingEntries(list.map((o) => o.name)), [list]);
+  const names = useMemo(() => (search.trim() ? new Set(find(entries, search)) : null), [entries, search]);
+  const shown = names ? list.filter((o) => names.has(o.name)) : list;
   return (
     <div className="mx-auto max-w-6xl px-4 py-4 md:py-7">
       <BackTo to={{ screen: 'puzzles' }}>All puzzles</BackTo>

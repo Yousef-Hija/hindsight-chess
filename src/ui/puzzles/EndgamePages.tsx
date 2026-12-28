@@ -1,6 +1,6 @@
 /** The list of endings to play out, with how each one went. */
 import { useMemo } from 'react';
-import { endingFeat, ENDING_GROUPS, endingsIn, ENDINGS, isEndingFeat, QUIZ, type Ending, type EndingGroup } from '@/core/endgames/catalog';
+import { endingFeat, ENDING_GROUPS, endingOf, endingsIn, ENDINGS, isEndingFeat, QUIZ, type EndingGroup } from '@/core/endgames/catalog';
 import { plural } from '@/core/plural';
 import { themesIn } from '@/core/puzzles/themes';
 import { useFeats, type Feat } from '@/store/feats';
@@ -40,9 +40,13 @@ function Card({ id, name, short, rating, fen, side, feat }: { id: string; name: 
   );
 }
 
-const EndingCard = ({ e, feats }: { e: Ending; feats: ReadonlyMap<string, Feat> }) => (
-  <Card id={e.id} name={e.name} short={e.by ? `${e.short}. ${e.by}` : e.short} rating={e.rating} fen={e.fen} side={e.side} feat={feats.get(endingFeat(e.id))} />
-);
+/** An ending, or the quiz, by its id. */
+export function EndingCard({ id, feats }: { id: string; feats: ReadonlyMap<string, Feat> }) {
+  const e = endingOf(id);
+  const feat = feats.get(endingFeat(id));
+  if (!e) return <Card {...QUIZ} side="w" feat={feat} />;
+  return <Card id={id} name={e.name} short={e.by ? `${e.short}. ${e.by}` : e.short} rating={e.rating} fen={e.fen} side={e.side} feat={feat} />;
+}
 
 export function EndgamesPage() {
   const feats = useFeats((s) => s.feats);
@@ -60,8 +64,8 @@ export function EndgamesPage() {
           <h2 className="text-2xl">{ENDING_GROUPS[g].name}</h2>
           <p className="text-muted">{ENDING_GROUPS[g].text}</p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {endingsIn(g).map((e) => <EndingCard key={e.id} e={e} feats={feats} />)}
-            {g === 'pawns' && <Card {...QUIZ} side="w" feat={feats.get(endingFeat(QUIZ.id))} />}
+            {endingsIn(g).map((e) => <EndingCard key={e.id} id={e.id} feats={feats} />)}
+            {g === 'pawns' && <EndingCard id={QUIZ.id} feats={feats} />}
           </div>
         </section>
       ))}

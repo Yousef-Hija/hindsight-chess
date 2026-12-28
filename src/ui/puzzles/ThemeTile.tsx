@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import type { ThemeResult } from '@/core/puzzles/log';
+import type { PuzzleIndex } from '@/core/puzzles/shelf';
+import type { ThemeInfo } from '@/core/puzzles/themes';
 import { navigate } from '@/store/route';
 import { MiniBoard } from '@/ui/board/MiniBoard';
 
@@ -27,3 +29,16 @@ export const Tile = memo(function Tile({ name, fen, side = 'w', count, result, t
     </button>
   );
 });
+
+/** From the numbers per band of difficulty. */
+export const countText = (counts: readonly number[] | undefined): string => `${(counts?.reduce((a, b) => a + b, 0) ?? 0).toLocaleString('en')} puzzles`;
+
+/** `short` leaves out half of them on a phone. */
+export const ThemeTiles = ({ themes, index, results, short }: { themes: readonly ThemeInfo[]; index: PuzzleIndex | null; results: Map<string, ThemeResult>; short?: boolean }) => (
+  <div className={`mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 ${short ? 'max-sm:[&>*:nth-child(n+5)]:hidden' : ''}`}>
+    {themes.map((t) => {
+      const picture = readPicture(index?.pictures?.[t.id]);
+      return <Tile key={t.id} name={t.name} fen={picture?.fen} side={picture?.side} count={index ? countText(index.themes[t.id]) : ''} result={results.get(t.id)} to={`theme-${t.id}`} />;
+    })}
+  </div>
+);

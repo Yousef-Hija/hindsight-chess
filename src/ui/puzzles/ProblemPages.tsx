@@ -54,6 +54,22 @@ const FAMILIES: { name: string; text: string; types: ProblemType[] }[] = [
   { name: 'Fairy chess', text: 'New pieces, other boards, changed rules.', types: ['pieces', 'boards', 'rules'] },
 ];
 
+/** One kind of problem to choose. */
+export function KindCard({ id, index, done }: { id: ProblemType; index: ProblemIndex | null; done: number }) {
+  const t = problemType(id);
+  const n = index?.types[id].n ?? 0;
+  return (
+    <button type="button" className="panel flex items-center gap-3.5 p-2.5 pr-3 text-left hover:bg-raised" onClick={() => navigate({ screen: 'puzzles', id: `problems-${id}` })}>
+      {index ? <MiniBoard fen={index.types[id].picture} size={92} /> : <span className="size-[92px] shrink-0 rounded bg-raised" />}
+      <span className="grid flex-1 gap-0.5">
+        <span className="text-[1.08rem] leading-snug font-bold">{t.name}</span>
+        <span className="text-sm leading-snug text-muted">{t.short}</span>
+        <span className="num mt-1 text-sm">{done ? <><strong>{done}</strong> of {n.toLocaleString('en')} solved</> : index ? `${n.toLocaleString('en')} problems` : ''}</span>
+      </span>
+    </button>
+  );
+}
+
 /** All kinds of problems. */
 export function ProblemsPage() {
   const { value: index, error, again } = useProblemIndex();
@@ -73,21 +89,7 @@ export function ProblemsPage() {
           <h2 className="text-2xl">{f.name}</h2>
           <p className="text-muted">{f.text}</p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {f.types.map((id) => {
-              const t = problemType(id);
-              const n = index?.types[id].n ?? 0;
-              const done = solved.get(id) ?? 0;
-              return (
-                <button key={id} type="button" className="panel flex items-center gap-3.5 p-2.5 pr-3 text-left hover:bg-raised" onClick={() => navigate({ screen: 'puzzles', id: `problems-${id}` })}>
-                  {index ? <MiniBoard fen={index.types[id].picture} size={92} /> : <span className="size-[92px] shrink-0 rounded bg-raised" />}
-                  <span className="grid flex-1 gap-0.5">
-                    <span className="text-[1.08rem] leading-snug font-bold">{t.name}</span>
-                    <span className="text-sm leading-snug text-muted">{t.short}</span>
-                    <span className="num mt-1 text-sm">{done ? <><strong>{done}</strong> of {n.toLocaleString('en')} solved</> : index ? `${n.toLocaleString('en')} problems` : ''}</span>
-                  </span>
-                </button>
-              );
-            })}
+            {f.types.map((id) => <KindCard key={id} id={id} index={index} done={solved.get(id) ?? 0} />)}
           </div>
         </section>
       ))}

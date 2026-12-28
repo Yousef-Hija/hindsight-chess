@@ -62,6 +62,7 @@ const SCREENS = (id) => [
   ...['Moves', 'Moments', 'Retry', 'Story'].map((t) => [t.toLowerCase(), `#review-${id}`, (page) => page.getByRole('tab', { name: t }).click()]),
   ['share', `#review-${id}`, async (page) => { await page.getByRole('button', { name: 'Share' }).click(); await page.locator('dialog img').waitFor(); }],
   ['shortcuts', '#games', (page) => page.keyboard.press('?')],
+  ['puzzles, search', '#puzzles', async (page) => { await page.getByRole('searchbox').fill('rook'); await page.getByRole('region', { name: 'Endings to play out' }).waitFor(); }],
   ['theme', '#puzzles-theme-fork', (page) => page.getByText(/^(White|Black) to move$/).first().waitFor()],
   ['puzzle openings', '#puzzles-openings'], ['one opening', '#puzzles-opening-sicilian-defense'], ['puzzle of the day', '#puzzles-daily'], ['battle', '#puzzles-battle'],
   ['new mix', '#puzzles-mixes', (page) => page.getByRole('button', { name: 'New mix' }).click()],

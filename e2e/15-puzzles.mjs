@@ -31,10 +31,26 @@ export default async function () {
     await page.getByText(/^1,0\d\d,\d{3} puzzles, each with its difficulty$/).waitFor();
     await page.getByRole('button', { name: /^Medium 1200–1599 Elo/ }).click();
     check(await page.getByText(/^1400\?$/).first().isVisible(), 'a first visit asks for a level and takes it as the rating');
-    await page.getByPlaceholder(/Fork/).fill('smoth');
-    check(await page.getByRole('button', { name: /^Smothered mate/ }).isVisible() && !(await page.getByRole('button', { name: /^Skewer/ }).isVisible()), 'the search finds themes');
-    await page.getByPlaceholder(/Fork/).fill('sicil');
-    check(await page.getByRole('button', { name: /^Sicilian Defense/ }).isVisible(), 'and openings');
+    const search = page.getByRole('searchbox', { name: 'Search puzzles' });
+    await search.fill('smoth');
+    await page.getByRole('region', { name: 'Themes' }).getByRole('button', { name: /^Smothered mate/ }).waitFor();
+    check(!(await page.getByRole('button', { name: /^Skewer/ }).isVisible()) && !(await page.getByRole('button', { name: /^Sprint/ }).isVisible()), 'the search leaves only what fits');
+    for (const [words, where, what] of [
+      ['removal of defender', 'Themes', /^Remove the defender/], ['rook endings', 'Endings to play out', /^Build a bridge/], ['selfmate', 'Chess problems', /^Selfmates/],
+      ['streak', 'Ways to train', /^Survival/], ['grunfeld defence', 'Openings', /^Grünfeld Defense/],
+    ]) {
+      await search.fill(words);
+      await page.getByRole('region', { name: where }).getByRole('button', { name: what }).first().waitFor();
+    }
+    check(true, 'it finds themes, endings, problems, drills and openings by their usual names');
+    await search.fill('helpmate');
+    await page.getByRole('button', { name: /^Helpmates/ }).click();
+    await page.getByRole('heading', { name: 'Helpmates', level: 1 }).waitFor();
+    await page.goBack();
+    await search.fill('qqqq');
+    check(await page.getByText('Nothing here is called “qqqq”. Try a shorter word.').isVisible(), 'and says when there is nothing');
+    await search.fill('');
+    await page.getByRole('button', { name: /^Sprint/ }).waitFor();
 
     // ---- one theme ----
     await page.goto(`${BASE}#puzzles-theme-fork`);

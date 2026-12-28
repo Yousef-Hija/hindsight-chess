@@ -1,83 +1,60 @@
 import { useMemo, useState } from 'react';
-import { missed, themeResults, type ThemeResult } from '@/core/puzzles/log';
+import { themeResults, type ThemeResult } from '@/core/puzzles/log';
 import type { PuzzleIndex } from '@/core/puzzles/shelf';
-import { slugOf } from '@/core/puzzles/slug';
-import { GROUPS, themesIn, THEMES, type GroupId, type ThemeInfo } from '@/core/puzzles/themes';
-import { plural } from '@/core/plural';
-import { bestOf } from '@/store/drill';
+import { GROUPS, themesIn, type GroupId } from '@/core/puzzles/themes';
 import { useFeats } from '@/store/feats';
 import { usePractice } from '@/store/practice';
 import { navigate } from '@/store/route';
-import { startMissed } from '@/store/run';
-import { useTraining } from '@/store/training';
-import { ArtTile } from '@/ui/common/ArtTile';
 import { NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { ART } from './art';
 import { DailyCard } from './DailyCard';
+import { DrillTiles } from './Drills';
 import { endingsDone, ENDING_COUNT } from './EndgamePages';
-import { useOpeningPictures } from './OpeningPages';
+import { Found } from './Found';
+import { OpeningTiles } from './OpeningPages';
 import { solvedByType, useProblemIndex } from './ProblemPages';
 import { RatedCard } from './RatedCard';
-import { readPicture, Tile } from './ThemeTile';
+import { ThemeTiles } from './ThemeTile';
 
 /** Tiles shown of a group before asking for all. Phones show half of them. */
 const FEW = 8;
-const total = (counts: readonly number[] | undefined): number => counts?.reduce((a, b) => a + b, 0) ?? 0;
-export const countText = (n: number): string => `${n.toLocaleString('en')} puzzles`;
 
 export function Hub({ index }: { index: PuzzleIndex | null }) {
   const log = usePractice((s) => s.log);
   const own = usePractice((s) => s.rating.value);
   const results = useMemo(() => themeResults(log, own), [log, own]);
   const [search, setSearch] = useState('');
-  const words = search.trim().toLowerCase();
-  const found = useMemo(() => (words ? THEMES.filter((t) => `${t.name} ${t.what} ${GROUPS[t.group].name}`.toLowerCase().includes(words)) : []), [words]);
-  const foundOpenings = useMemo(() => (words && index ? index.openings.filter((o) => o.toLowerCase().includes(words)) : []), [words, index]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 md:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-        <h1 className="text-3xl md:text-4xl">Puzzles</h1>
-        {index && <p className="num text-muted">{index.total.toLocaleString('en')} puzzles, each with its difficulty</p>}
-      </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-[1.45fr_1fr]">
-        <RatedCard />
-        <DailyCard index={index} back={{ screen: 'puzzles' }} />
-      </div>
-      <Drills />
-      <MoreKinds />
-      <section className="mt-9">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl">Practise one thing</h2>
-          <label className="relative max-sm:w-full"><span className="sr-only">Search themes and openings</span><Icon name="search" size={18} className="pointer-events-none absolute top-3 left-3 text-muted" />
-            <input type="search" className="field pl-9! sm:w-72" placeholder="Fork, smothered mate, Sicilian" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <h1 className="text-3xl md:text-4xl">Puzzles</h1>
+          {/* A space while it loads, so that nothing jumps. */}
+          <p className="num text-muted">{index ? `${index.total.toLocaleString('en')} puzzles, each with its difficulty` : '\u00a0'}</p>
         </div>
-        {words ? (
-          <>
-            <Themes themes={found} index={index} results={results} />
-            <OpeningTiles names={foundOpenings.slice(0, 12)} index={index} />
-            {!found.length && !foundOpenings.length && <p className="py-8 text-muted">Nothing is called “{search.trim()}”. Try a shorter word.</p>}
-          </>
-        ) : (
-          <>
+        <label className="relative max-sm:w-full"><span className="sr-only">Search puzzles</span><Icon name="search" size={18} className="pointer-events-none absolute top-3 left-3 text-muted" />
+          <input type="search" className="field pl-9! sm:w-80" placeholder="Fork, helpmate, rook ending" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+      </div>
+      {search.trim() ? <Found query={search.trim()} index={index} results={results} onRated={() => setSearch('')} /> : (
+        <>
+          <div className="mt-4 grid gap-3 lg:grid-cols-[1.45fr_1fr]">
+            <RatedCard />
+            <DailyCard index={index} back={{ screen: 'puzzles' }} />
+          </div>
+          <section className="mt-7" aria-label="More ways to train"><DrillTiles ids={['sprint', 'survival', 'battle', 'mixes', 'mistakes', 'traps', 'missed', 'history']} /></section>
+          <MoreKinds />
+          <section className="mt-9">
+            <h2 className="text-2xl">Practise one thing</h2>
             {(['goal', 'motif', 'mate', 'phase', 'endgame', 'special'] as GroupId[]).map((g) => <Group key={g} group={g} index={index} results={results} />)}
             <OpeningsRow index={index} />
             <Group group="source" index={index} results={results} />
-          </>
-        )}
-      </section>
+          </section>
+        </>
+      )}
     </div>
   );
 }
-
-const Themes = ({ themes, index, results, short }: { themes: readonly ThemeInfo[]; index: PuzzleIndex | null; results: Map<string, ThemeResult>; short?: boolean }) => (
-  <div className={`mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 ${short ? 'max-sm:[&>*:nth-child(n+5)]:hidden' : ''}`}>
-    {themes.map((t) => {
-      const picture = readPicture(index?.pictures?.[t.id]);
-      return <Tile key={t.id} name={t.name} fen={picture?.fen} side={picture?.side} count={index ? countText(total(index.themes[t.id])) : ''} result={results.get(t.id)} to={`theme-${t.id}`} />;
-    })}
-  </div>
-);
 
 function Group({ group, index, results }: { group: GroupId; index: PuzzleIndex | null; results: Map<string, ThemeResult> }) {
   const [all, setAll] = useState(false);
@@ -88,24 +65,14 @@ function Group({ group, index, results }: { group: GroupId; index: PuzzleIndex |
     <section className="mt-6" aria-label={GROUPS[group].name}>
       <h3 className="text-xl">{GROUPS[group].name}</h3>
       <p className="text-muted">{GROUPS[group].text}</p>
-      <Themes themes={shown} index={index} results={results} short={!all} />
+      <ThemeTiles themes={shown} index={index} results={results} short={!all} />
       {!all && (more || themes.length > FEW / 2) && <button type="button" className={`btn mt-2.5 ${more ? '' : 'sm:hidden'}`} onClick={() => setAll(true)}>All {themes.length}<Icon name="down" size={16} /></button>}
     </section>
   );
 }
 
-function OpeningTiles({ names, index }: { names: readonly string[]; index: PuzzleIndex | null }) {
-  const pictures = useOpeningPictures();
-  if (!names.length || !index) return null;
-  return (
-    <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-      {names.map((n) => <Tile key={n} name={n} fen={pictures(n) ?? undefined} count={countText(total(index.byOpening[index.openings.indexOf(n)]))} to={`opening-${slugOf(n)}`} />)}
-    </div>
-  );
-}
-
 function OpeningsRow({ index }: { index: PuzzleIndex | null }) {
-  const popular = useMemo(() => (index ? index.openings.map((name, i) => ({ name, n: total(index.byOpening[i]) })).sort((a, b) => b.n - a.n).slice(0, FEW).map((x) => x.name) : []), [index]);
+  const popular = useMemo(() => (index ? index.openings.map((name, i) => ({ name, n: index.byOpening[i].reduce((a, b) => a + b, 0) })).sort((a, b) => b.n - a.n).slice(0, FEW).map((x) => x.name) : []), [index]);
   return (
     <section className="mt-6" aria-label="By opening">
       <h3 className="text-xl">By opening</h3>
@@ -135,30 +102,6 @@ function MoreKinds() {
           <Icon name="next" size={16} className="text-muted" />
         </button>
       ))}
-    </section>
-  );
-}
-
-function Drills() {
-  const { runs, log, mixes } = usePractice();
-  const own = useTraining((s) => s.puzzles);
-  const wrong = useMemo(() => missed(log).length, [log]);
-  const to = (id: string) => () => navigate({ screen: 'puzzles', id });
-  const best = (n: number) => (n ? `Best ${n}` : null);
-  const mistakes = own.filter((p) => p.kind === 'mistake').length;
-  const traps = own.length - mistakes;
-  return (
-    <section className="mt-7" aria-label="More ways to train">
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <ArtTile art={ART.sprint} name="Sprint" text={best(bestOf(runs, 'sprint', 180)) ?? 'Beat the clock'} onClick={to('sprint')} />
-        <ArtTile art={ART.survival} name="Survival" text={best(bestOf(runs, 'survival', 0)) ?? 'Three mistakes and out'} onClick={to('survival')} />
-        <ArtTile art={ART.battle} name="Battle" text="Race a bot or a friend" onClick={to('battle')} />
-        <ArtTile art={ART.mix} name="My mixes" text={mixes.length ? plural(mixes.length, 'mix', 'mixes') : 'Put a set together'} onClick={to('mixes')} />
-        <ArtTile art={ART.mistakes} name="My mistakes" text={mistakes ? `${plural(mistakes, 'position')} from your games` : 'From your own games'} onClick={() => navigate({ screen: 'train' })} />
-        <ArtTile art={ART.trap} name="Spot the trap" text={traps ? `${plural(traps, 'trap')} set for you` : 'Answer without falling in'} onClick={() => navigate({ screen: 'train' })} />
-        <ArtTile art={ART.missed} name="Second try" text={wrong ? `${plural(wrong, 'puzzle')} to solve again` : 'Nothing missed'} disabled={!wrong} onClick={() => startMissed()} />
-        <ArtTile art={ART.history} name="My results" text={log.length ? `${plural(log.length, 'puzzle')} tried` : 'Rating, themes, history'} onClick={to('history')} />
-      </div>
     </section>
   );
 }
