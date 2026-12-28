@@ -38,7 +38,7 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Puzzles** | 1,090,218 rated puzzles in 86 themes and 77 openings, for beginners and experts. See [below](#puzzles). |
 | **Chess problems** | Composed positions with one solution: mates in 2 to 5, helpmates, selfmates, proof games, fairy chess and more. See [below](#chess-problems). |
 | **Endgames** | 36 endings to play out against the best defence: basic mates, king and pawn, rook endings, famous studies. See [below](#endgames). |
-| **Your mistakes** | They come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
+| **Your mistakes** | They come back as puzzles at growing intervals, each with an estimate of how hard it is. "Spot the trap" uses the Tricky moves you faced. |
 | **Chess.com link** | Give your username once, without a password. Your games, ratings and records come here, and new games follow by themselves. See [below](#your-chesscom-account). |
 | **Insights** | Statistics of all sorts from every game you played: ratings, results, openings, the clock, your play style, your moves and your puzzles. See [below](#insights). |
 | **My plan** | Three things to work on, the numbers behind them, and small tasks for each day of the week. See [below](#my-plan). |
@@ -71,7 +71,8 @@ The shared picture and the GIF use the same board, pieces and labels.
 ![The page of puzzles: rated puzzles, the puzzle of the day, drills, endgames, problems and themes](docs/puzzles.webp)
 
 Every puzzle shows its difficulty: one of six levels, from Beginner to Expert, and the Elo range of the people who solve it about half the
-time. Pick one theme at a time, such as mate in 2, forks, smothered mates, rook endings or underpromotion, or let the app choose.
+time. Pick one theme at a time, such as mate in 2, forks, smothered mates, rook endings or underpromotion, or let the app choose. The search
+at the top of the page finds everything by its usual names, whether you type helpmate, Zwischenzug, Puzzle of the day or the name of an opening.
 
 | | |
 | --- | --- |

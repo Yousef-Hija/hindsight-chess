@@ -100,6 +100,7 @@ export default async function () {
     // ---- retry ----
     await tab('Retry').click();
     await page.getByRole('heading', { name: /Mistake 1 of/ }).waitFor();
+    check(await page.getByText(/\d+–\d+ Elo \(estimate\)/).isVisible(), 'a mistake to retry says how hard it is');
     const first = review.moves.filter((m) => m.color === 'b' && ['mistake', 'blunder', 'miss'].includes(m.label))[0];
     const [playedFrom, playedTo] = [first.uci.slice(0, 2), first.uci.slice(2, 4)];
     await drag(page, playedFrom, playedTo, 'b');

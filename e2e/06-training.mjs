@@ -39,6 +39,8 @@ export default async function () {
     };
     const play = async (p, uci) => { await drag(page, uci.slice(0, 2), uci.slice(2, 4), p.exercise.side); };
     let p = await current();
+    const LEVEL = /(Beginner|Easy|Medium|Hard|Very hard|Expert)\s*\d+–\d+ Elo \(estimate\)/;
+    check(LEVEL.test(await page.locator('main').innerText()), 'the puzzle says how hard it is');
     // The move from the game is wrong by definition.
     await play(p, p.exercise.avoid);
     await page.getByText('is what was played').waitFor();
@@ -67,6 +69,8 @@ export default async function () {
     await button('Finish').click();
     const line = await page.getByText(/solved at the first try/).innerText();
     check(/^\d+ of \d+ solved/.test(line), `the session ends with a summary (${line})`);
+    const levels = await page.locator('main ul.panel > li').allInnerTexts();
+    check(levels.length >= 2 && levels.every((t) => LEVEL.test(t)), 'with the difficulty of every puzzle');
     const log = await stored(page, 'attempts');
     check(log.length === total, `every answer is on record (${log.length})`);
     await button('Done').click();

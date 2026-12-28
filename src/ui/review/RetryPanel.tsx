@@ -3,6 +3,7 @@ import { LABELS } from '@/config/labels';
 import type { GameReview } from '@/core/review/types';
 import { moveName, retryable } from '@/core/review/view';
 import { mistakeExercise } from '@/core/training/exercise';
+import { answersOf } from '@/core/training/puzzles';
 import { gradeFor } from '@/core/training/solver';
 import type { ColorChar, GameRecord } from '@/core/types';
 import { useSession } from '@/store/session';
@@ -11,6 +12,7 @@ import { useTraining } from '@/store/training';
 import { Icon } from '@/ui/common/Icon';
 import { LabelIcon } from '@/ui/common/bits';
 import { San } from '@/ui/panels/San';
+import { OwnLevel } from '@/ui/training/OwnLevel';
 import { SolverButtons, SolverFeedback, useFinished } from '@/ui/training/SolverView';
 
 const NAME: Record<ColorChar, string> = { w: 'White', b: 'Black' };
@@ -29,9 +31,11 @@ export function RetryPanel({ game, review }: { game: GameRecord; review: GameRev
     return retry && !all.includes(retry.index) ? [...all, retry.index].sort((a, b) => a - b) : all;
   }, [review, color, retry]);
   const index = retry?.index;
+  const mistake = useMemo(() => (index === undefined ? null : mistakeExercise(game, review, index)), [game, review, index]);
+  const puzzle = useMemo(() => (mistake?.lines.length ? { exercise: mistake, answers: answersOf(mistake), index: index! } : null), [mistake, index]);
   useEffect(() => {
-    useSolver.getState().load(index === undefined ? null : mistakeExercise(game, review, index));
-  }, [game, review, index]);
+    useSolver.getState().load(mistake);
+  }, [mistake]);
   useEffect(() => () => useSolver.getState().load(null), []);
   useEffect(() => {
     // The first result stands: solving it again after seeing the answer doesn't count.
@@ -59,7 +63,7 @@ export function RetryPanel({ game, review }: { game: GameRecord; review: GameRev
   const done = list.filter((i) => outcomes[i]).length;
   const next = list.find((i, k) => k > at && !outcomes[i]) ?? list.find((i) => !outcomes[i] && i !== index);
   return (
-    <div className="grid content-start gap-4 p-4">
+    <div className="grid content-start gap-3 px-4 py-3 md:gap-4 md:py-4">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-lg">Mistake {at + 1} of {list.length}</h2>
         {sides}
@@ -80,6 +84,7 @@ export function RetryPanel({ game, review }: { game: GameRecord; review: GameRev
           <p className="mt-1 text-[1.05rem] font-semibold">Find a better move for {NAME[m.color]}.</p>
         </>
       } />
+      {puzzle && <OwnLevel puzzle={puzzle} game={game} />}
       <SolverButtons done={
         <>
           {next !== undefined ? <button type="button" className="btn btn-solid flex-1" onClick={() => startRetry(next)}>Next mistake</button>

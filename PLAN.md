@@ -240,6 +240,19 @@ hold about 1,600 puzzles each, sorted by theme and rating, so a themed set opens
 **Difficulty.** The range beside a puzzle goes from $r - s$ to $r + s$, rounded to 50, where $r$ is its rating and $s$ the uncertainty of that
 rating. For most puzzles $s$ is about 75.
 
+**Puzzles from your own games** have no rating, so theirs is estimated. A fit to 133,000 rated puzzles tells what the look of a position and
+of its best move is worth: a check, a sacrifice, a quiet move, the length of a mate, and how much else there is to look at. On 33,000 other
+puzzles this misses by 357 points, where the ratings themselves spread by 465. Plain captures and positions with several good moves count as
+easier, because 906 serious errors in real games showed that they are. That somebody missed the move says something too: 1,229 rated puzzles,
+looked up in the games they come from, showed that a player rated $R$ finds the move of a puzzle rated $d$ during the game with the probability
+
+$$p = \frac{0.93}{1 + e^{(d - R - 450) / 650}}$$
+
+A miss raises the estimate by about 100 points, and more if the player is strong. The range shown holds the true difficulty in about half of all
+cases, and the app calls it an estimate. The numbers are in `src/config/difficulty.ts`, and `scripts/puzzles/fit-difficulty.ts` and `fit-missed.ts` measure them.
+
+**The search** knows the other names of each theme, and doesn't mind accents, plurals or British and American spelling.
+
 **Your puzzle rating** follows Glicko, which is what the ratings of the puzzles are made with. Someone at rating $R$ solves a puzzle rated $r$
 with the probability
 
@@ -370,7 +383,7 @@ sorts, an improvement plan, a better logo and an easier start. Decisions, before
 - **Small files, no server.** The puzzles are packed to about 30 bytes each and split into some 700 files, sorted by theme and rating.
   A themed set opens one or two of them, about 50 kB each.
 - **Every puzzle has a difficulty** with a name and an Elo range. For practical puzzles the range is the rating and its uncertainty.
-  For composed problems it is an estimate, and the app says so.
+  For composed problems, endings and puzzles from one's own games it is an estimate, and the app says so.
 - **One log.** Every attempt goes into one list with time, result, themes and rating. Statistics and the plan are worked out from it.
 - **Accounts work without a server.** Each account has its own database and settings in the browser, and moves to another device as a file.
   A password only locks the screen, and the app says that too. The code talks to one interface, so an online account can come later.

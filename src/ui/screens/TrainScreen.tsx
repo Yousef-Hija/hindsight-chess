@@ -27,6 +27,7 @@ import { WhoAreYou } from '@/ui/library/WhoAreYou';
 import { ART } from '@/ui/puzzles/art';
 import { BackTo } from '@/ui/puzzles/SetPage';
 import { San } from '@/ui/panels/San';
+import { OwnLevel } from '@/ui/training/OwnLevel';
 import { solverBoard } from '@/ui/training/solverBoard';
 import { isFinished, SolverButtons, SolverFeedback, useFinished } from '@/ui/training/SolverView';
 
@@ -180,7 +181,10 @@ function Solve({ item }: { item: SessionItem }) {
       board={<Board fen={view?.fen ?? p.exercise.fen} orientation={side} lastMove={view?.lastMove ?? null} label={view?.label ?? null} arrows={view?.arrows ?? []} marks={view?.marks ?? []} movable={view?.movable ?? 'none'}
         onMove={(uci) => void solver.answer(uci)} onIllegal={() => playMove('illegal')} />}>
       <PanelHead art={ART.mistakes} title={session.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="End training" title="End training" onClick={quit}><Icon name="close" /></button>} />
-      <p className="num px-4 pt-3 text-sm font-semibold text-muted">{item.repeat ? 'Once more: ' : ''}{session.at + 1} of {session.items.length}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3">
+        <p className="num text-sm font-semibold text-muted">{item.repeat ? 'Once more: ' : ''}{session.at + 1} of {session.items.length}</p>
+        <OwnLevel puzzle={p} game={game} />
+      </div>
       <ol className="flex gap-1 px-4 pt-1.5" aria-label="Progress">
         {session.items.map((x, i) => (
           <li key={i} className={`h-1.5 flex-1 rounded-full ${i === session.at ? 'bg-ink' : x.result ? (x.result === 'again' ? 'bg-[var(--loss)]' : 'bg-[var(--win)]') : 'bg-[var(--button)]'}`}>
@@ -226,6 +230,7 @@ const RESULT: Record<Grade, [IconName, string]> = { good: ['check', 'Solved'], h
 function Finished(): ReactNode {
   const session = useTraining((s) => s.session)!;
   const all = useTraining((s) => s.puzzles);
+  const games = useLibrary((s) => s.games);
   const { start, quit } = useTraining.getState();
   const first = session.items.filter((x) => !x.repeat);
   const solved = first.filter((x) => x.result === 'good').length;
@@ -245,11 +250,14 @@ function Finished(): ReactNode {
             <li key={p.id}>
               <button type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-raised" onClick={() => openGameAt(p.gameId, p.index + 1)}>
                 <MiniBoard fen={p.exercise.fen} orientation={p.exercise.side} size={52} className="shrink-0 rounded-sm" />
-                <span className="flex-1">
-                  <span className="block font-semibold"><San san={p.move} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-3 font-semibold">
+                    <San san={p.move} />
+                    <span className="flex items-center gap-1.5 text-sm"><Icon name={icon} size={17} />{name}</span>
+                  </span>
                   <span className="block text-sm text-muted">{p.kind === 'trap' ? 'Trap' : THEME_NAMES[p.theme]}{s ? `, comes back ${comesBack(s, Date.now())}` : ''}</span>
+                  <OwnLevel puzzle={p} game={games.find((g) => g.id === p.gameId)} className="mt-0.5 flex-wrap whitespace-normal!" />
                 </span>
-                <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name={icon} size={17} />{name}</span>
               </button>
             </li>
           );

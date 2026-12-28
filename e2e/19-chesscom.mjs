@@ -167,6 +167,8 @@ async function desktop() {
     await page.getByRole('dialog').getByRole('button', { name: 'Unlink' }).click();
     await field.waitFor();
     await insights('');
+    // The numbers follow a change after a moment, because changes come in bursts.
+    for (let i = 0; i < 20 && await tile('Games') !== String(LIBRARY + 2); i++) await page.waitForTimeout(50);
     check(await tile('Games') === String(LIBRARY + 2), 'without the link the statistics rest on the library');
     // The browser reports the name that nobody has by itself.
     const strange = errors.filter((e) => !/404/.test(e));

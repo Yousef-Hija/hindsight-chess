@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { SRS } from '@/config/training';
 import { SERIOUS_ERRORS } from '@/config/labels';
-import type { GameReview } from '@/core/review/types';
+import { applyMove, parseFen, toFen, uciToMove } from '@/core/chess/position';
+import { unpackPuzzles } from '@/core/puzzles/pack';
+import type { PuzzleIndex } from '@/core/puzzles/shelf';
+import type { EngineLine, GameReview } from '@/core/review/types';
 import { activity, forecast, type Answer } from '@/core/training/activity';
 import { buildSession, countPuzzles, matching, mergePuzzles, puzzlesFrom, themesOf, type Puzzle } from '@/core/training/puzzles';
-import { gradeFor } from '@/core/training/solver';
+import { byLooks, difficultyOf, inTheGame, signsOf } from '@/core/training/difficulty';
+import { gradeFor, type Exercise } from '@/core/training/solver';
 import { comesBack, dayAfter, daysBetween, isDue, isLearned, isNew, newSchedule, schedule, type Grade, type Schedule } from '@/core/training/schedule';
 import type { GameRecord } from '@/core/types';
 
@@ -194,5 +199,72 @@ describe('themes of puzzles', () => {
   });
   it('leaves traps out', () => {
     expect(themesOf(list).some((t) => t.name === 'Pin')).toBe(false);
+  });
+});
+
+describe('how hard a puzzle from a game is', () => {
+  const { game, review } = load('trap');
+  const lines = (...list: [uci: string, score: EngineLine['score']][]): EngineLine[] => list.map(([uci, score]) => ({ score, depth: 18, pv: [uci] }));
+  const exercise = (fen: string, ...list: [uci: string, score: EngineLine['score']][]): Exercise =>
+    ({ id: 'x:1', kind: 'mistake', fen, side: fen.split(' ')[1] as 'w' | 'b', lastMove: null, lines: lines(...list), avoid: null, k: 0.0037 });
+  const rating = (e: Exercise, answers = 1): number => difficultyOf({ exercise: e, answers, index: 0 }).rating;
+  const CALM = 'r2q1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 0 8';
+
+  it('is little for a mate on the spot, and more for a calm move', () => {
+    const mate = rating(exercise('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', ['a1a8', { mate: 1 }], ['a1a7', { cp: 500 }]));
+    expect(mate).toBeLessThan(1000);
+    expect(rating(exercise(CALM, ['c3d5', { cp: 90 }], ['h2h3', { cp: -60 }]))).toBeGreaterThan(mate + 500);
+  });
+  it('reads a mate from the side to move', () => {
+    const black = '6k1/5ppp/8/8/8/8/r4PPP/6K1 b - - 0 1';
+    expect(rating(exercise(black, ['a2a1', { mate: -1 }]))).toBeLessThan(rating(exercise(black, ['a2a1', { mate: 1 }])));
+  });
+  it('is less when several moves are good, or when the move only takes back', () => {
+    const e = exercise(CALM, ['c3d5', { cp: 90 }], ['h2h3', { cp: -60 }]);
+    expect(rating(e, 3)).toBeLessThan(rating(e, 2));
+    expect(rating(e, 2)).toBeLessThan(rating(e, 1));
+    const takes = exercise('rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2', ['d8d5', { cp: 20 }], ['g8f6', { cp: 90 }]);
+    expect(rating({ ...takes, lastMove: { from: 'e4', to: 'd5' } })).toBeLessThan(rating(takes));
+  });
+  it('is more when a strong player went wrong than when a weak one did', () => {
+    const p = puzzlesFrom(game, review, NOW).find((x) => x.kind === 'mistake')!;
+    const by = (elo: number | null, source: GameRecord['source'] = 'lichess'): number => difficultyOf(p, { ...game, source, black: { name: 'Sam', rating: elo } }).rating;
+    expect(p.exercise.side).toBe('b');
+    expect(by(900)).toBeGreaterThan(difficultyOf(p).rating);
+    expect(by(2200)).toBeGreaterThan(by(900));
+    expect(by(null)).toBe(by(1500));
+    // The same number stands for more on Chess.com.
+    expect(by(900, 'chesscom')).toBe(by(1220));
+  });
+  it('knows whether the opponent fell for a trap', () => {
+    const p = puzzlesFrom(game, review, NOW).find((x) => x.kind === 'trap')!;
+    const reply = (uci: string) => ({ ...game, moves: game.moves.map((m, i) => (i === p.index + 1 ? { ...m, uci } : m)) });
+    const [fell, saw] = [reply(p.exercise.avoid!), reply(p.exercise.lines[0].pv[0])];
+    expect(inTheGame(p, fell)?.found).toBe(false);
+    expect(inTheGame(p, saw)?.found).toBe(true);
+    expect(difficultyOf(p, fell).rating).toBeGreaterThan(difficultyOf(p, saw).rating);
+    expect(inTheGame(p, { ...game, moves: game.moves.slice(0, p.index + 1) })).toBeNull();
+  });
+  it('comes with an honest range', () => {
+    for (const p of puzzlesFrom(game, review, NOW)) {
+      const { rating: r, spread } = difficultyOf(p, game);
+      expect(r).toBeGreaterThan(400);
+      expect(r).toBeLessThan(2800);
+      expect(spread).toBeGreaterThan(120);
+      expect(spread).toBeLessThan(300);
+    }
+  });
+  it('agrees with the ratings that thousands of players gave', () => {
+    const { openings } = JSON.parse(readFileSync(new URL('../public/puzzles/index.json', import.meta.url), 'utf8')) as PuzzleIndex;
+    const pack = unpackPuzzles(new Uint8Array(gunzipSync(readFileSync(new URL('../public/puzzles/ladder-0.bin', import.meta.url)))), openings);
+    const pairs = pack.map((p) => {
+      const start = applyMove(parseFen(p.fen), uciToMove(p.moves[0]));
+      const signs = signsOf(toFen(start), p.moves[1], { moves: p.moves.length / 2, mate: p.themes.some((t) => t.startsWith('mateIn')), last: uciToMove(p.moves[0]).to });
+      return [byLooks(signs), p.rating];
+    });
+    const mean = [0, 1].map((i) => pairs.reduce((sum, x) => sum + x[i], 0) / pairs.length);
+    const both = (a: number, b: number): number => pairs.reduce((sum, x) => sum + (x[a] - mean[a]) * (x[b] - mean[b]), 0);
+    expect(pairs.length).toBeGreaterThan(1000);
+    expect(both(0, 1) / Math.sqrt(both(0, 0) * both(1, 1))).toBeGreaterThan(0.55);
   });
 });

@@ -36,7 +36,8 @@ export interface Puzzle {
   schedule: Schedule;
 }
 
-const answersOf = (e: Exercise): number => e.lines.filter((l) => (knownAnswer(e, l.pv[0])?.loss ?? 1) <= ACCEPT_LOSS && l.pv[0] !== e.avoid).length;
+/** Moves of the engine that solve it. */
+export const answersOf = (e: Exercise): number => e.lines.filter((l) => (knownAnswer(e, l.pv[0])?.loss ?? 1) <= ACCEPT_LOSS && l.pv[0] !== e.avoid).length;
 
 /**
  * Every serious error of the reader's own side, and every trap from either side. Without a known side
