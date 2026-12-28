@@ -14,12 +14,14 @@ import { solveBoard, useSolve } from '@/store/solve';
 import { Board, type SquareMark } from '@/ui/board/Board';
 import { MiniBoard } from '@/ui/board/MiniBoard';
 import { BoardLayout } from '@/ui/common/BoardLayout';
+import { useRemark } from '@/ui/common/aloud';
 import { CoachText, Says } from '@/ui/common/Coach';
 import { Empty, Glyph, NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
+import { SpeechButton } from '@/ui/common/Voice';
 import { San } from '@/ui/panels/San';
 import { THREAT_COLOR } from '@/ui/training/solverBoard';
 import { ART } from '@/ui/puzzles/art';
@@ -93,14 +95,14 @@ function Solve({ plan, item }: { plan: RunPlan; item: RunItem }) {
       <Board fen={view.fen} orientation={side} lastMove={view.lastMove} label={label} marks={marks} arrows={reply ? [{ from: reply.slice(0, 2), to: reply.slice(2, 4), color: THREAT_COLOR }] : []}
         movable={phase === 'think' ? side : 'none'} onMove={s.play} onIllegal={() => playMove('illegal')} />
     }>
-      <PanelHead art={ART_OF[plan.mode] ?? NAV_ART.puzzles} title={plan.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={close}><Icon name="close" /></button>} />
+      <PanelHead art={ART_OF[plan.mode] ?? NAV_ART.puzzles} title={plan.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={close}><Icon name="close" /></button>} right={<SpeechButton place="puzzles" />} />
       <div className="thin-scroll grid min-h-0 flex-1 content-start gap-3.5 p-4 roomy:overflow-y-auto">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <LevelTag rating={p.rating} spread={p.spread} />
           {left !== null ? <Clock left={left} /> : plan.mode === 'rated' ? <OwnRating change={item.change} /> : <span className="num text-sm text-muted">{plan.count || plan.puzzles ? `${at + 1} of ${plan.count ?? items.length}` : `Puzzle ${at + 1}`}</span>}
         </div>
-        <Says live>
-          <Message plan={plan} />
+        <Says live aloud="puzzles">
+          <Message plan={plan} first={at === 0} />
           {done && <Explanation index={index} />}
         </Says>
         {done && <Solution />}
@@ -162,15 +164,20 @@ function OwnRating({ change }: { change: number | null }) {
   );
 }
 
-function Message({ plan }: { plan: RunPlan }): ReactNode {
+const MOOD = { good: 'great', help: 'good', bad: 'miss' } as const;
+
+/** `first` for the first puzzle of a run. After that the task is known and nobody needs to say it again. */
+function Message({ plan, first }: { plan: RunPlan; first: boolean }): ReactNode {
   const { puzzle: p, side, phase, at, steps, hints, wrong, outcome, ms } = useSolve();
-  if (!p) return <p className="text-[1.05rem]">Watch the first move.</p>;
+  const remark = useRemark(phase === 'done' && outcome ? MOOD[outcome] : phase === 'wrong' ? 'inaccuracy' : null, `${p?.id} ${wrong?.san}`);
+  if (!p) return <p className="text-[1.05rem]" data-say="">Watch the first move.</p>;
   const goal = plan.theme ? themeInfo(plan.theme) : null;
   const turn = <p className="flex items-center gap-2 text-[1.08rem] font-bold"><Glyph type="k" side={side} size={22} />{SIDE[side]} to move</p>;
   if (phase === 'wrong' && wrong) {
     return (
       <>
         <p className="flex items-center gap-2 text-[1.08rem] font-bold"><OutcomeMark result="bad" size={24} /><San san={wrong.san} /> isn't it</p>
+        {remark && <p className="mt-1">{remark}</p>}
         <p className="mt-1 text-muted">{wrong.reply ? 'The arrow shows the answer to it. ' : ''}Try another move.</p>
       </>
     );
@@ -178,14 +185,21 @@ function Message({ plan }: { plan: RunPlan }): ReactNode {
   if (phase === 'show') return <p className="text-[1.05rem]">This is how it goes.</p>;
   if (phase === 'done' && outcome) {
     const title = { good: ms < 5000 ? 'At a glance!' : 'Solved!', help: 'Solved with help', bad: 'The solution' }[outcome];
-    return <p className="flex items-center gap-2 text-[1.12rem] font-bold"><OutcomeMark result={outcome} size={26} />{title}{outcome === 'good' && <span className="num ml-auto text-sm font-semibold text-muted">{timeText(ms)}</span>}</p>;
+    return (
+      <>
+        <p className="flex items-center gap-2 text-[1.12rem] font-bold"><OutcomeMark result={outcome} size={26} />{title}{outcome === 'good' && <span className="num ml-auto text-sm font-semibold text-muted" data-say="">{timeText(ms)}</span>}</p>
+        {remark && <p className="mt-1">{remark}</p>}
+      </>
+    );
   }
   const best = steps[at]?.uci;
   const piece = best ? PIECE_NAMES[typeOf(parseFen(steps[at - 1]?.fen ?? p.fen).board[parseSquare(best.slice(0, 2))])] : '';
   return (
     <>
-      {turn}
-      <p className="mt-1">{at > 1 ? 'Right so far. What comes next?' : goal ? `${goal.name}. ${goal.group === 'goal' ? goal.what : goal.tip}` : 'Find the best move.'}</p>
+      <div data-say={first && at <= 1 ? undefined : ''}>
+        {turn}
+        <p className="mt-1">{at > 1 ? 'Right so far. What comes next?' : goal ? `${goal.name}. ${goal.group === 'goal' ? goal.what : goal.tip}` : 'Find the best move.'}</p>
+      </div>
       {hints > 0 && phase === 'think' && best && <p className="mt-2 flex items-center gap-2 text-muted"><Icon name="hint" size={18} />{hints === 1 ? `Look at the ${piece} on ${best.slice(0, 2)}.` : `The ${piece} belongs on ${best.slice(2, 4)}.`}</p>}
     </>
   );
@@ -198,7 +212,7 @@ function Explanation({ index }: { index: PuzzleIndex | null }) {
   return (
     <>
       <p className="mt-1.5"><CoachText text={whatItDoes(steps)} /></p>
-      {main && <p className="mt-1.5 text-muted"><strong className="font-semibold text-ink">{main.name}.</strong> {main.what}</p>}
+      {main && <p className="mt-1.5 text-muted" data-say=""><strong className="font-semibold text-ink">{main.name}.</strong> {main.what}</p>}
     </>
   );
 }

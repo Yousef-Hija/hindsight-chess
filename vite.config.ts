@@ -19,10 +19,16 @@ const hosted = Object.fromEntries(
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), offline()],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // The build that takes its large file from public/engine. The usual one would put a second copy into the bundle.
+      'onnxruntime-web/wasm': fileURLToPath(new URL('./node_modules/onnxruntime-web/dist/ort.wasm.min.mjs', import.meta.url)),
+    },
+  },
   worker: { format: 'es' },
-  // Only a worker uses it, so the dev server would find it late and reload the page.
-  optimizeDeps: { include: ['gifenc'] },
+  // Only workers use them, so the dev server would find them late and reload the page.
+  optimizeDeps: { include: ['gifenc', 'phonemizer', 'onnxruntime-web/wasm'] },
   // Nothing is inlined as a data: address, which the content policy in public/_headers would refuse.
   build: { target: 'es2022', chunkSizeWarningLimit: 900, assetsInlineLimit: 0 },
   server: { headers: isolation },

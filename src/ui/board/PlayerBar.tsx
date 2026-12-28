@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { material, parseFen, pieceCount, toSide, other, type ColorChar, type PieceChar } from '@/core/chess/position';
+import type { CoachId } from '@/core/coach/voices';
 import { formatClock } from '@/core/pgn/time';
+import { CoachFace } from '@/ui/common/Coach';
 import { Glyph } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 
@@ -15,10 +17,12 @@ export function captures(fen: string, color: ColorChar): { taken: { type: PieceC
   return { taken, lead: material(board, toSide(color)) - material(board, enemy) };
 }
 
-/** A stand-in for a portrait: a pawn on a light or a dark tile, which also tells the side. */
-export function Avatar({ color, size = 34, className = '' }: { color: ColorChar; size?: number; className?: string }) {
+/** The portrait of a coach, or a stand-in for one: a pawn on a light or a dark tile, which also tells the side. */
+export function Avatar({ color, face, size = 34, className = '' }: { color: ColorChar; face?: CoachId | null; size?: number; className?: string }) {
+  const side = color === 'w' ? 'White' : 'Black';
+  if (face) return <CoachFace id={face} size={size} label={side} className={`rounded-[4px]! ${className}`} />;
   return (
-    <span className={`grid shrink-0 place-items-end overflow-hidden rounded-[4px] ${color === 'w' ? 'bg-[#e4e2e0] text-[#8c8986]' : 'bg-[#55524e] text-[#a9a6a2]'} ${className}`} style={{ width: size, height: size }} role="img" aria-label={color === 'w' ? 'White' : 'Black'}>
+    <span className={`grid shrink-0 place-items-end overflow-hidden rounded-[4px] ${color === 'w' ? 'bg-[#e4e2e0] text-[#8c8986]' : 'bg-[#55524e] text-[#a9a6a2]'} ${className}`} style={{ width: size, height: size }} role="img" aria-label={side}>
       <Glyph type="p" size={size} className="translate-y-[4%] scale-[.92]" />
     </span>
   );
@@ -31,6 +35,8 @@ const CLOCK: Record<ColorChar, [active: string, idle: string]> = {
 
 interface Props {
   name: string;
+  /** Set when a coach sits here. */
+  face?: CoachId | null;
   rating: number | null;
   title?: string;
   color: ColorChar;
@@ -41,11 +47,11 @@ interface Props {
   note?: string;
 }
 
-export function PlayerBar({ name, rating, title, color, fen, clock, active, note }: Props) {
+export function PlayerBar({ name, face, rating, title, color, fen, clock, active, note }: Props) {
   const { taken, lead } = useMemo(() => captures(fen, color), [fen, color]);
   return (
     <div className="@container flex h-11 items-center gap-2">
-      <Avatar color={color} />
+      <Avatar color={color} face={face} />
       <div className="flex flex-1 flex-col justify-center leading-tight">
         <div className="flex items-baseline gap-1.5 truncate">
           {title && <span className="rounded-[3px] bg-[#7c2929] px-1 text-[0.72rem] font-bold text-white">{title}</span>}

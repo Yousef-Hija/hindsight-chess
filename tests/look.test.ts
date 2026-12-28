@@ -200,9 +200,13 @@ describe('saved options', () => {
     expect(read({ theme: 'dark', board: 'walnut', pieces: 'club' }, 1)).toMatchObject({ theme: 'dark', board: 'walnut', pieces: 'classic' });
     for (const [old, now] of Object.entries(OLD_BOARDS)) expect(knownSettings({ board: old }).board).toBe(now);
   });
+  it('from before the coaches had voices of their own let them talk', () => {
+    expect(read({ speech: false, theme: 'system' }, 2)).toMatchObject({ speech: true, speechPlay: true, speechPuzzles: true, theme: 'system' });
+    expect(read({ speech: true, speechRate: 1.2 }, 2)).toMatchObject({ speech: true, speechRate: 1.2 });
+  });
   it('of this version stay as they are', () => {
-    const chosen = { theme: 'system', board: 'slate', pieces: 'club', highlight: '', labelColors: { best: '#112233' } };
-    expect(read(chosen, 2)).toMatchObject(chosen);
+    const chosen = { theme: 'system', board: 'slate', pieces: 'club', highlight: '', labelColors: { best: '#112233' }, speech: false, voicePack: 'light' };
+    expect(read(chosen, 3)).toMatchObject(chosen);
     expect(knownSettings(DEFAULT_SETTINGS)).toEqual(DEFAULT_SETTINGS);
   });
   it('that make no sense are left out', () => {

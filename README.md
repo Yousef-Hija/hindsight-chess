@@ -1,7 +1,7 @@
 # Hindsight
 
 Hindsight reviews your chess games in the browser. Import a game or play one, and Stockfish looks at every move.
-You get a label for each move, a coach who explains it, and puzzles made from your own mistakes. Link your Chess.com account, and
+You get a label for each move, a coach who explains it out loud, and puzzles made from your own mistakes. Link your Chess.com account, and
 Hindsight sees what costs you points and makes a training plan from it. Over a million more puzzles train every theme, each with its
 difficulty as an Elo range. There is no server: games, reviews and training stay on your device.
 
@@ -31,10 +31,10 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | --- | --- |
 | **Start page** | What to do today: the tasks of your plan, the puzzle of the day, your latest games, your ratings, and one insight a day. |
 | **Import** | Paste PGN or FEN, upload files with thousands of games, or fetch games by Chess.com or Lichess username, filtered by date, time control, colour and result. A game that comes in twice is kept once. |
-| **Play** | Play the engine at any strength from 400 to its full power, with or without a clock, then review that game. Below 2000 it plays like people of that rating do. |
+| **Play** | Play one of ten coaches, who talk during the game, or the silent engine. Any strength from 400 to full power, with or without a clock, and a review afterwards. Below 2000 they play like people of that rating do. |
 | **Review** | Accuracy, estimated ratings, every label counted, grades by phase, evaluation and time graphs, key moments, best lines you can play out, and your own variations with the engine running. |
 | **Retry** | Go back to your mistakes and find the better move, with hints. |
-| **Coach** | Four personalities, optional speech, and a story of the game with three things to work on. |
+| **Coaches** | Ten characters with natural voices, and a story of the game with three things to work on. See [below](#coaches). |
 | **Puzzles** | 1,090,218 rated puzzles in 86 themes and 77 openings, for beginners and experts. See [below](#puzzles). |
 | **Chess problems** | Composed positions with one solution: mates in 2 to 5, helpmates, selfmates, proof games, fairy chess and more. See [below](#chess-problems). |
 | **Endgames** | 36 endings to play out against the best defence: basic mates, king and pawn, rook endings, famous studies. See [below](#endgames). |
@@ -65,6 +65,32 @@ that can be changed, with a board that shows each choice at once. The same setti
 | **Page** | Dark, light, or as your device has it. The colour of buttons, and seven backgrounds. |
 
 The shared picture and the GIF use the same board, pieces and labels.
+
+## Coaches
+
+![A game against Velvet, who has just taken a bishop, and the choice of coaches on a phone](docs/coaches.webp)
+
+A coach explains your games, comments on your puzzles, and sits across the board when you want to play. Each has a face, a voice, a way
+with words and a strength of their own. They were all invented for this app.
+
+| | | Plays at |
+| --- | --- | --- |
+| **Marlow** | The patient old knight. Calm and kind, and explains the lesson behind each mistake. | 1200 |
+| **Velvet** | The sweet little kitten. Tiny, polite and very soft. Nothing gets away from her. | full strength |
+| **Rufus** | The unhurried lion. Squeezes small edges until they are big ones. | 2800 |
+| **Dash** | The hare with no brakes. Talks fast, thinks faster. | 2100 |
+| **Bravo** | The ringmaster parrot. Every game is a show, and every move gets a review. | 1000 |
+| **Ember** | The dragon who only flies forward. Sacrifices first, worries later. | 1700 |
+| **Nickel** | The park pigeon. Plays for crumbs, and wins them. | 1500 |
+| **Sable** | The sharp-witted queen. Dry and a little merciless. | 1900 |
+| **Pip** | The cheerful pawn. Celebrates every good move. | 500 |
+| **Ledger** | The terse rook. Facts and numbers, no small talk. | 2400 |
+
+Click the portrait next to a comment to change your coach. In a game you can set any strength for any of them.
+
+**The voices are made on your device,** by a small speech model that runs in the browser, so nothing you read or play is sent anywhere. A
+computer fetches the studio voices (68 MB) once, a phone asks first and then takes the light ones (26 MB). After that they work without a
+network. You can also use the voices your device brings along, or turn speech off in reviews, games or puzzles.
 
 ## Puzzles
 
@@ -256,7 +282,14 @@ A game with many mistakes takes longer, as more of its moves get a second look: 
 ## Put it online
 
 The website is the `gh-pages` branch of this repository. Every push to `main` is tested and built, and the result replaces that
-branch: see [`website.yml`](.github/workflows/website.yml). To put a copy somewhere else:
+branch: see [`website.yml`](.github/workflows/website.yml). To put a copy somewhere else, fetch the natural voices once. They are too large
+for the repository, and without them the app reads aloud with the voices of the visitor's device.
+
+```bash
+npm run voices
+```
+
+Then build:
 
 ```bash
 npm run build
@@ -277,7 +310,7 @@ The app only contacts `api.chess.com` and `lichess.org`, and only when you impor
 
 | Command | What it runs |
 | --- | --- |
-| `npm test` | Unit tests: rules, PGN, import, every label, scores, coach, training, statistics, the plan, storage, accounts, exports, backup |
+| `npm test` | Unit tests: rules, PGN, import, every label, scores, coaches, speech, training, statistics, the plan, storage, accounts, exports, backup |
 | `npm run test:engine` | The engine code against the real Stockfish: mates, order of lines, time caps, cancelling, strength |
 | `npm run test:e2e` | The app in a browser: every screen, accessibility, offline use, and what happens when things fail |
 | `npm run corpus -- games=20` | Reviews real games and lists every Brilliant, Great and Tricky move, to check for false positives |
@@ -291,7 +324,8 @@ The browser tests need a browser once (`npx playwright install chromium`) and a 
 ```
 src/config     thresholds, labels, engine depths, training intervals
 src/core       everything that thinks, without React or the browser: also runs in Node
-src/workers    Stockfish, Maia and the GIF encoder off the main thread
+src/audio      sounds and speech
+src/workers    Stockfish, Maia, the voices and the GIF encoder off the main thread
 src/store      app state and storage
 src/ui         board, screens, charts
 src/share      review picture and GIF
@@ -301,6 +335,9 @@ public         engine, Maia networks, opening book, puzzles, problems, surfaces 
 
 The looks are in [`src/config/look.ts`](src/config/look.ts), boards in [`src/ui/board/themes.ts`](src/ui/board/themes.ts), and pieces in
 [`src/ui/board/pieces`](src/ui/board/pieces). `npm run textures` draws the surfaces of the boards anew, and `npm run icons` the app's icons.
+
+The words of the coaches are in [`src/core/coach/cast`](src/core/coach/cast), one file each, and their portraits in
+[`src/ui/common/coachArt.ts`](src/ui/common/coachArt.ts). `npm run samples` records anew how each of them says hello.
 
 `npm run openings` rebuilds the opening book from the files in `data/openings`: a copy of the lichess dataset, and two lists that say which
 of its moves are not sound enough to count as book.
@@ -327,5 +364,13 @@ npx tsx scripts/problems/compose.ts direct2 60 1
 GPL-3.0-or-later, because Stockfish and the Maia networks are. The opening names come from
 [lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0), and the rated puzzles from the
 [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). What is usual at each rating was measured on games
-of the [Lichess open database](https://database.lichess.org/) (CC0). The font Figtree is under the SIL Open Font License. Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
-of theirs is used. Hindsight has no connection to Chess.com or Lichess.
+of the [Lichess open database](https://database.lichess.org/) (CC0). The font Figtree is under the SIL Open Font License.
+
+The studio voices are [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, in the form made by
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), and the light ones are [Kitten TTS Nano](https://github.com/KittenML/KittenTTS) by
+KittenML, packed by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The models are under the Apache License 2.0.
+[ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) runs them, and [phonemizer](https://github.com/xenova/phonemizer.js)
+(Apache 2.0) with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0) tells them how words sound.
+
+Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
+of theirs is used. The coaches are characters of its own, not real players or anybody else's bots. Hindsight has no connection to Chess.com or Lichess.

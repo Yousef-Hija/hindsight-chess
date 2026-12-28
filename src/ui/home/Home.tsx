@@ -33,6 +33,7 @@ import { LinkStrip } from '@/ui/profile/LinkStrip';
 import { ART } from '@/ui/puzzles/art';
 import { DailyCard } from '@/ui/puzzles/DailyCard';
 import { useIndex } from '@/ui/puzzles/useIndex';
+import { Coaches } from './Coaches';
 import { PlanCard } from './PlanCard';
 import { Ratings } from './Ratings';
 
@@ -60,6 +61,7 @@ export default function Home() {
         <DailyCard index={index} back={HOME} />
       </div>
       <Starts />
+      <Coaches />
       <div className="grid items-start gap-3 lg:grid-cols-[1.45fr_1fr]">
         <Latest />
         <div className="grid items-start gap-3 sm:max-lg:grid-cols-2">

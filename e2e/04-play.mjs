@@ -4,6 +4,7 @@ export default async function () {
   const { browser, page, errors } = await launch();
   try {
     await page.goto(BASE + '#play');
+    await page.getByRole('button', { name: 'Just the computer' }).click();
     await page.locator('#strength').fill('800');
     await page.getByRole('button', { name: 'No clock' }).click();
     await page.getByRole('button', { name: 'Start game' }).click();
@@ -47,6 +48,7 @@ export default async function () {
     await page.getByRole('button', { name: 'Resign' }).click();
     await page.getByRole('button', { name: 'Keep playing' }).click();
     check(await page.getByRole('button', { name: 'Undo' }).isVisible(), 'resigning can be taken back');
+    check((await page.locator('.bubble').count()) === 0, 'and the plain computer keeps quiet');
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();

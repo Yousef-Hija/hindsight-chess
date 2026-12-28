@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import { canSpeak, speak, stopSpeaking } from '@/audio/speech';
+import type { ReactNode } from 'react';
+import { useReadAloud } from '@/audio/speech';
 import { ERROR_LABELS, LABELS } from '@/config/labels';
 import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
@@ -7,6 +7,7 @@ import { useSession } from '@/store/session';
 import { useSettings } from '@/store/settings';
 import { CoachText, Says } from '@/ui/common/Coach';
 import { Icon, type IconName } from '@/ui/common/Icon';
+import { VoiceStatus } from '@/ui/common/Voice';
 import { LabelIcon } from '@/ui/common/bits';
 import { ScoreChip } from '@/ui/panels/EngineLines';
 import { San } from '@/ui/panels/San';
@@ -40,35 +41,17 @@ const Action = ({ icon, children, onClick }: { icon: IconName; children: ReactNo
   <button type="button" className="btn px-3!" onClick={onClick}><Icon name={icon} size={17} />{children}</button>
 );
 
-/** Turns the coach's voice on and off. */
-export function SpeechButton() {
-  const on = useSettings((s) => s.speech);
-  if (!canSpeak()) return null;
-  const label = on ? 'Stop reading comments aloud' : 'Read comments aloud';
-  return <button type="button" className="btn btn-quiet btn-icon" aria-label={label} title={label} onClick={() => useSettings.getState().set({ speech: !on })}><Icon name={on ? 'sound' : 'mute'} size={21} /></button>;
-}
-
-/** What the coach says about the move on the board, with what can be done about it. */
-export function CoachCard({ game, review, ply, text, onNext }: { game: GameRecord; review: GameReview; ply: number; text: string; onNext: () => void }) {
+/** What the coach says about the move on the board, with what can be done about it. `upcoming` is what they will say next. */
+export function CoachCard({ game, review, ply, text, upcoming, onNext }: { game: GameRecord; review: GameReview; ply: number; text: string; upcoming: readonly (string | undefined)[]; onNext: () => void }) {
   const debug = useSettings((s) => s.debug);
-  const coach = useSettings((s) => s.coach);
-  const aloud = useSettings((s) => s.speech);
-  useEffect(() => {
-    if (!aloud) return;
-    // Leave the move and its label sound a moment of their own.
-    const t = setTimeout(() => speak(text, coach), 350);
-    return () => {
-      clearTimeout(t);
-      stopSpeaking();
-    };
-  }, [aloud, text, coach, ply]);
+  useReadAloud(text, 'review', { key: ply, next: upcoming });
   const index = ply - 1;
   const m = review.moves[index];
   const better = m?.bestUci && m.bestUci !== m.uci && !['best', 'brilliant', 'great', 'book', 'forced'].includes(m.label);
   const last = index === review.moves.length - 1;
   return (
     <div className="px-4 py-3">
-      <Says live>
+      <Says live below={<VoiceStatus place="review" />}>
         {m ? (
           <h2 className="flex items-center gap-2 font-sans text-[1.05rem] font-bold">
             <LabelIcon id={m.label} size={26} />

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { START_FEN } from '@/core/chess/position';
 import { addMoves, childrenOf, fenAt, newTree, onMainLine, pathTo, promoteNode, removeNode, ROOT } from '@/core/chess/tree';
-import { FULL_STRENGTH, sampleMove, strengthFor, thinkTime } from '@/core/play/opponent';
+import { FULL_STRENGTH, sampleMove, skillLevel, strengthFor, thinkTime } from '@/core/play/opponent';
 
 describe('computer strength', () => {
   it('uses Maia for club level and below, then limited Stockfish, then the full engine', () => {
     expect(strengthFor(600)).toMatchObject({ kind: 'maia', level: 1100 });
     expect(strengthFor(1600)).toMatchObject({ kind: 'maia', level: 1500 });
-    expect(strengthFor(2200)).toEqual({ kind: 'limited', elo: 2200 });
+    expect(strengthFor(2200)).toEqual({ kind: 'limited', level: skillLevel(2200) });
     expect(strengthFor(FULL_STRENGTH)).toEqual({ kind: 'full' });
   });
 

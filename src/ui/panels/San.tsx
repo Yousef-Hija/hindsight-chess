@@ -11,7 +11,7 @@ export function San({ san, size = 17 }: { san: string; size?: number }) {
   const figurine = useSettings((s) => s.notation === 'figurine');
   const [type, turn] = (piece && TURNED[piece]) || [piece?.toLowerCase() as PieceChar, undefined];
   return (
-    <span className="whitespace-nowrap">
+    <span className="whitespace-nowrap" data-san={san}>
       <span aria-hidden="true">
         {number && <span className="mr-[0.2em]">{number.trim()}</span>}
         {piece && (figurine ? <Glyph type={type} turn={turn} size={size} className="mr-px align-[-0.14em]" /> : piece)}

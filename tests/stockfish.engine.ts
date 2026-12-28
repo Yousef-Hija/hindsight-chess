@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { scoreValue } from '@/core/engine/uci';
+import { LIMITED_LINES, limitedDepth, pickLimited, skillLevel } from '@/core/play/opponent';
 import { nodeEngine, nodePool } from '../scripts/lib/node-engine';
 
 const engine = nodeEngine();
@@ -58,12 +59,21 @@ describe('Stockfish', () => {
   });
 
   it('limits its strength for play', async () => {
-    const weak = nodeEngine();
-    await weak.ready();
-    weak.setOption('UCI_LimitStrength', true);
-    weak.setOption('UCI_Elo', 2000);
-    const uci = await weak.bestMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ['e2e4', 'e7e5'], 'movetime 100');
-    expect(uci).toMatch(/^[a-h][1-8][a-h][1-8]/);
-    weak.dispose();
+    const level = skillLevel(2100);
+    const e = await engine.search({ fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', depth: limitedDepth(level), multipv: LIMITED_LINES });
+    expect(e.depth).toBe(5);
+    const uci = pickLimited(e.lines.map((l) => ({ uci: l.pv[0], value: scoreValue(l.score, 'b') })), level, Math.random);
+    expect(e.lines.map((l) => l.pv[0])).toContain(uci);
+  });
+
+  it('knows from the moves of a game what would repeat the position', async () => {
+    // White is a rook up, but the knights have gone back and forth twice: going back once more is a draw.
+    const fen = '4k1n1/8/8/8/8/8/8/R3K1N1 w Q - 0 1';
+    const moves = ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6h5', 'a1b1', 'h5f6'];
+    const back = { fen: '4k3/8/5n2/8/8/8/8/1R2K1N1 w - - 10 6', depth: 10, multipv: 1 };
+    expect((await engine.search({ ...back, path: { fen, moves } })).score.cp).toBeGreaterThan(200);
+    const third = ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1'];
+    const e = await engine.search({ fen: '4k3/8/5n2/8/8/8/8/R3K1N1 b Q - 7 4', path: { fen, moves: third }, depth: 8, multipv: 1, searchMoves: ['f6g8'] });
+    expect(e.score).toEqual({ cp: 0 });
   });
 });

@@ -12,6 +12,7 @@ import { samples, SampleList } from '@/ui/library/SampleList';
 import { San } from '@/ui/panels/San';
 import { LinkForm } from '@/ui/profile/LinkForm';
 import { ART } from '@/ui/puzzles/art';
+import { Coaches } from './Coaches';
 
 /** 16. Qb8+ in the Opera Game. */
 const SHOWN = 30;
@@ -59,6 +60,7 @@ export function Welcome() {
           <ArtTile art={ART.plan} name="My plan" text="What to work on, in small tasks for each day of the week" onClick={() => navigate({ screen: 'plan' })} />
         </div>
       </section>
+      <Coaches className="mt-3" />
       <SampleList title="Or start with a famous game" />
     </div>
   );

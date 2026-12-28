@@ -46,11 +46,12 @@ describe('ideas', () => {
 
 describe('spoken moves', () => {
   it.each([
-    ['Nf3', 'knight to f3'], ['exd5', 'e-pawn takes d5'], ['O-O', 'castles kingside'], ['O-O-O+', 'castles queenside, check'], ['e4', 'e4'],
-    ['Qxg7#', 'queen takes g7, checkmate'], ['e8=Q+', 'e8, promoting to a queen, check'], ['Nbd7', 'knight from b to d7'], ['14... Qxb2', 'queen takes b2'], ['3. e5', 'e5'],
+    ['Nf3', 'knight to f3'], ['exd5', 'e-pawn takes d5'], ['O-O', 'castling kingside'], ['O-O-O+', 'castling queenside, check'], ['e4', 'e4'],
+    ['Qxg7#', 'queen takes g7, checkmate'], ['e8=Q+', 'e8, promoting to a queen, check'], ['Nbd7', 'knight b to d7'], ['R1xe2', 'rook 1 takes e2'], ['Qh4e1', 'queen h4 to e1'], ['14... Qxb2', 'queen takes b2'], ['3. e5', 'e5'],
   ])('%s', (san, words) => expect(spokenMove(san)).toBe(words));
   it('leaves no notation in what is read out', () => {
     expect(spokenText('It misses [[Nxe5]], which wins a pawn.')).toBe('It misses knight takes e5, which wins a pawn.');
+    expect(spokenText('[[Bxh7+]] was the move. Then [[Qh5+]].')).toBe('bishop takes h7 was the move. Then queen to h5, check.');
     expect(plainText('Then [[Qh5+]].')).toBe('Then Qh5+.');
     expect(splitMoves('a [[Nf3]] b')).toEqual([{ text: 'a ' }, { san: 'Nf3' }, { text: ' b' }]);
   });
@@ -67,8 +68,7 @@ describe('comments', () => {
     }
   });
   it('gives each coach their own words', () => {
-    const [a, b, c, d] = COACH_ORDER.map((id) => coachScript(club.game, club.review, id).join(' '));
-    expect(new Set([a, b, c, d]).size).toBe(4);
+    expect(new Set(COACH_ORDER.map((id) => coachScript(club.game, club.review, id).join(' '))).size).toBe(COACH_ORDER.length);
   });
   it('has opening words for every label, except for Ledger, who gets to the point', () => {
     expect(Object.keys(VOICES.ledger.open)).toHaveLength(0);

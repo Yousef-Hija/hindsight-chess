@@ -12,6 +12,7 @@ There is no server. Games, evaluations and training state live in IndexedDB.
 | Threads need cross-origin isolation | Not every static host can send COOP/COEP headers | Choose the threaded or single-threaded build at runtime. A service worker adds the headers where the host can't. |
 | Can Maia run in the browser? | Maia-1 nets are 6 SE-residual blocks x 64 filters, 1.3 MB each, about 30 M multiply-adds per position | Write the forward pass in TypeScript and run it in a worker. No ML runtime needed. |
 | Real games to tune on? | 20,058 rated amateur Lichess games are available on GitHub | A corpus harness runs the same review code in Node, so tuning uses the shipped code path. |
+| Can a natural voice run in the browser? | Two free models can. Kokoro (68 MB to fetch) sounds best, and Kitten Nano (26 MB) is quick even on one core. On a slow 4-core server they take $1.07$ and $0.34$ seconds for a second of speech with three threads, and $1.8$ and $0.61$ with one. | Studio voices for computers with threads, light ones for phones and for a first visit without threads. Comments are prepared two ahead, so most begin within 0.4 s of a move. |
 
 ## Architecture
 
@@ -25,9 +26,10 @@ src/
     openings/  book lookup by position
     engine/    UCI, engine client, worker pool, evaluation cache
     maia/      weight loader, input planes, policy map, forward pass
-    play/      the computer opponent
+    play/      the computer opponent, and what a coach says at the board
     review/    expected points, sacrifices, traps, classify, scores, phases, runner
-    coach/     detectors, personalities, sentences, game story
+    coach/     detectors, the ten coaches and their words, sentences, game story
+    speech/    from a sentence to sound: how chess is pronounced, signs for the models, the order of work
     training/  puzzles, spaced repetition
     puzzles/   packed puzzles, themes, ratings, drills
     problems/  composed problems: rules, pieces, solver
@@ -35,7 +37,8 @@ src/
     profile/   what Chess.com tells about a player
     stats/     a short account of every game, statistics, the sentences beside the charts, opening tree
     plan/      what stands out, the week, the goal
-  workers/     Stockfish, Maia and the GIF encoder off the main thread
+  audio/       sounds, natural voices, the voices of the device
+  workers/     Stockfish, Maia, the voices and the GIF encoder off the main thread
   db/          IndexedDB
   store/       Zustand stores, backup
   share/       review picture, GIF
@@ -347,6 +350,25 @@ with a deeper search.
   deleted elsewhere stops storing and says why.
 - **Moving.** The file is the usual backup with name and picture. A new account takes it in before the page loads again and unpacks it there.
 
+## Coaches and their voices
+
+- **Characters of our own.** People asked for the voices of famous players and for a famous cat. Voices, names and faces belong to the people
+  who have them, and other sites' bots to those sites. So there are ten new characters, among them an unhurried lion, a hare who can't stop
+  talking, a parrot who runs a show, and a kitten with no mercy.
+- **Words.** Each coach has several lines for every moment, from a missed mate to a rematch, and none comes back before the others had their
+  turn. A comment is one of those lines plus what the detectors found, and Ledger leaves the line out.
+- **Voices are made on the device.** Text is cut into sentences, words that models stumble over are respelt ("Najdorf", "en passant",
+  moves such as Nxe5+), eSpeak turns it into sounds, and the model turns those into a voice. Each coach has an own voice in both
+  packs, moved up or down in pitch and with an own pace. A speech recogniser wrote down samples of all of them to find words that come out wrong.
+- **Nothing waits for a voice.** A device that can't keep up falls back to the light voices, then to its own. The next comments are prepared
+  while one is read, and whatever is no longer on the screen is dropped.
+- **The voices of a device** are the fallback, and they are unreliable: some never say that they are done, some lose what is said right after
+  they were told to be quiet, and some never begin. Each sentence therefore has a time limit, so playing through a game goes on by itself.
+- **Consent.** Speech is on at first, with a switch for reviews, games and puzzles. A computer fetches the voices when a coach first has
+  something to say. A phone, or a connection that saves data, asks first.
+- **At the board.** Every coach plays at a strength of their own, which can be changed. A remark needs a reason: a piece taken, a chance
+  missed, a check, a long think. They keep quiet for a few moves after each one.
+
 ## Sharing, offline use and access
 
 - **GIF.** Every frame keeps only the squares that changed, with a palette of its own. Seven key moments take 0.4 s and 350 KB at 640 px.
@@ -368,7 +390,7 @@ Each phase ends with its tests passing and a look at the running app.
 2. **Engine.** UCI, pool, presets, cache by FEN, progress, cancel, resume, live analysis, play against the engine.
 3. **Classification.** Config, all 12 labels, traces, Maia, scores, unit tests, corpus audit for false positives.
 4. **Review UI.** Summary, move by move, key moments, retry, trap viewer, lines, exploration, time graph, debug panel.
-5. **Coach.** Detectors with tests, personalities, speech, game story.
+5. **Coach.** Detectors with tests, personalities, speech with the voices of the device, game story.
 6. **Training and stats.** Spaced repetition, spot the trap, dashboard, opening explorer.
 7. **Polish.** Animation, shortcuts, themes, mobile, PGN, image and GIF export.
 
@@ -401,6 +423,12 @@ Phases, each with its tests and a look at the running app:
 14. **Statistics and plan.** Chess.com profile, statistics, weekly plan.
 15. **Home, logo, navigation.** Then tests on desktop and phone, documentation, and the public site.
 
+## Third stage: coaches who talk
+
+16. **Voices.** Natural speech on the device, with fallbacks for every browser.
+17. **Coaches.** Ten characters with portraits, words and voices of their own, chosen anywhere in the app.
+18. **Opponents.** Play against any of them, with remarks at the board.
+
 ## Design direction
 
 The interface follows Chess.com's Game Review, because that is what most readers know: menu on the left, board with a player and a clock
@@ -431,4 +459,5 @@ Settings saved by an earlier version are carried over: boards and pieces that we
 
 ## Licences
 
-Stockfish and the Maia weights are GPL-3.0, so the project is GPL-3.0-or-later. The opening dataset is CC0 and the fonts are OFL.
+Stockfish, the Maia weights and eSpeak NG are GPL-3.0, so the project is GPL-3.0-or-later. The opening dataset is CC0, the fonts are OFL, both
+speech models are Apache-2.0, and ONNX Runtime Web is MIT.

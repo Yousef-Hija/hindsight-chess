@@ -7,7 +7,7 @@ const count = (label, color) => review.moves.filter((m) => m.label === label && 
 const trick = review.moves.find((m) => m.label === 'tricky');
 
 export default async function () {
-  const { browser, page, errors } = await launch({ settings: { debug: false } });
+  const { browser, page, errors } = await launch({ settings: { debug: false, voicePack: 'device' } });
   try {
     // A stand-in for the browser's voices that writes down what it is asked to say.
     await page.addInitScript(() => {

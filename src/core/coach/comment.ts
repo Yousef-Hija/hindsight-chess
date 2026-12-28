@@ -6,48 +6,11 @@ import { formatClock } from '../pgn/time';
 import type { GameReview, MoveReview } from '../review/types';
 import type { ColorChar, GameRecord } from '../types';
 import { bestMerit, diagnose, ideaOf, meritOf, numberWord, threatIdea, type Diagnosis } from './ideas';
+import { Phrases } from './phrases';
 import { act, bandIndex, deeds, leftWith, mark, sentence, standing, the } from './say';
 import { VOICES, type CoachId, type Mood, type Voice } from './voices';
 
 const SIDE: Record<ColorChar, string> = { w: 'White', b: 'Black' };
-
-/** Deals out phrases in a shuffled order and only repeats one when all have been used. */
-class Phrases {
-  private state: number;
-  private readonly decks = new Map<string, string[]>();
-
-  constructor(seed: string) {
-    let h = 2166136261;
-    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-    this.state = h >>> 0 || 1;
-  }
-
-  next(): number {
-    // mulberry32
-    this.state = (this.state + 0x6d2b79f5) >>> 0;
-    let t = this.state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
-
-  pick(key: string, options: readonly string[]): string {
-    let deck = this.decks.get(key);
-    if (!deck?.length) {
-      deck = [...options];
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(this.next() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      this.decks.set(key, deck);
-    }
-    return deck.pop()!;
-  }
-
-  chance(p: number): boolean {
-    return this.next() < p;
-  }
-}
 
 /** Seconds that count as rushing a move, when plenty of time was left. */
 const RUSHED = { seconds: 3, share: 0.3, base: 180 } as const;
@@ -68,7 +31,7 @@ class Script {
   constructor(private readonly game: GameRecord, private readonly review: GameReview, coach: CoachId) {
     this.voice = VOICES[coach];
     this.say = new Phrases(`${game.id}/${coach}`);
-    this.terse = coach === 'ledger';
+    this.terse = this.voice.terse === true;
   }
 
   lines(): string[] {
@@ -90,7 +53,7 @@ class Script {
   private hello(): string {
     const n = this.review.moments.length;
     const moments = n === 1 ? 'one key moment' : `${numberWord(n)} key moments`;
-    const hello = this.say.pick('hello', this.voice.hello);
+    const hello = this.say.pick('hello', this.voice.hello).replace('There are {moments}', n === 1 ? 'There is {moments}' : 'There are {moments}');
     return sentence((this.terse ? hello.replace('{moments}', moments[0].toUpperCase() + moments.slice(1)) : hello.replace('{moments}', moments)));
   }
 

@@ -22,6 +22,7 @@ import { Icon, type IconName } from '@/ui/common/Icon';
 import { Empty, Loading } from '@/ui/common/bits';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
+import { SpeechButton } from '@/ui/common/Voice';
 import { QueueStrip } from '@/ui/library/QueueStrip';
 import { WhoAreYou } from '@/ui/library/WhoAreYou';
 import { ART } from '@/ui/puzzles/art';
@@ -180,7 +181,7 @@ function Solve({ item }: { item: SessionItem }) {
     <BoardLayout orientation={side} top={bar(them)} bottom={bar(side)}
       board={<Board fen={view?.fen ?? p.exercise.fen} orientation={side} lastMove={view?.lastMove ?? null} label={view?.label ?? null} arrows={view?.arrows ?? []} marks={view?.marks ?? []} movable={view?.movable ?? 'none'}
         onMove={(uci) => void solver.answer(uci)} onIllegal={() => playMove('illegal')} />}>
-      <PanelHead art={ART.mistakes} title={session.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="End training" title="End training" onClick={quit}><Icon name="close" /></button>} />
+      <PanelHead art={ART.mistakes} title={session.title} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="End training" title="End training" onClick={quit}><Icon name="close" /></button>} right={<SpeechButton place="puzzles" />} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3">
         <p className="num text-sm font-semibold text-muted">{item.repeat ? 'Once more: ' : ''}{session.at + 1} of {session.items.length}</p>
         <OwnLevel puzzle={p} game={game} />
@@ -193,7 +194,7 @@ function Solve({ item }: { item: SessionItem }) {
         ))}
       </ol>
       <div className="thin-scroll grid min-h-0 flex-1 content-start gap-4 p-4 roomy:overflow-y-auto">
-        <SolverFeedback bait={p.bait.map((b) => b.uci)} question={
+        <SolverFeedback place="puzzles" bait={p.bait.map((b) => b.uci)} question={
           p.kind === 'mistake' ? (
             <>
               <p className="text-[1.05rem]">You played <strong className="font-semibold"><San san={p.move} /></strong> here.</p>

@@ -5,3 +5,6 @@ public/engine
 # Reviews of real games kept by "npm run corpus"
 .corpus
 e2e/shots
+# Voice models fetched by "npm run voices"
+.voices
+public/voices

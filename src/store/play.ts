@@ -1,11 +1,14 @@
-/** A game against the computer: moves, clocks, results and saving it for review. */
+/** A game against one of the coaches or the plain computer: moves, clocks, remarks, results and saving it for review. */
 import { Chess } from 'chess.js';
 import { create } from 'zustand';
 import { playMove, soundForSan } from '@/audio/sound';
 import { START_FEN } from '@/core/chess/position';
+import { VOICES, type CoachId } from '@/core/coach/voices';
 import { pgnDate } from '@/core/pgn/write';
 import { gameId, toRecord, type ParsedGame } from '@/core/pgn/parse';
-import { strengthName, thinkTime } from '@/core/play/opponent';
+import { FULL_STRENGTH, rivalName, thinkTime } from '@/core/play/opponent';
+import { tableEvent, TableTalk } from '@/core/play/table';
+import type { PositionEval } from '@/core/review/types';
 import type { ColorChar, GameMove, GameRecord, GameResult } from '@/core/types';
 import { spaced } from '@/db/space';
 import { Opponent } from '@/workers/opponent';
@@ -13,6 +16,8 @@ import { useLibrary } from './library';
 import { useSettings } from './settings';
 
 export interface PlayConfig {
+  /** Who sits at the other side. Null is the computer without a character. */
+  rival: CoachId | null;
   strength: number;
   color: ColorChar;
   /** Seconds, or null for no clock. */
@@ -42,9 +47,15 @@ interface PlayState {
   finish: Finish | null;
   savedId: string | null;
   notice: string | null;
+  /** What the opponent said last. The number tells two remarks with the same words apart. */
+  remark: { text: string; n: number } | null;
+  /** Remarks that may well follow. */
+  upcoming: string[];
   orientation: ColorChar;
   startedAt: number;
   setup: (patch: Partial<PlayConfig>) => void;
+  /** Gets ready for a game against a coach. One that is still going comes first. */
+  challenge: (rival: CoachId) => void;
   start: (config: PlayConfig) => void;
   move: (uci: string) => void;
   takeback: () => void;
@@ -61,11 +72,20 @@ const other = (c: ColorChar): ColorChar => (c === 'w' ? 'b' : 'w');
 const nameOf = (c: ColorChar) => (c === 'w' ? 'White' : 'Black');
 
 let opponent: Opponent | null = null;
+let talk: TableTalk | null = null;
+/** The opponent's own quick evaluations, by the number of moves played. */
+let looks = new Map<number, PositionEval>();
+let patience: ReturnType<typeof setTimeout> | undefined;
+/** Thinking for this long makes the opponent say something. */
+const LONG_THOUGHT_MS = 45_000;
+/** Remarks since the page was opened. */
+let remarks = 0;
 let flagTimer: ReturnType<typeof setTimeout> | undefined;
 /** Goes up whenever the position changes, so late computer replies to an old position are dropped. */
 let turnToken = 0;
 
-const DEFAULT_CONFIG: PlayConfig = { strength: 1200, color: 'w', base: 600, increment: 0, initialFen: START_FEN };
+const against = (rival: CoachId): Pick<PlayConfig, 'rival' | 'strength'> => ({ rival, strength: VOICES[rival].rating });
+const firstConfig = (): PlayConfig => ({ ...against(useSettings.getState().coach), color: 'w', base: 600, increment: 0, initialFen: START_FEN });
 
 function replay(config: PlayConfig, moves: readonly GameMove[]): Chess {
   const chess = new Chess(config.initialFen);
@@ -120,11 +140,43 @@ export const usePlay = create<PlayState>((set, get) => {
     }
   };
 
+  const remark = (text: string | null | undefined) => {
+    if (text) set({ remark: { text, n: ++remarks }, upcoming: talk?.likely() ?? [] });
+  };
+
+  /** Lets the opponent have a look at the last move, and say something about it. */
+  const consider = async () => {
+    const { config, moves } = get();
+    if (!talk || !opponent) return;
+    const [mine, me] = [talk, opponent];
+    const ply = moves.length;
+    const e = await me.look({ initialFen: config.initialFen, moves }).catch(() => null);
+    // The game went on without waiting, but it may also be another one by now, or this move was taken back.
+    const now = get();
+    if (mine !== talk || now.status !== 'playing' || now.moves[ply - 1] !== moves[ply - 1]) return;
+    if (e) looks.set(ply, e);
+    remark(talk.on(tableEvent({ initialFen: config.initialFen, moves }, other(config.color), looks.get(ply - 1) ?? null, e)));
+  };
+
+  const waitPatiently = () => {
+    clearTimeout(patience);
+    const { moves } = get();
+    patience = setTimeout(() => {
+      const s = get();
+      if (s.status === 'playing' && s.moves === moves && s.fen.split(' ')[1] === s.config.color) remark(talk?.idle(moves.length));
+    }, LONG_THOUGHT_MS);
+  };
+
   const end = async (finish: Finish) => {
     turnToken++;
     clearTimeout(flagTimer);
+    clearTimeout(patience);
     const s = get();
-    set({ status: 'over', finish, thinking: false, turnAt: null, notice: null });
+    const color = s.fen.split(' ')[1] as ColorChar;
+    // The clock that was running stops where it is.
+    set({ status: 'over', finish, thinking: false, turnAt: null, notice: null, clocks: s.clocks && { ...s.clocks, [color]: timeLeft(s, color)! } });
+    const winner = finish.result === '1-0' ? 'w' : finish.result === '0-1' ? 'b' : null;
+    remark(talk?.say(winner === null ? 'drew' : winner === s.config.color ? 'lost' : 'won'));
     playMove('end');
     persist();
     if (s.moves.length < 2) return;
@@ -178,6 +230,8 @@ export const usePlay = create<PlayState>((set, get) => {
     else {
       armFlag();
       persist();
+      void consider();
+      waitPatiently();
     }
     return true;
   };
@@ -200,14 +254,18 @@ export const usePlay = create<PlayState>((set, get) => {
 
   const begin = (config: PlayConfig) => {
     opponent?.dispose();
-    opponent = new Opponent(config.strength);
+    const rival = config.rival && VOICES[config.rival];
+    opponent = new Opponent(config.strength, rival && config.strength < FULL_STRENGTH ? rival.taste : null);
+    talk = rival ? new TableTalk(rival, `${rival.id} ${Date.now()}`) : null;
+    looks = new Map();
     turnToken++;
     clearTimeout(flagTimer);
+    clearTimeout(patience);
   };
 
   return {
     status: 'setup',
-    config: DEFAULT_CONFIG,
+    config: firstConfig(),
     fen: START_FEN,
     moves: [],
     clocks: null,
@@ -216,15 +274,23 @@ export const usePlay = create<PlayState>((set, get) => {
     finish: null,
     savedId: null,
     notice: null,
+    remark: null,
+    upcoming: [],
     orientation: 'w',
     startedAt: 0,
     setup: (patch) => set((s) => ({ status: 'setup', config: { ...s.config, ...patch }, finish: null, savedId: null })),
+    challenge: (rival) => {
+      get().resume();
+      if (get().status === 'playing') set({ notice: `This game is still going. ${VOICES[rival].name} is next.` });
+      else get().setup(against(rival));
+    },
     start: (config) => {
       begin(config);
       set({
         status: 'playing', config, fen: config.initialFen, moves: [], turnAt: null, thinking: false, finish: null, savedId: null, notice: null,
-        clocks: config.base === null ? null : { w: config.base * 1000, b: config.base * 1000 }, orientation: config.color, startedAt: Date.now(),
+        clocks: config.base === null ? null : { w: config.base * 1000, b: config.base * 1000 }, orientation: config.color, startedAt: Date.now(), remark: null,
       });
+      remark(talk?.say('start'));
       playMove('start');
       persist();
       void reply();
@@ -242,10 +308,13 @@ export const usePlay = create<PlayState>((set, get) => {
       if (s.moves.length < drop) return;
       turnToken++;
       const moves = s.moves.slice(0, -drop);
+      for (const ply of looks.keys()) if (ply > moves.length) looks.delete(ply);
+      remark(talk?.rewind(moves.length));
       const chess = replay(s.config, moves);
       set({ moves, fen: chess.fen(), clocks: clocksAfter(s.config, moves), thinking: false, turnAt: s.clocks && moves.length ? performance.now() : null, notice: null });
       armFlag();
       persist();
+      waitPatiently();
       if (chess.turn() !== s.config.color) void reply();
     },
     resign: () => {
@@ -259,15 +328,20 @@ export const usePlay = create<PlayState>((set, get) => {
       if (s.status !== 'playing' || !opponent) return;
       const token = turnToken;
       const early = s.moves.length < 30;
-      const agrees = !early && (await opponent.considersDraw(s.fen, other(s.config.color)));
+      const agrees = !early && (await opponent.considersDraw({ initialFen: s.config.initialFen, moves: s.moves }, other(s.config.color)));
       if (token !== turnToken) return;
-      if (agrees) void end({ result: '1/2-1/2', reason: 'Draw agreed', termination: 'Game drawn by agreement' });
-      else set({ notice: early ? 'Too early for a draw. Ask again after move 15.' : 'The computer declines and plays on.' });
+      if (agrees) {
+        void end({ result: '1/2-1/2', reason: 'Draw agreed', termination: 'Game drawn by agreement' });
+        return remark(talk?.say('drawYes'));
+      }
+      set({ notice: early ? 'Too early for a draw. Ask again after move 15.' : `${s.config.rival ? VOICES[s.config.rival].name : 'The computer'} declines and plays on.` });
+      remark(talk?.say('drawNo'));
     },
     newGame: () => {
       turnToken++;
       clearTimeout(flagTimer);
-      set((s) => ({ status: 'setup', finish: null, savedId: null, moves: [], clocks: null, turnAt: null, thinking: false, notice: null, config: { ...s.config, initialFen: START_FEN }, fen: START_FEN }));
+      clearTimeout(patience);
+      set((s) => ({ status: 'setup', finish: null, savedId: null, moves: [], clocks: null, turnAt: null, thinking: false, notice: null, remark: null, config: { ...s.config, initialFen: START_FEN }, fen: START_FEN }));
       persist();
     },
     flip: () => set((s) => ({ orientation: other(s.orientation) })),
@@ -278,7 +352,10 @@ export const usePlay = create<PlayState>((set, get) => {
         if (!text) return;
         const saved = JSON.parse(text) as Pick<PlayState, 'config' | 'moves' | 'clocks' | 'startedAt'>;
         const chess = replay(saved.config, saved.moves);
+        // Games begun with an older version had no character to play against.
+        saved.config.rival = saved.config.rival && saved.config.rival in VOICES ? saved.config.rival : null;
         begin(saved.config);
+        remark(talk?.say('quiet'));
         // The clock did not run while the page was closed.
         set({ ...saved, status: 'playing', fen: chess.fen(), orientation: saved.config.color, turnAt: saved.clocks && saved.moves.length ? performance.now() : null, thinking: false, finish: null, savedId: null, notice: null });
         armFlag();
@@ -293,10 +370,10 @@ export const usePlay = create<PlayState>((set, get) => {
 export function toGame(s: Pick<PlayState, 'config' | 'moves' | 'finish' | 'startedAt'>): GameRecord {
   const { config } = s;
   const me = useSettings.getState().usernames[0] ?? 'You';
-  const bot = `Computer (${strengthName(config.strength)})`;
+  const bot = rivalName(config);
   const when = new Date(s.startedAt);
   const headers: Record<string, string> = {
-    Event: 'Game against the computer', Site: 'Hindsight', ...pgnDate(when),
+    Event: `Game against ${config.rival ? bot : 'the computer'}`, Site: 'Hindsight', ...pgnDate(when),
     White: config.color === 'w' ? me : bot, Black: config.color === 'b' ? me : bot, Result: s.finish?.result ?? '*',
     TimeControl: config.base === null ? '-' : `${config.base}+${config.increment}`,
     ...(s.finish ? { Termination: s.finish.termination } : {}),
@@ -309,3 +386,8 @@ export function toGame(s: Pick<PlayState, 'config' | 'moves' | 'finish' | 'start
   if (config.base === null) record.timeControl = { raw: '', base: null, increment: 0, speed: 'unknown' };
   return record;
 }
+
+// Whoever is chosen as the coach is also the first one offered as an opponent.
+useSettings.subscribe((s, was) => {
+  if (s.coach !== was.coach && usePlay.getState().status === 'setup') usePlay.getState().setup(against(s.coach));
+});

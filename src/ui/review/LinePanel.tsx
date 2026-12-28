@@ -1,4 +1,6 @@
+import { useReadAloud } from '@/audio/speech';
 import { moveNumber } from '@/core/chess/replay';
+import { CoachText } from '@/ui/common/Coach';
 import { useSession, type Variation } from '@/store/session';
 import { Icon } from '@/ui/common/Icon';
 import type { LiveState } from '@/ui/common/useLive';
@@ -10,6 +12,7 @@ export function LinePanel({ variation: v, fen, live, note }: { variation: Variat
   const { leaveVariation, step, play, setAutoplay } = useSession.getState();
   const autoplay = useSession((s) => s.autoplay);
   const done = v.at >= v.moves.length;
+  useReadAloud(note ?? null, 'review');
   return (
     <section aria-label={v.title} className="border-b border-line">
       <div className="px-4 pt-3 pb-2">
@@ -17,7 +20,7 @@ export function LinePanel({ variation: v, fen, live, note }: { variation: Variat
           <h2 className="flex-1 text-lg">{v.title}</h2>
           <button type="button" className="btn min-h-9!" onClick={leaveVariation}><Icon name="back" size={18} />Return to game</button>
         </div>
-        {note && <p className="mt-1.5">{note}</p>}
+        {note && <p className="mt-1.5"><CoachText text={note} /></p>}
         <p className="mt-2 flex flex-wrap items-center gap-y-0.5 text-[1.02rem]">
           {v.moves.map((m, i) => {
             const before = i ? v.moves[i - 1].fen : v.baseFen;

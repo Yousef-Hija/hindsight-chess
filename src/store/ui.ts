@@ -4,6 +4,8 @@ import { onDbState, onUnsaved, type DbState } from '@/db/db';
 interface Ui {
   /** The list of shortcuts is open. */
   shortcuts: boolean;
+  /** The choice of coaches is open. */
+  coaches: boolean;
   /** Switches to a new version that has been downloaded. Null while there is none. */
   update: (() => void) | null;
   /** The browser refused to store something, so it will be gone when the page closes. */
@@ -15,7 +17,7 @@ interface Ui {
 }
 
 /** Things on top of every screen. */
-export const useUi = create<Ui>(() => ({ shortcuts: false, update: null, unsaved: false, arrival: null, storage: 'open' }));
+export const useUi = create<Ui>(() => ({ shortcuts: false, coaches: false, update: null, unsaved: false, arrival: null, storage: 'open' }));
 
 let told = false;
 onUnsaved(() => {
@@ -26,3 +28,4 @@ onUnsaved(() => {
 onDbState((storage) => useUi.setState({ storage }));
 
 export const showShortcuts = (shortcuts: boolean): void => useUi.setState({ shortcuts });
+export const showCoaches = (coaches: boolean): void => useUi.setState({ coaches });

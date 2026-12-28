@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { RATING } from '@/config/classification';
 import { LABEL_ORDER, LABELS, type LabelId } from '@/config/labels';
 import { formatClock } from '@/core/pgn/time';
+import { rivalIn } from '@/core/play/opponent';
 import type { GameReview, SkillArea } from '@/core/review/types';
 import { graphPoints, labelPlies, moveName, phaseStarts, pressureErrors } from '@/core/review/view';
 import type { ColorChar, GameRecord } from '@/core/types';
@@ -40,7 +41,7 @@ const Row = ({ name, white, sign, black, hint }: { name: ReactNode; white: React
 const Player = ({ game, color }: { game: GameRecord; color: ColorChar }) => (
   <span className="grid shrink-0 justify-items-center gap-1.5">
     <span className="max-w-[7.6rem] truncate text-[0.86rem] font-bold">{(color === 'w' ? game.white : game.black).name}</span>
-    <Avatar color={color} size={54} />
+    <Avatar color={color} face={rivalIn(game, color)} size={54} />
   </span>
 );
 

@@ -1,26 +1,81 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { mouth, useSpeaking, type Place } from '@/audio/speech';
 import { splitMoves } from '@/core/coach/say';
 import { VOICES, type CoachId } from '@/core/coach/voices';
 import { useSettings } from '@/store/settings';
+import { showCoaches } from '@/store/ui';
 import { San } from '@/ui/panels/San';
+import { useBubbleAloud } from './aloud';
 import { COACH_ART } from './coachArt';
+import { VoiceStatus } from './Voice';
 
-export function CoachFace({ id, size = 48, className = '' }: { id?: CoachId; size?: number; className?: string }) {
+/** How quickly the mouth follows the voice, per frame. */
+const FOLLOW = 0.45;
+
+/** A portrait that blinks, and moves its mouth while its owner talks. */
+export function CoachFace({ id, size = 48, label, className = '' }: { id?: CoachId; size?: number; label?: string; className?: string }) {
   const chosen = useSettings((s) => s.coach);
   const coach = id ?? chosen;
+  const talking = useSpeaking((s) => s.sounding && s.coach === coach);
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!talking || !svg || matchMedia('(prefers-reduced-motion: reduce)').matches || 'still' in document.documentElement.dataset) return;
+    let open = 0;
+    let frame = 0;
+    const move = () => {
+      open += (mouth() - open) * FOLLOW;
+      svg.style.setProperty('--mouth', open.toFixed(2));
+      frame = requestAnimationFrame(move);
+    };
+    move();
+    return () => {
+      cancelAnimationFrame(frame);
+      svg.style.removeProperty('--mouth');
+    };
+  }, [talking]);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={VOICES[coach].name} className={`shrink-0 rounded-lg ${className}`}
+    <svg ref={ref} width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={label ?? VOICES[coach].name} className={`coach-face shrink-0 rounded-lg ${className}`}
       dangerouslySetInnerHTML={{ __html: COACH_ART[coach] }} />
   );
 }
 
-/** The coach's portrait and a speech bubble. */
-export const Says = ({ size = 60, live, faceClass = '', children }: { size?: number; live?: boolean; faceClass?: string; children: ReactNode }) => (
-  <div className="flex items-start gap-3.5" aria-live={live ? 'polite' : undefined}>
-    <CoachFace size={size} className={`mt-0.5 ${faceClass}`} />
-    <div className="bubble flex-1">{children}</div>
-  </div>
-);
+/** The portrait of the reader's own coach. A tap leads to the others. */
+function OwnCoach({ size, className }: { size: number; className: string }) {
+  const { name } = VOICES[useSettings((s) => s.coach)];
+  return (
+    <button type="button" className={`shrink-0 rounded-lg hover:brightness-110 ${className}`} aria-label={`${name}, your coach. Choose another`} title="Choose another coach" aria-haspopup="dialog" onClick={() => showCoaches(true)}>
+      <CoachFace size={size} className="block" />
+    </button>
+  );
+}
+
+interface SaysProps {
+  id?: CoachId;
+  size?: number;
+  live?: boolean;
+  /** Reads the bubble aloud where the coach may talk in this place. `data-say` in the bubble holds words to be said instead of its own. */
+  aloud?: Place;
+  faceClass?: string;
+  below?: ReactNode;
+  children: ReactNode;
+}
+
+/** A coach's portrait and a speech bubble. Without an `id` it is the reader's own coach. */
+export function Says({ id, size = 60, live, aloud, faceClass = '', below, children }: SaysProps) {
+  const bubble = useRef<HTMLDivElement>(null);
+  useBubbleAloud(bubble, aloud);
+  return (
+    <div>
+      <div className="flex items-start gap-3.5">
+        {id ? <CoachFace id={id} size={size} className={`mt-0.5 ${faceClass}`} /> : <OwnCoach size={size} className={`mt-0.5 ${faceClass}`} />}
+        <div ref={bubble} className="bubble min-w-0 flex-1" aria-live={live ? 'polite' : undefined}>{children}</div>
+      </div>
+      {aloud && <VoiceStatus place={aloud} />}
+      {below}
+    </div>
+  );
+}
 
 /** Text with its moves drawn as figurines. Moves that `open` knows about can be clicked. */
 export function CoachText({ text, open }: { text: string; open?: (san: string) => (() => void) | undefined }) {

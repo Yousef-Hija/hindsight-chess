@@ -17,6 +17,8 @@ export interface SearchRequest {
   multipv: number;
   /** Give up deepening after this many milliseconds and return what is known. */
   capMs?: number;
+  /** How the position came about: a start and the moves from it. Lets the engine see repetitions. */
+  path?: { fen: string; moves: readonly string[] };
   /** Restrict the search to these moves. */
   searchMoves?: string[];
   signal?: AbortSignal;
@@ -123,22 +125,13 @@ export class EngineClient {
         this.multipv = request.multipv;
         this.setOption('MultiPV', request.multipv);
       }
-      this.transport.post(`position fen ${request.fen}`);
+      const { path } = request;
+      this.transport.post(path?.moves.length ? `position fen ${path.fen} moves ${path.moves.join(' ')}` : `position fen ${request.fen}`);
       this.transport.post(`go depth ${request.depth}${request.searchMoves ? ` searchmoves ${request.searchMoves.join(' ')}` : ''}`);
       if (request.capMs) run.timer = setTimeout(() => this.transport.post('stop'), request.capMs);
     });
   }
 
-  /** Asks for a move under a time or strength limit, for play mode. The moves let the engine see repetitions. */
-  async bestMove(fen: string, moves: readonly string[], go: string): Promise<string> {
-    await this.booted;
-    if (this.failure) throw this.failure;
-    this.transport.post(`position fen ${fen}${moves.length ? ` moves ${moves.join(' ')}` : ''}`);
-    const reply = new Promise<string>((done) => (this.moveListener = done));
-    this.transport.post(`go ${go}`);
-    return reply;
-  }
-  private moveListener: ((uci: string) => void) | null = null;
 
   private receive(line: string): void {
     const i = this.waiting.findIndex((w) => line === w.token || line.startsWith(`${w.token} `));
@@ -149,11 +142,6 @@ export class EngineClient {
     const run = this.running;
     if (line.startsWith('bestmove')) {
       if (run) this.finish(run);
-      else if (this.moveListener) {
-        const done = this.moveListener;
-        this.moveListener = null;
-        done(line.split(' ')[1] ?? '');
-      }
       return;
     }
     if (!run) return;
@@ -188,7 +176,7 @@ export class EngineClient {
   }
 
   stop(): void {
-    if (this.running || this.moveListener) this.transport.post('stop');
+    if (this.running) this.transport.post('stop');
   }
 
   private fail(e: Error): void {

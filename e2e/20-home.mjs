@@ -115,6 +115,15 @@ async function desktop() {
       await home();
     }
     check(true, 'puzzles, a sprint, a game and a review begin with one click');
+    const coaches = region('Coaches');
+    check(await coaches.getByRole('listitem').count() === 10, 'all ten coaches stand there');
+    await coaches.getByRole('button', { name: 'Play against Velvet Max' }).click();
+    await page.waitForURL(/#play$/);
+    check(await page.getByRole('radio', { name: /^Velvet/ }).isChecked() && await button('Play Velvet').isVisible(), 'and a click on one leads to a game against them');
+    await home();
+    await coaches.getByRole('button', { name: 'Choose yours' }).click();
+    await page.getByRole('dialog', { name: 'Your coach' }).waitFor();
+    await page.keyboard.press('Escape');
 
     // ---- new games ----
     const fresh = [site.play(), site.play()];

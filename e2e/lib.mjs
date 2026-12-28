@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 export const BASE = process.env.BASE ?? 'http://localhost:5173/';
 export const SHOTS = process.env.SHOTS ?? 'e2e/shots';
 
-/** `settings` are stored before the page loads. Reviews don't start by themselves unless a test asks. */
+/** `settings` are stored before the page loads. Reviews don't start by themselves and the coaches keep quiet, unless a test asks. */
 export async function launch({ width = 1360, height = 860, scale = 1, dark = true, mobile = false, settings = {}, ...rest } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({
@@ -12,8 +12,8 @@ export async function launch({ width = 1360, height = 860, scale = 1, dark = tru
   });
   await context.addInitScript((state) => {
     // A blank page has no storage.
-    if (location.protocol.startsWith('http') && !localStorage.getItem('hindsight-settings')) localStorage.setItem('hindsight-settings', JSON.stringify({ state, version: 2 }));
-  }, { autoReview: false, ...settings });
+    if (location.protocol.startsWith('http') && !localStorage.getItem('hindsight-settings')) localStorage.setItem('hindsight-settings', JSON.stringify({ state, version: 3 }));
+  }, { autoReview: false, speech: false, speechPlay: false, speechPuzzles: false, ...settings });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];

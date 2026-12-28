@@ -6,7 +6,7 @@ import { useProfile } from '@/store/profile';
 import { navigate, useRoute, type ScreenName } from '@/store/route';
 import { useSettings } from '@/store/settings';
 import { useTraining } from '@/store/training';
-import { showShortcuts, useUi } from '@/store/ui';
+import { showCoaches, showShortcuts, useUi } from '@/store/ui';
 import { Face, NoFace } from './account/Face';
 import { LockScreen } from './account/SignIn';
 import { PieceSprites } from './board/PieceSprites';
@@ -40,6 +40,7 @@ const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
 /** Screens that belong to the puzzles. */
 const PUZZLING: ScreenName[] = ['solve', 'problem', 'endgame', 'drill', 'train'];
 
+const CoachDialog = later(() => import('./coach/CoachDialog'));
 const AccountScreen = later(() => import('./screens/AccountScreen'), <Loading />);
 const OptionsScreen = later(() => import('./screens/OptionsScreen'), <Loading />);
 const AnalysisScreen = later(() => import('./screens/AnalysisScreen'), <Loading />);
@@ -117,6 +118,7 @@ function Frame() {
   const main = useRef<HTMLElement>(null);
   const who = useAccounts((s) => s.me?.id);
   const shortcuts = useUi((s) => s.shortcuts);
+  const coaches = useUi((s) => s.coaches);
   useKeys({ '?': () => showShortcuts(true) });
   useEffect(() => {
     void load();
@@ -151,6 +153,7 @@ function Frame() {
       </nav>
       <Notices />
       {shortcuts && <ShortcutsDialog screen={screen} onClose={() => showShortcuts(false)} />}
+      {coaches && <CoachDialog onClose={() => showCoaches(false)} />}
       {menu && (
         <Dialog title="More" onClose={() => setMenu(false)}>
           <ul className="grid gap-2 short:grid-cols-2">

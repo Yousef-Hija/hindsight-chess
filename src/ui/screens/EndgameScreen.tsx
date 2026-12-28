@@ -9,12 +9,14 @@ import { useFeats } from '@/store/feats';
 import { navigate, redirect, useCameFrom } from '@/store/route';
 import { Board, type SquareMark } from '@/ui/board/Board';
 import { BoardLayout } from '@/ui/common/BoardLayout';
+import { useRemark } from '@/ui/common/aloud';
 import { Says } from '@/ui/common/Coach';
 import { Empty, Glyph, NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
+import { SpeechButton } from '@/ui/common/Voice';
 import { San } from '@/ui/panels/San';
 import { ART } from '@/ui/puzzles/art';
 import { ENDING_SPREAD } from '@/ui/puzzles/EndgamePages';
@@ -74,13 +76,13 @@ function Play({ ending: e }: { ending: Ending }) {
       <Board fen={view.fen} orientation={e.side} lastMove={view.lastMove} label={phase === 'slip' && !s.error ? 'mistake' : done && s.at === s.steps.length && s.outcome !== 'bad' ? 'best' : null} marks={marks}
         arrows={reply ? [{ from: reply.uci.slice(0, 2), to: reply.uci.slice(2, 4), color: THREAT_COLOR }] : []} movable={phase === 'think' ? e.side : 'none'} onMove={s.play} onIllegal={() => playMove('illegal')} />
     }>
-      <PanelHead art={ART.endgames} title={e.name} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={leave}><Icon name="close" /></button>} />
+      <PanelHead art={ART.endgames} title={e.name} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={leave}><Icon name="close" /></button>} right={<SpeechButton place="puzzles" />} />
       <div className="thin-scroll grid min-h-0 flex-1 content-start gap-3.5 p-4 roomy:overflow-y-auto">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <LevelTag rating={rating} spread={ENDING_SPREAD} estimate />
           {ready && s.start?.n != null && e.goal === 'mate' && <span className="num text-sm text-muted">Shortest way: mate in {s.start.n}</span>}
         </div>
-        <Says live><Message e={e} ready={ready} /></Says>
+        <Says live aloud="puzzles"><Message e={e} ready={ready} /></Says>
         {ready && s.steps.length > 0 && <Moves e={e} />}
         {stages.length > 1 && (
           <div role="group" aria-label="Where to start" className="grid auto-cols-fr grid-flow-col gap-1.5">
@@ -144,13 +146,16 @@ const ENDS = {
   ...BY_RULE, mate: '', mated: '',
 } as const;
 
+const MOOD = { good: 'great', help: 'good', bad: null } as const;
+
 function Message({ e, ready }: { e: Ending; ready: boolean }): ReactNode {
   const { phase, start, steps, outcome, end, slip, hint, hints, tries, helped, error, ms } = useEndgame();
+  const remark = useRemark(phase === 'done' && outcome ? MOOD[outcome] : null, `${start?.fen}`);
   if (!ready || phase === 'load') {
     return (
       <>
-        <p className="text-[1.05rem] font-bold">{taskOf(e)}</p>
-        {error ? <p className="mt-1 text-muted">{error}. <button type="button" className="font-semibold underline underline-offset-3" onClick={() => useEndgame.getState().load(e)}>Try again</button></p> : <p className="mt-1 text-muted">Working out every position of this ending. That takes a few seconds, once.</p>}
+        <p className="text-[1.05rem] font-bold" data-say="">{taskOf(e)}</p>
+        {error ? <p className="mt-1 text-muted">{error}. <button type="button" className="font-semibold underline underline-offset-3" onClick={() => useEndgame.getState().load(e)}>Try again</button></p> : <p className="mt-1 text-muted" data-say="">Working out every position of this ending. That takes a few seconds, once.</p>}
       </>
     );
   }
@@ -173,7 +178,8 @@ function Message({ e, ready }: { e: Ending; ready: boolean }): ReactNode {
     const title = shown ? 'That is the way' : end === 'mate' ? 'Mate!' : e.goal === 'draw' ? 'Held!' : 'Won!';
     return (
       <>
-        <p className="flex items-center gap-2 text-[1.12rem] font-bold">{!shown && <OutcomeMark result={outcome} size={26} />}{title}{!shown && <span className="num ml-auto text-sm font-semibold text-muted">{timeText(ms)}</span>}</p>
+        <p className="flex items-center gap-2 text-[1.12rem] font-bold">{!shown && <OutcomeMark result={outcome} size={26} />}{title}{!shown && <span className="num ml-auto text-sm font-semibold text-muted" data-say="">{timeText(ms)}</span>}</p>
+        {remark && <p className="mt-1">{remark}</p>}
         <p className="mt-1 text-muted">
           {shown ? 'Play it yourself now.' : end === 'mate' && e.goal === 'mate' && extra !== null ? (extra <= 0 ? `In ${wayOff(own)}, the shortest way there is.` : `In ${wayOff(own)}. The shortest way takes ${start!.n}.`) : end === 'mate' ? 'The best end there is.' : end ? ENDS[end] : ''}
           {outcome === 'help' && ` ${tries ? `You took back ${plural(tries, 'move')}.` : helped ? 'You had some help.' : ''}`}
@@ -185,15 +191,17 @@ function Message({ e, ready }: { e: Ending; ready: boolean }): ReactNode {
   const lost = mine?.lost ?? 0;
   return (
     <>
-      <p className="flex items-center gap-2 text-[1.08rem] font-bold"><Glyph type="k" side={e.side} size={22} />{steps.length ? (phase === 'wait' ? 'Let me see' : 'Your move') : taskOf(e)}
-        {steps.length > 0 && <span className="num ml-auto text-sm font-semibold text-muted">{e.goal === 'draw' ? `${own} of ${e.hold}` : `move ${own + (phase === 'wait' ? 0 : 1)}`}</span>}</p>
-      <p className="mt-1">
-        {!steps.length ? (e.goal === 'draw' ? `Hold on for ${e.hold} moves, or until the rules make it a draw.` : 'You move first.')
-          : phase === 'wait' ? (e.goal === 'draw' ? 'Does it still hold?' : 'Does it still win?')
-            : e.goal === 'draw' ? 'Still a draw.'
-              : e.goal === 'mate' && last?.n != null ? <>{lost > 0 && <><strong><San san={mine!.san} size={15} /></strong> took a detour of {wayOff(lost)}. </>}Mate in {last.n} is possible.</>
-                : 'Still winning.'}
-      </p>
+      <div data-say={steps.length ? '' : undefined}>
+        <p className="flex items-center gap-2 text-[1.08rem] font-bold"><Glyph type="k" side={e.side} size={22} />{steps.length ? (phase === 'wait' ? 'Let me see' : 'Your move') : taskOf(e)}
+          {steps.length > 0 && <span className="num ml-auto text-sm font-semibold text-muted">{e.goal === 'draw' ? `${own} of ${e.hold}` : `move ${own + (phase === 'wait' ? 0 : 1)}`}</span>}</p>
+        <p className="mt-1">
+          {!steps.length ? (e.goal === 'draw' ? `Hold on for ${e.hold} moves, or until the rules make it a draw.` : 'You move first.')
+            : phase === 'wait' ? (e.goal === 'draw' ? 'Does it still hold?' : 'Does it still win?')
+              : e.goal === 'draw' ? 'Still a draw.'
+                : e.goal === 'mate' && last?.n != null ? <>{lost > 0 && <><strong><San san={mine!.san} size={15} /></strong> took a detour of {wayOff(lost)}. </>}Mate in {last.n} is possible.</>
+                  : 'Still winning.'}
+        </p>
+      </div>
       {hints > 0 && hint && <p className="mt-2 flex items-center gap-2 text-muted"><Icon name="hint" size={18} />{hints === 1 ? `Move the piece on ${hint.from}.` : `From ${hint.from} to ${hint.to}${hint.promo ? `, and make it a ${pieceName(hint.promo)}` : ''}.`}</p>}
     </>
   );

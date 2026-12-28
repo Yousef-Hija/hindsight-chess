@@ -11,15 +11,23 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 
+/** The one audio context of the page, made when first needed. Browsers start it with a tap or a key. */
+export function audioContext(): AudioContext | null {
+  if (typeof AudioContext === 'undefined') return null;
+  ctx ??= new AudioContext();
+  return ctx;
+}
+
 function audio(): { ac: AudioContext; out: GainNode } | null {
   const s = useSettings.getState();
-  if (!s.sound || s.volume <= 0 || typeof AudioContext === 'undefined') return null;
-  if (!ctx) {
-    ctx = new AudioContext();
-    master = ctx.createGain();
-    const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
-    noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+  if (!s.sound || s.volume <= 0) return null;
+  const ac = audioContext();
+  if (!ac) return null;
+  if (!master) {
+    master = ac.createGain();
+    const comp = ac.createDynamicsCompressor();
+    master.connect(comp).connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
     const data = noise.getChannelData(0);
     let seed = 7;
     for (let i = 0; i < data.length; i++) {
@@ -27,9 +35,9 @@ function audio(): { ac: AudioContext; out: GainNode } | null {
       data[i] = (seed / 1073741823.5) - 1;
     }
   }
-  if (ctx.state === 'suspended') void ctx.resume();
-  master!.gain.value = s.volume;
-  return { ac: ctx, out: master! };
+  if (ac.state !== 'running') void ac.resume().catch(() => {});
+  master.gain.value = s.volume;
+  return { ac, out: master };
 }
 
 interface Tone {

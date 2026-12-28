@@ -86,17 +86,17 @@ export const leftWith = (e: number): string => (standing(e) === 'better' ? 'mere
 export const bandIndex = (e: number): number => BANDS.findIndex(([from]) => e >= from);
 
 const PIECES: Record<string, string> = { N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
-/** "Nbxd7+" as words, for text-to-speech. */
-export function spokenMove(san: string): string {
-  const end = san.endsWith('#') ? ', checkmate' : san.endsWith('+') ? ', check' : '';
+/** "Nbxd7+" as words, for text-to-speech. In the middle of a sentence the check is left out: "bishop takes h7, check was the move" trips the voice. */
+export function spokenMove(san: string, inside = false): string {
+  const end = inside ? '' : san.endsWith('#') ? ', checkmate' : san.endsWith('+') ? ', check' : '';
   const bare = san.replace(/^\d+\.+\s*/, '').replace(/[+#]$/, '');
-  if (/^O-O-O/.test(bare)) return `castles queenside${end}`;
-  if (/^O-O/.test(bare)) return `castles kingside${end}`;
+  if (/^O-O-O/.test(bare)) return `castling queenside${end}`;
+  if (/^O-O/.test(bare)) return `castling kingside${end}`;
   const m = /^([NBRQK])?([a-h]?[1-8]?)(x)?([a-h][1-8])(?:=([NBRQ]))?$/.exec(bare);
   if (!m) return bare;
   const [, piece, from, takes, to, promo] = m;
   const name = piece ? PIECES[piece] : takes ? `${from}-pawn` : '';
-  const origin = piece && from ? ` from ${from}` : '';
+  const origin = piece && from ? ` ${from}` : '';
   return `${name}${origin}${takes ? ' takes ' : name ? ' to ' : ''}${to}${promo ? `, promoting to a ${PIECES[promo]}` : ''}${end}`.trim();
 }
 
@@ -104,5 +104,7 @@ export type TextPart = { san: string } | { text: string };
 /** Splits marked text into plain text and moves. */
 export const splitMoves = (text: string): TextPart[] =>
   text.split(/(\[\[[^\]]+\]\])/).filter(Boolean).map((p) => (p.startsWith('[[') ? { san: p.slice(2, -2) } : { text: p }));
+/** Marked text sentence by sentence. The point in [[14. Nf3]] ends nothing. */
+export const sentences = (text: string): string[] => (text.match(/(?:\[\[[^\]]+\]\]|[^.!?[]|\[(?!\[)|[.!?](?!\s|$))+[.!?]*/g) ?? []).map((s) => s.trim()).filter(Boolean);
 export const plainText = (text: string): string => text.replace(/\[\[([^\]]+)\]\]/g, '$1');
-export const spokenText = (text: string): string => text.replace(/\[\[([^\]]+)\]\]/g, (_, san: string) => spokenMove(san));
+export const spokenText = (text: string): string => text.replace(/\[\[([^\]]+)\]\](?=(\s*[.,;:!?]|\s*$)?)/g, (_, san: string, stop: string | undefined) => spokenMove(san, stop === undefined));

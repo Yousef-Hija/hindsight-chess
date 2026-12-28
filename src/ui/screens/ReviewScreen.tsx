@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playMove } from '@/audio/sound';
+import { useReadAloud } from '@/audio/speech';
 import { PRESETS } from '@/config/engine';
 import type { ColorChar } from '@/core/chess/position';
 import { coachScript } from '@/core/coach/comment';
+import { mark } from '@/core/coach/say';
+import { rivalIn } from '@/core/play/opponent';
 import type { GameReview, Score } from '@/core/review/types';
 import { graphPoints, phaseStarts, scoreAt } from '@/core/review/view';
 import type { GameRecord } from '@/core/types';
@@ -21,6 +24,7 @@ import { EvalGraph } from '@/ui/charts/EvalGraph';
 import { BoardLayout } from '@/ui/common/BoardLayout';
 import { Icon, type IconName } from '@/ui/common/Icon';
 import { CoachText, Says } from '@/ui/common/Coach';
+import { SpeechButton, VoiceStatus } from '@/ui/common/Voice';
 import { Empty, LabelIcon, Progress } from '@/ui/common/bits';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { REVIEW_ART } from '@/ui/common/navArt';
@@ -29,7 +33,7 @@ import { useKeys } from '@/ui/common/useKeys';
 import { useLive, type LiveState } from '@/ui/common/useLive';
 import { Controls, useAutoplay } from '@/ui/panels/Controls';
 import { MoveList } from '@/ui/panels/MoveList';
-import { CoachCard, showBestLine, showTrap, SpeechButton } from '@/ui/review/CoachCard';
+import { CoachCard, showBestLine, showTrap } from '@/ui/review/CoachCard';
 import { DebugPanel } from '@/ui/review/DebugPanel';
 import { LinePanel } from '@/ui/review/LinePanel';
 import { ProgressPanel } from '@/ui/review/ProgressPanel';
@@ -132,7 +136,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
   const bar = (color: ColorChar) => {
     const p = color === 'w' ? game.white : game.black;
     return (
-      <PlayerBar name={p.name} rating={p.rating} title={p.title} color={color} fen={board.fen} clock={clockAt(game, variation?.basePly ?? ply, color)}
+      <PlayerBar name={p.name} face={rivalIn(game, color)} rating={p.rating} title={p.title} color={color} fen={board.fen} clock={clockAt(game, variation?.basePly ?? ply, color)}
         active={board.fen.split(' ')[1] === color} note={game.userColor === color ? 'You' : undefined} />
     );
   };
@@ -149,7 +153,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
     >
       <PanelHead art={REVIEW_ART} title="Game Review"
         left={<button type="button" className="btn btn-quiet btn-icon" aria-label={from ? `Back to: ${from.name}` : 'Back to games'} title={from?.name ?? 'Back to games'} onClick={() => navigate(from?.back ?? { screen: 'games' })}><Icon name="back" size={22} /></button>}
-        right={<>{review && <SpeechButton />}<button type="button" className="btn btn-quiet btn-icon" aria-label="Share" title="Share" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={20} /></button></>} />
+        right={<>{review && <SpeechButton place="review" />}<button type="button" className="btn btn-quiet btn-icon" aria-label="Share" title="Share" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={20} /></button></>} />
       {review && (
         <div role="tablist" aria-label="Review" className="flex shrink-0 bg-head">
           {TABS.map(([m, label, icon]) => (
@@ -183,10 +187,10 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
   if (variation) {
     const m = review.moves[variation.basePly - 1];
     const reply = variation.kind === 'trap' ? m?.trap?.replies[0] : null;
-    const note = reply && m.trap ? `${reply.san} ${reply.why}, so it is easy to play. It gives up ${reply.loss.toFixed(2)} expected points.${m.trap.sprung === null ? '' : m.trap.sprung ? ' In the game the opponent went wrong here.' : ' In the game the opponent saw through it.'}` : null;
+    const note = reply && m.trap ? `${mark(reply.san)} ${reply.why}, so it is easy to play. It gives up ${reply.loss.toFixed(2)} expected points.${m.trap.sprung === null ? '' : m.trap.sprung ? ' In the game the opponent went wrong here.' : ' In the game the opponent saw through it.'}` : null;
     line = <LinePanel variation={variation} fen={fen} live={live} note={note} />;
   }
-  if (mode === 'summary' && !variation) return <>{job}<Report game={game} review={review} intro={<Says><p className="leading-snug"><CoachText text={script[0]} /></p></Says>} about={<AboutReview game={game} review={review} />} /></>;
+  if (mode === 'summary' && !variation) return <>{job}<Report game={game} review={review} intro={<Greeting text={script[0]} next={script.slice(1, 3)} />} about={<AboutReview game={game} review={review} />} /></>;
   if (mode === 'story' && !variation) return <>{job}<StoryPanel game={game} review={review} /><Controls /></>;
   const stop = tour ? tour.plies.indexOf(ply) : -1;
   return (
@@ -201,7 +205,7 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
           {mode !== 'moments' && <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="End this tour" onClick={() => setTour(null)}><Icon name="close" size={18} /></button>}
         </div>
       )}
-      {line ?? <CoachCard game={game} review={review} ply={ply} text={script[ply]} onNext={() => (tour?.plies.some((p) => p > ply) ? tourStep(1) : step(1))} />}
+      {line ?? <CoachCard game={game} review={review} ply={ply} text={script[ply]} upcoming={(tour?.plies.filter((p) => p > ply) ?? [ply + 1, ply + 2]).slice(0, 2).map((p) => script[p])} onNext={() => (tour?.plies.some((p) => p > ply) ? tourStep(1) : step(1))} />}
       <div className="thin-scroll flex min-h-0 flex-1 flex-col border-t border-line roomy:overflow-y-auto">
         {debug && ply > 0 && !variation && <div className="border-b border-line"><DebugPanel game={game} review={review} index={ply - 1} /></div>}
         {game.opening && <p className="flex items-center gap-2 px-4 pt-2.5 pb-1 text-sm font-semibold text-muted"><Icon name="book" size={17} /><span className="truncate">{game.opening}</span></p>}
@@ -211,6 +215,12 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
       <Controls />
     </>
   );
+}
+
+/** The coach's first words, above the report. */
+function Greeting({ text, next }: { text: string; next: readonly string[] }) {
+  useReadAloud(text, 'review', { key: 'hello', delay: 600, next });
+  return <Says below={<VoiceStatus place="review" />}><p className="leading-snug"><CoachText text={text} /></p></Says>;
 }
 
 /** A deeper review running while the finished one is on screen. */

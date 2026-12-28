@@ -4,10 +4,10 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
-/** Not part of the app itself. */
-const SKIP = /^(sw\.js|_headers|.*\.(txt|map))$/;
+/** Not part of the app itself. The natural voices have a store of their own, which outlives a new version of the app. */
+const SKIP = /^(sw\.js|_headers|voices\/.*|.*\.(txt|map))$/;
 /** Fetched when first needed: large files, surfaces of boards, and letters most readers never see. */
-const LATER = /^(engine|maia|boards|puzzles|problems)\/|-(ext|extra|vietnamese|cyrillic)-/;
+const LATER = /^(engine|maia|boards|puzzles|problems|samples)\/|-(ext|extra|vietnamese|cyrillic)-/;
 
 export function offline(): Plugin {
   let out = '';

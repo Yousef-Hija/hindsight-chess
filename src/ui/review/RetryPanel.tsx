@@ -78,7 +78,7 @@ export function RetryPanel({ game, review }: { game: GameRecord; review: GameRev
           </li>
         ))}
       </ol>
-      <SolverFeedback question={
+      <SolverFeedback place="review" question={
         <>
           <p className="flex flex-wrap items-center gap-x-1.5 text-[1.05rem]"><San san={moveName(review, index)} /> {LABELS[m.label].phrase.replace(/^is |^was /, 'was ')}.</p>
           <p className="mt-1 text-[1.05rem] font-semibold">Find a better move for {NAME[m.color]}.</p>

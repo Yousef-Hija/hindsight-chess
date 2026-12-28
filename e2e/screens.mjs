@@ -49,6 +49,20 @@ const LINKED = [
   ['plan, change', '#plan', async (page) => { await page.getByRole('button', { name: 'Change', exact: true }).click(); await page.getByRole('dialog').waitFor(); }],
 ];
 
+/** A game against a coach. All pages share the one that is going on, so these come one after the other. */
+const PLAYING = [
+  ['playing', '#play', async (page) => {
+    await page.getByRole('radio', { name: /^Velvet/ }).click();
+    await page.getByRole('button', { name: 'Play Velvet' }).click();
+    await page.getByRole('button', { name: 'Resign' }).waitFor();
+  }],
+  ['game over', '#play', async (page) => {
+    await page.getByRole('button', { name: 'Resign' }).click();
+    await page.getByRole('button', { name: 'Resign' }).click();
+    await page.getByRole('dialog').waitFor();
+  }],
+];
+
 /** What a first visit shows, before there are any games. */
 const EMPTY = [
   ['puzzles, first visit', '#puzzles', (page) => page.getByText(/puzzles, each with/).waitFor()], ['puzzle results, empty', '#puzzles-history'],
@@ -60,6 +74,7 @@ const SCREENS = (id) => [
   ['analysis', '#analysis', (page) => page.getByText(/^Depth \d/).waitFor({ timeout: 15_000 })],
   ['report', `#review-${id}`, (page) => page.getByRole('tab', { name: 'Report' }).waitFor()],
   ...['Moves', 'Moments', 'Retry', 'Story'].map((t) => [t.toLowerCase(), `#review-${id}`, (page) => page.getByRole('tab', { name: t }).click()]),
+  ['coaches', `#review-${id}`, async (page) => { await page.getByRole('button', { name: /Choose another$/ }).click(); await page.getByRole('dialog').getByLabel('Voices').waitFor(); }],
   ['share', `#review-${id}`, async (page) => { await page.getByRole('button', { name: 'Share' }).click(); await page.locator('dialog img').waitFor(); }],
   ['shortcuts', '#games', (page) => page.keyboard.press('?')],
   ['puzzles, search', '#puzzles', async (page) => { await page.getByRole('searchbox').fill('rook'); await page.getByRole('region', { name: 'Endings to play out' }).waitFor(); }],
@@ -127,6 +142,7 @@ export async function everyScreen({ dark = false, mobile = false }) {
       for (let next; (next = all.shift()); ) await visit(own, [next]);
       await own.close();
     }));
+    await visit(page, PLAYING);
     await chesscom(context);
     await linkAda(page, BASE);
     await visit(page, LINKED);

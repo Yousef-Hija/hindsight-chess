@@ -11,12 +11,14 @@ import { navigate, redirect } from '@/store/route';
 import { Board, type SquareMark } from '@/ui/board/Board';
 import { piecesOf } from '@/ui/board/track';
 import { BoardLayout } from '@/ui/common/BoardLayout';
+import { useRemark } from '@/ui/common/aloud';
 import { Says } from '@/ui/common/Coach';
 import { Empty, Glyph, Loading, NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
+import { SpeechButton } from '@/ui/common/Voice';
 import { San } from '@/ui/panels/San';
 import { PieceGuide } from '@/ui/problems/PieceGuide';
 import { SPREAD } from '@/ui/problems/ProblemCard';
@@ -92,7 +94,7 @@ function Solve({ problem: p, all }: { problem: Problem; all: Problem[] }) {
       <Board fen={view.fen} rules={rules} lastMove={view.lastMove} label={label} marks={marks} arrows={reply ? [{ from: reply.uci.slice(0, 2), to: reply.uci.slice(2, 4), color: THREAT_COLOR }] : []}
         movable={phase === 'think' ? (forced ? 'w' : 'both') : 'none'} onMove={s.play} onIllegal={() => playMove('illegal')} />
     }>
-      <PanelHead art={ART.problems} title={taskName(p)} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={() => toList(p)}><Icon name="close" /></button>} />
+      <PanelHead art={ART.problems} title={taskName(p)} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={() => toList(p)}><Icon name="close" /></button>} right={<SpeechButton place="puzzles" />} />
       <div className="thin-scroll grid min-h-0 flex-1 content-start gap-3.5 p-4 roomy:overflow-y-auto">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <LevelTag rating={p.rating} spread={SPREAD} estimate />
@@ -101,9 +103,9 @@ function Solve({ problem: p, all }: { problem: Problem; all: Problem[] }) {
         {p.kind === 'proof' ? (
           <div className="grid grid-cols-[46%_1fr] items-start gap-3.5 roomy:grid-cols-1">
             <Target p={p} />
-            <div className="roomy:-order-1"><Says live faceClass="flat:hidden"><Message p={p} turn={turn} ready={ready} /></Says></div>
+            <div className="roomy:-order-1"><Says live aloud="puzzles" faceClass="flat:hidden"><Message p={p} turn={turn} ready={ready} /></Says></div>
           </div>
-        ) : <Says live><Message p={p} turn={turn} ready={ready} /></Says>}
+        ) : <Says live aloud="puzzles"><Message p={p} turn={turn} ready={ready} /></Says>}
         {ready && s.steps.length > 0 && <Line p={p} />}
         {done && forced && <Variations p={p} />}
         <Unusual p={p} />
@@ -144,10 +146,13 @@ function progress(p: Problem, played: number): string {
   return `move ${Math.floor((played + shift) / 2) + 1} of ${Math.ceil(p.n)}`;
 }
 
+const MOOD = { good: 'great', help: 'good', bad: 'miss' } as const;
+
 function Message({ p, turn, ready }: { p: Problem; turn: 'w' | 'b'; ready: boolean }): ReactNode {
   const { phase, steps, hints, hint, refutation, outcome, ms, tries, astray, error } = useProblem();
   const forced = isForced(p.kind);
-  if (!ready) return <p className="text-[1.05rem]">{taskText(p)}</p>;
+  const remark = useRemark(phase === 'done' && outcome ? MOOD[outcome] : null, p.id);
+  if (!ready) return <p className="text-[1.05rem]" data-say="">{taskText(p)}</p>;
   const last = steps.at(-1);
   if (error) return <p className="text-[1.05rem]">{error}. Try once more.</p>;
   if (phase === 'wrong' && last) {
@@ -168,8 +173,9 @@ function Message({ p, turn, ready }: { p: Problem; turn: 'w' | 'b'; ready: boole
     const title = { good: 'Solved!', help: tries ? `Solved at the ${tries === 1 ? 'second' : tries === 2 ? 'third' : `${tries + 1}th`} try` : 'Solved with a hint', bad: 'The solution' }[outcome];
     return (
       <>
-        <p className="flex items-center gap-2 text-[1.12rem] font-bold"><OutcomeMark result={outcome} size={26} />{title}{outcome !== 'bad' && <span className="num ml-auto text-sm font-semibold text-muted">{timeText(ms)}</span>}</p>
-        <p className="mt-1 text-muted">{forced ? 'Click a move below to see what else Black could have done.' : 'It is the only way. Go through it with the arrow keys or by clicking the moves.'}</p>
+        <p className="flex items-center gap-2 text-[1.12rem] font-bold"><OutcomeMark result={outcome} size={26} />{title}{outcome !== 'bad' && <span className="num ml-auto text-sm font-semibold text-muted" data-say="">{timeText(ms)}</span>}</p>
+        {remark && <p className="mt-1">{remark}</p>}
+        <p className="mt-1 text-muted" data-say="">{forced ? 'Click a move below to see what else Black could have done.' : 'It is the only way. Go through it with the arrow keys or by clicking the moves.'}</p>
       </>
     );
   }
@@ -177,8 +183,10 @@ function Message({ p, turn, ready }: { p: Problem; turn: 'w' | 'b'; ready: boole
   const square = hint && piecesOf(steps.at(-1)?.fen ?? startOf(p)).get(hint.from);
   return (
     <>
-      <Turn side={turn}>{!forced && steps.length > 0 && <span className="num ml-auto text-sm font-semibold text-muted">{progress(p, steps.length)}</span>}</Turn>
-      <p className="mt-1">{!steps.length ? taskText(p) : forced && phase === 'think' ? <>Right. Black answered <strong><San san={last!.san} size={15} /></strong>. What now?</> : taskText(p)}</p>
+      <div data-say={steps.length ? '' : taskText(p)}>
+        <Turn side={turn}>{!forced && steps.length > 0 && <span className="num ml-auto text-sm font-semibold text-muted">{progress(p, steps.length)}</span>}</Turn>
+        <p className="mt-1">{!steps.length ? taskText(p) : forced && phase === 'think' ? <>Right. Black answered <strong><San san={last!.san} size={15} /></strong>. What now?</> : taskText(p)}</p>
+      </div>
       {astray && <p className="mt-2 flex items-start gap-2 text-muted"><Icon name="hint" size={18} className="mt-0.5" />{good === 0 ? 'The first move is another one.' : `The first ${good === 1 ? 'move is' : `${good} moves are`} right, the next one isn’t.`}</p>}
       {hints > 0 && hint && square && <p className="mt-2 flex items-center gap-2 text-muted"><Icon name="hint" size={18} />{hints === 1 ? `Look at the ${pieceName(square[1])} on ${hint.from}.` : `The ${pieceName(square[1])} belongs on ${hint.to}.`}</p>}
     </>

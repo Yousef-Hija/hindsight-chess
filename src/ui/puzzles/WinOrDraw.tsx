@@ -13,6 +13,7 @@ import { Icon } from '@/ui/common/Icon';
 import { NAV_ART } from '@/ui/common/navArt';
 import { PanelHead } from '@/ui/common/PanelHead';
 import { useKeys } from '@/ui/common/useKeys';
+import { SpeechButton } from '@/ui/common/Voice';
 import { umpire, type Question } from '@/workers/endgames';
 import { ART } from './art';
 import { ENDING_SPREAD } from './EndgamePages';
@@ -59,17 +60,17 @@ export function WinOrDraw() {
   const right = q && answer === q.wins;
   return (
     <BoardLayout orientation="w" board={<Board fen={fen} orientation="w" movable="none" />}>
-      <PanelHead art={ART.endgames} title={QUIZ.name} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={close}><Icon name="close" /></button>} />
+      <PanelHead art={ART.endgames} title={QUIZ.name} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={close}><Icon name="close" /></button>} right={<SpeechButton place="puzzles" />} />
       <div className="thin-scroll grid min-h-0 flex-1 content-start gap-4 p-4 roomy:overflow-y-auto">
         <LevelTag rating={QUIZ.rating} spread={ENDING_SPREAD} estimate />
-        <Says live>
+        <Says live aloud="puzzles">
           {error ? <p>{error}. <button type="button" className="font-semibold underline underline-offset-3" onClick={next}>Try again</button></p>
-            : !q ? <p>The next position is on its way.</p>
+            : !q ? <p data-say="">The next position is on its way.</p>
               : answer === null ? (
-                <>
+                <div data-say={score.asked ? '' : undefined}>
                   <p className="flex items-center gap-2 text-[1.08rem] font-bold"><Glyph type="k" side={white ? 'w' : 'b'} size={22} />{white ? 'White' : 'Black'} to move</p>
                   <p className="mt-1">With best play on both sides: does White win, or is it a draw?</p>
-                </>
+                </div>
               ) : (
                 <>
                   <p className="flex items-center gap-2 text-[1.12rem] font-bold"><OutcomeMark result={right ? 'good' : 'bad'} size={26} />{right ? 'Right' : 'No'}, {q.wins ? 'White wins' : 'it is a draw'}</p>

@@ -1,24 +1,28 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSpeaking } from '@/audio/speech';
 import { useSession } from '@/store/session';
 import { Icon, type IconName } from '@/ui/common/Icon';
 
 /** Time between moves when playing a game or line through. */
 const PACE_MS = 1300;
+/** The same after the coach has spoken about the move. */
+const AFTER_WORDS_MS = 450;
 
 export function useAutoplay(): void {
   const autoplay = useSession((s) => s.autoplay);
   const position = useSession((s) => (s.variation ? `v${s.variation.at}` : s.ply));
   // The coach gets to finish.
   const speaking = useSpeaking((s) => s.speaking);
+  const heard = useRef<typeof position | null>(null);
   useEffect(() => {
+    if (speaking) heard.current = position;
     if (!autoplay || speaking) return;
     const t = setTimeout(() => {
       const s = useSession.getState();
       const atEnd = s.variation ? s.variation.at >= s.variation.moves.length : s.ply >= s.fens.length - 1;
       if (atEnd) s.setAutoplay(false);
       else s.step(1);
-    }, PACE_MS);
+    }, heard.current === position ? AFTER_WORDS_MS : PACE_MS);
     return () => clearTimeout(t);
   }, [autoplay, position, speaking]);
 }

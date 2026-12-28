@@ -65,11 +65,16 @@ export interface SettingsData {
   sound: boolean;
   volume: number;
   coach: CoachId;
-  /** The coach reads its comments aloud. */
+  /** The coach talks: in reviews, while playing against you, and with puzzles. */
   speech: boolean;
-  /** Voice chosen by the reader. Empty picks one that suits the coach. */
+  speechPlay: boolean;
+  speechPuzzles: boolean;
+  /** Natural voices: `auto` takes the pack that suits the device, `device` the voices it brings along. */
+  voicePack: 'auto' | 'studio' | 'light' | 'device';
+  /** One of the device's voices, for every coach. Empty picks one that suits the coach. */
   speechVoice: string;
   speechRate: number;
+  speechVolume: number;
   preset: DepthPreset;
   /** Engine workers used for reviews. 0 picks from the number of cores. */
   workers: number;
@@ -114,9 +119,13 @@ export const DEFAULT_SETTINGS: SettingsData = {
   sound: true,
   volume: 0.6,
   coach: 'marlow',
-  speech: false,
+  speech: true,
+  speechPlay: true,
+  speechPuzzles: true,
+  voicePack: 'auto',
   speechVoice: '',
   speechRate: 1,
+  speechVolume: 1,
   preset: 'standard',
   workers: 0,
   threads: 0,
@@ -136,7 +145,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
 const CHOICES: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'dark', 'light'], backdrop: Object.keys(BACKDROPS), board: [...Object.keys(BOARD_THEMES), 'custom'], pieces: Object.keys(PIECE_SETS), pieceSize: ['small', 'normal', 'large'],
   coordinates: ['inside', 'outside', 'off'], animation: Object.keys(ANIMATION_MS), labelStyle: Object.keys(LABEL_STYLES), labelPalette: Object.keys(LABEL_PALETTES), badges: ['all', 'key', 'off'],
-  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
+  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), voicePack: ['auto', 'studio', 'light', 'device'], preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
 };
 
 /** Options with a shape of their own. What can't be used comes back as undefined, and the usual value stays. */
@@ -194,9 +203,13 @@ export function knownSettings(raw: unknown): Partial<SettingsData> {
 /** What the first version came with. Someone who never touched these gets the new look, the others keep their choice. */
 const FIRST_LOOK: Record<string, unknown> = { theme: 'system', board: 'slate', pieces: 'club' };
 
+/** Before version 3 the coach was silent unless asked, with voices that sounded like a machine. Now it talks unless told not to. */
+const SILENT: Record<string, unknown> = { speech: false };
+
 export function migrateSettings(saved: unknown, version: number): Partial<SettingsData> {
-  if (version >= 2 || !saved || typeof saved !== 'object') return saved as Partial<SettingsData>;
-  return Object.fromEntries(Object.entries(saved).filter(([key, value]) => FIRST_LOOK[key] !== value));
+  if (version >= VERSION || !saved || typeof saved !== 'object') return saved as Partial<SettingsData>;
+  const usual = { ...SILENT, ...(version < 2 ? FIRST_LOOK : {}) };
+  return Object.fromEntries(Object.entries(saved).filter(([key, value]) => !(key in usual) || usual[key] !== value));
 }
 
 /** The colour of every label, as chosen. */
@@ -210,7 +223,7 @@ interface SettingsStore extends SettingsData {
 }
 
 const KEY = 'hindsight-settings';
-const VERSION = 2;
+const VERSION = 3;
 
 /** localStorage that never throws: storage can be blocked entirely in some frames. */
 const safeStorage: StateStorage = {
