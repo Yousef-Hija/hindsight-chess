@@ -1,13 +1,17 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { ENGINE, PRESETS } from '@/config/engine';
 import { useSettings, type DepthPreset } from '@/store/settings';
 import { Pick, Toggle } from '@/ui/common/bits';
 import { planEngine } from '@/workers/engine';
+import { canThread, tryThreads } from '@/workers/threads';
 
 /** How games are reviewed and what the review board shows. */
 export function ReviewOptions() {
   const s = useSettings();
-  const plan = useMemo(() => planEngine({ workers: s.workers, threads: s.threads }), [s.workers, s.threads]);
+  // Whether threads work is only certain once they were tried.
+  const [, setThreaded] = useState(canThread);
+  useEffect(() => void tryThreads().then(setThreaded), []);
+  const plan = planEngine(s);
   const counts = [1, 2, 3, 4, 6, 8, 12, 16].filter((n) => n <= Math.min(ENGINE.maxWorkers, Math.max(4, plan.cores)));
   return (
     <>
@@ -33,7 +37,7 @@ export function ReviewOptions() {
       </div>
       <p className="mt-2 text-sm text-muted">
         Reviews will use {plan.workers} {plan.workers === 1 ? 'worker' : 'workers'} with {plan.threads} {plan.threads === 1 ? 'thread' : 'threads'} each, on {plan.cores} cores.
-        {plan.threaded ? '' : ' This page is served without cross-origin isolation, so each worker is limited to one thread.'}
+        {plan.threaded ? '' : ' More threads are not available right now.'}
       </p>
     </>
   );

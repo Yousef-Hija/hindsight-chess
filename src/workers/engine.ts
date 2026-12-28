@@ -1,16 +1,14 @@
 /** Browser side of the engine: picks a build for this device and hands out workers. */
 import { ENGINE } from '@/config/engine';
-import { EngineClient, isAbort, type SearchRequest, type Transport } from '@/core/engine/client';
+import { EngineClient, EngineClosed, isAbort, type SearchRequest, type Transport } from '@/core/engine/client';
 import { EnginePool } from '@/core/engine/pool';
 import type { PositionEval } from '@/core/review/types';
 import { useSettings } from '@/store/settings';
+import { canThread, giveUpThreads, tryThreads } from './threads';
 
 const asset = (file: string): string => new URL(`engine/${file}`, document.baseURI).href;
 
-/** SharedArrayBuffer, and so the threaded build, needs a cross-origin isolated page. */
-export const canThread = (): boolean => typeof SharedArrayBuffer !== 'undefined' && globalThis.crossOriginIsolated === true;
-
-export function workerTransport(threaded: boolean): Transport {
+function workerTransport(threaded: boolean): Transport {
   const worker = new Worker(asset(threaded ? 'stockfish-19-lite.js' : 'stockfish-19-lite-single.js'));
   let onLine: (l: string) => void = () => {};
   let onError: (e: Error) => void = () => {};
@@ -49,7 +47,19 @@ export function planEngine(settings: { workers: number; threads: number }, devic
   return { cores, workers, threads, liveThreads: threaded ? Math.max(1, Math.min(phone ? 2 : 8, cores - 1)) : 1, threaded };
 }
 
-export const createEngine = (threads: number, hashMb: number): EngineClient => new EngineClient(workerTransport(threads > 1), { threads, hashMb });
+/** Time for an engine with threads to get ready, the download on a slow connection included. */
+const BOOT_MS = 20_000;
+
+/** An engine with this many threads, or with one where threads don't work. */
+export function createEngine(threads: number, hashMb: number): EngineClient {
+  if (threads < 2 || !canThread()) return new EngineClient(workerTransport(false), { threads: 1, hashMb });
+  const engine = new EngineClient(workerTransport(true), { threads, hashMb, bootMs: BOOT_MS });
+  // The next one will do without them.
+  engine.ready().catch((e: unknown) => {
+    if (!(e instanceof EngineClosed)) giveUpThreads();
+  });
+  return engine;
+}
 
 let pool: { pool: EnginePool; key: string } | null = null;
 
@@ -96,7 +106,17 @@ export class LiveEngine {
 
   /** Starts the engine, so the first question doesn't have to wait for it. */
   warm(): void {
-    if (!this.engine || this.engine.broken) this.engine = createEngine(planEngine(useSettings.getState()).liveThreads, ENGINE.liveHashMb);
+    void this.start();
+  }
+
+  private async start(): Promise<EngineClient> {
+    await tryThreads();
+    if (this.engine?.broken) {
+      this.engine.dispose();
+      this.engine = null;
+    }
+    this.engine ??= createEngine(planEngine(useSettings.getState()).liveThreads, ENGINE.liveHashMb);
+    return this.engine;
   }
 
   /** Resolves with the final evaluation, or null when a newer request replaced this one. */
@@ -104,16 +124,20 @@ export class LiveEngine {
     this.control?.abort();
     const control = new AbortController();
     this.control = control;
-    const run = async (): Promise<PositionEval | null> => {
+    const ask = async (tries: number): Promise<PositionEval | null> => {
       if (control.signal.aborted) return null;
-      this.warm();
+      const engine = await this.start();
+      if (control.signal.aborted) return null;
       try {
-        return await this.engine!.search({ ...request, signal: control.signal, onUpdate: (e, i) => !control.signal.aborted && request.onUpdate?.(e, i) });
+        return await engine.search({ ...request, signal: control.signal, onUpdate: (e, i) => !control.signal.aborted && request.onUpdate?.(e, i) });
       } catch (e) {
         if (isAbort(e) || control.signal.aborted) return null;
+        // An engine that broke gets a successor, once.
+        if (engine.broken && tries > 1) return ask(tries - 1);
         throw e;
       }
     };
+    const run = () => ask(2);
     const result = this.tail.then(run, run);
     this.tail = result.catch(() => {});
     return result;
@@ -122,12 +146,6 @@ export class LiveEngine {
   stop(): void {
     this.control?.abort();
     this.control = null;
-  }
-
-  dispose(): void {
-    this.stop();
-    this.engine?.dispose();
-    this.engine = null;
   }
 }
 

@@ -8,6 +8,7 @@ import { getDb } from '@/db/db';
 import { releaseReviewPool, reviewPool } from '@/workers/engine';
 import { maia } from '@/workers/maia';
 import { evalCache, openingBook } from '@/workers/services';
+import { tryThreads } from '@/workers/threads';
 import { absorb } from './derived';
 import { useLibrary } from './library';
 import { useSession } from './session';
@@ -66,7 +67,7 @@ export const useReviews = create<ReviewsState>((set, get) => {
     patch(id, { state: 'running', scores: Array(total).fill(null) });
     await markPartial(id, job.preset, 0, total);
     try {
-      const [cache, book] = await Promise.all([evalCache(), openingBook()]);
+      const [cache, book] = await Promise.all([evalCache(), openingBook(), tryThreads()]);
       let waiting: (Score | null)[] | null = null;
       const review = await reviewGame(game, { pool: reviewPool(), cache, book, maia }, {
         preset: job.preset,

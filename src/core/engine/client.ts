@@ -29,7 +29,12 @@ export interface SearchRequest {
 export interface EngineOptions {
   threads: number;
   hashMb: number;
+  /** An engine that is not ready after this many milliseconds counts as broken. */
+  bootMs?: number;
 }
+
+/** The engine was put away on purpose. */
+export class EngineClosed extends Error {}
 
 /** Longer variations are never shown, and trimming them keeps the cache small. */
 const MAX_PV = 18;
@@ -69,7 +74,9 @@ export class EngineClient {
     transport.onLine((l) => this.receive(l));
     transport.onError((e) => this.fail(e));
     this.booted = Promise.race([this.boot(options), failed]);
-    this.booted.catch(() => {});
+    const late = options.bootMs ? setTimeout(() => this.fail(new Error('The engine did not start')), options.bootMs) : undefined;
+    const settled = () => clearTimeout(late);
+    this.booted.then(settled, settled);
   }
 
   private async boot(o: EngineOptions): Promise<void> {
@@ -191,7 +198,7 @@ export class EngineClient {
   }
 
   dispose(): void {
-    this.fail(new Error('Engine closed'));
+    this.fail(new EngineClosed('Engine closed'));
     this.transport.terminate();
   }
 }

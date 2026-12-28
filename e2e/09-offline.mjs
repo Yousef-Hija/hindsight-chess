@@ -1,44 +1,26 @@
 // The built app on a plain web server: threads without special headers, no network at all, and an update. Needs `npm run build`.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
-import { check, launch } from './lib.mjs';
+import { check, host, launch } from './lib.mjs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
 const PGN = '[White "Ann"]\n[Black "Ben"]\n[Result "1-0"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0';
 
 export default async function () {
-  if (!existsSync(join(DIST, 'sw.js'))) return console.log('  skipped: run "npm run build" first');
-  const page0 = readFileSync(join(DIST, 'index.html'), 'utf8');
+  if (!existsSync(`${DIST}sw.js`)) return console.log('  skipped: run "npm run build" first');
+  const page0 = readFileSync(`${DIST}index.html`, 'utf8');
   const page1 = page0.replace('<title>', '<meta name="version" content="next" /><title>');
   const hashOf = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
   /** What the host has of the next version. */
   const next = { worker: false, page: false };
-  const asked = [];
-  const serve = (req, res) => {
-    // As a project page would be: below the root of the host, and without any extra headers.
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const file = normalize(path.replace(/^\/chess\//, '')).replace(/^(\.\.[/\\])+/, '') || 'index.html';
-    asked.push(file);
-    try {
-      const name = file === '.' || file === '/' ? 'index.html' : file;
-      let body = readFileSync(join(DIST, name));
-      if (name === 'sw.js' && next.worker) body = body.toString().replace(hashOf(page0), hashOf(page1));
-      if (name === 'index.html' && next.page) body = page1;
-      res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream' });
-      res.end(body);
-    } catch {
-      res.writeHead(404).end();
-    }
-  };
-  let server = createServer(serve);
-  await new Promise((r) => server.listen(0, r));
-  const { port } = server.address();
-  const url = `http://localhost:${port}/chess/`;
+  const site = await host({
+    change: (name, body) => {
+      if (name === 'sw.js' && next.worker) return body.toString().replace(hashOf(page0), hashOf(page1));
+      return name === 'index.html' && next.page ? page1 : body;
+    },
+  });
+  const { url, asked } = site;
   const { browser, context, page, errors } = await launch({ settings: { animation: 'off', preset: 'fast', usernames: ['Ann'], autoReview: true } });
-  const stop = async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); };
   try {
     await page.goto(url);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
@@ -60,7 +42,7 @@ export default async function () {
     check(have.length === 7, `the engine and the networks are kept for later (${have.length} files)`);
 
     // ---- no network, no server ----
-    await stop();
+    await site.stop();
     await context.setOffline(true);
     await page.goto('about:blank');
     await page.goto(`${url}#games`);
@@ -68,13 +50,15 @@ export default async function () {
     check(true, 'the app opens without a network');
     await page.goto(`${url}#analysis`);
     await page.getByText(/^Depth \d\d/).waitFor({ timeout: 20_000 });
-    check(await page.evaluate(() => crossOriginIsolated), 'and so does the engine, with threads');
+    // The depth may be that of a stored evaluation, so the engine itself is looked for.
+    const threaded = () => page.workers().some((w) => w.url().endsWith('/stockfish-19-lite.js'));
+    for (let i = 0; i < 50 && !threaded(); i++) await page.waitForTimeout(100);
+    check(threaded(), 'and so does the engine, with threads');
 
     // ---- a new version ----
     await context.setOffline(false);
     next.worker = true;
-    server = createServer(serve);
-    await new Promise((r) => server.listen(port, r));
+    await site.start();
     asked.length = 0;
     /** Looks for an update and tells what became of it. */
     const update = () => page.evaluate(async () => {
@@ -96,6 +80,6 @@ export default async function () {
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();
-    await stop().catch(() => {});
+    await site.stop().catch(() => {});
   }
 }

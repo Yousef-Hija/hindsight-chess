@@ -6,7 +6,8 @@ import { create } from 'zustand';
 import { Dropped, VoiceDesk } from '@/core/speech/desk';
 import { packFor, packNow, SAMPLE_RATE, VOICE_STORE, type Line, type PackId, type PackIndex, type VoiceReply, type VoiceRequest } from '@/core/speech/pack';
 import { useSettings } from '@/store/settings';
-import { canThread, claimCores, reviewing } from '@/workers/engine';
+import { claimCores, reviewing } from '@/workers/engine';
+import { canThread, tryThreads } from '@/workers/threads';
 import { fetchPart, openStore, partsOf } from './parts';
 
 export type NaturalStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -42,7 +43,8 @@ export function offeredVoices(): Promise<PackIndex | null> {
       useNatural.setState({ missing: true });
       return null;
     }
-    const store = await openStore();
+    // Which pack suits this device depends on threads, too.
+    const [store] = await Promise.all([openStore(), tryThreads()]);
     const url = `${base()}index.json`;
     try {
       const res = await fetch(url);
@@ -78,21 +80,32 @@ async function lookForKept(index: PackIndex): Promise<PackId[]> {
 
 // ---- which one ----
 
-const threads = (): number => (canThread() ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1);
-
-const SLOW = 'hindsight-voice-slow';
-/** Days after which a pack that was too slow gets another try: the device may have been busy with something else. */
+const TROUBLE = 'hindsight-voice-slow';
+/** Days after which something that didn't work gets another try: the device may have been busy with something else. */
 const FORGIVE = 30;
 const today = (): number => Math.floor(Date.now() / 86_400_000);
-/** What was too slow for this device, as "studio/3": a pack and the number of threads it had. It belongs to the device, so accounts share it. */
-const slow = (): Record<string, number> => {
+/**
+ * What didn't work here, and on which day. "studio/3" is a pack that was too slow with three threads, "threads" means that the voices
+ * only started without them. It belongs to the device, so accounts share it.
+ */
+const trouble = (): Record<string, number> => {
   try {
-    const days = JSON.parse(localStorage.getItem(SLOW) ?? '{}') as Record<string, number>;
+    const days = JSON.parse(localStorage.getItem(TROUBLE) ?? '{}') as Record<string, number>;
     return Object.fromEntries(Object.entries(days).filter(([, day]) => today() - day < FORGIVE));
   } catch {
     return {};
   }
 };
+function remember(what: string): void {
+  try {
+    localStorage.setItem(TROUBLE, JSON.stringify({ ...trouble(), [what]: today() }));
+  } catch {
+    /* it will be noticed again next time */
+  }
+}
+
+/** Threads for the voices. One core is left to the page. */
+const threads = (): number => (canThread() && !('threads' in trouble()) ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1);
 const attempt = (id: PackId): string => `${id}/${threads()}`;
 
 /** Phones and tablets: less memory for a page, and often a connection that is paid for by the megabyte. */
@@ -100,7 +113,7 @@ const isPhone = (): boolean => matchMedia('(pointer: coarse)').matches;
 
 function bestPack(): PackId | null {
   const { deviceMemory: memory = 8, hardwareConcurrency: cores } = navigator as Navigator & { deviceMemory?: number };
-  return packFor({ phone: isPhone(), threads: canThread(), cores: cores || 4, memory }, (['studio', 'light'] as const).filter((id) => attempt(id) in slow()));
+  return packFor({ phone: isPhone(), threads: threads() > 1, cores: cores || 4, memory }, (['studio', 'light'] as const).filter((id) => attempt(id) in trouble()));
 }
 
 /** The pack to speak with now: the one for this device, or the reader's own choice. Null means the voices of the device. */
@@ -191,11 +204,7 @@ function start(id: PackId, threadCount: number, onProgress: (done: number) => vo
 /** This device can't keep up with a pack it was given. One the reader picked stays. */
 function tooSlow(id: PackId): void {
   if (useSettings.getState().voicePack !== 'auto') return;
-  try {
-    localStorage.setItem(SLOW, JSON.stringify({ ...slow(), [attempt(id)]: today() }));
-  } catch {
-    /* it will be noticed again next time */
-  }
+  remember(attempt(id));
   useNatural.setState({ note: id === 'studio' ? 'The studio voices were too slow here, so the light ones take over.' : 'The natural voices are too slow here, so the ones of this device take over.' });
   const next = wantedPack();
   if (next) void loadVoices(next);
@@ -216,13 +225,15 @@ export function loadVoices(id: PackId): Promise<boolean> {
     let problem: Error & { offline?: boolean } = new Error('This site has no natural voices');
     if (await offeredVoices()) {
       // Threads fail in some browsers that promise them.
-      for (const count of new Set([threads(), 1])) {
+      const many = threads();
+      for (const count of new Set([many, 1])) {
         if (stopped) return false;
         try {
           const attempt = start(id, count, (done) => { if (!stopped) useNatural.setState({ done }); });
           stop = attempt.stop;
           const ready = await attempt.ready;
           if (stopped) return false;
+          if (count < many) remember('threads');
           closeVoices();
           running = ready;
           pace = { ms: 0, spoken: 0, lines: 0 };

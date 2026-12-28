@@ -1,5 +1,6 @@
-// When things go wrong: a full disk, blocked storage, a screen that can't be fetched, a damaged review.
-import { BASE, check, importPgn, launch, seed, SHOTS } from './lib.mjs';
+// When things go wrong: a full disk, blocked storage, a screen that can't be fetched, a damaged review, threads that don't work.
+import { existsSync } from 'node:fs';
+import { BASE, check, host, importPgn, launch, seed, SHOTS, WITHOUT_INNER } from './lib.mjs';
 
 const PGN = '[White "Ana"]\n[Black "Bo"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
 
@@ -116,6 +117,25 @@ export default async function () {
       check(true, 'and the way out still works');
     } finally {
       await browser.close();
+    }
+  }
+
+  // ---- threads that are promised, and then refused ----
+  if (existsSync(new URL('../dist/index.html', import.meta.url))) {
+    const site = await host({ headers: WITHOUT_INNER });
+    const { browser, page, errors } = await launch({ serviceWorkers: 'block' });
+    try {
+      await page.goto(`${site.url}#analysis`);
+      check(await page.evaluate(() => crossOriginIsolated), 'a browser promises threads');
+      await page.getByText(/^Depth \d\d/).waitFor({ timeout: 20_000 });
+      check(page.workers().every((w) => w.url().endsWith('/stockfish-19-lite-single.js')), 'and when it refuses them, the engine works with one');
+      await page.goto(`${site.url}#preferences`);
+      await page.getByText('More threads are not available right now.').waitFor();
+      check(true, 'which the options say, too');
+      check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+    } finally {
+      await browser.close();
+      await site.stop();
     }
   }
 }

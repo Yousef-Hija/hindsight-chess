@@ -1,5 +1,6 @@
 // The voices themselves: natural ones made on this device, and what happens without them. The first half needs "npm run voices" before the build.
-import { BASE, check, fixture, launch, seed } from './lib.mjs';
+import { existsSync } from 'node:fs';
+import { BASE, check, fixture, host, launch, seed, seedAt, WITHOUT_INNER } from './lib.mjs';
 
 const { game } = fixture('club');
 
@@ -32,7 +33,7 @@ export default async function () {
   }
   if (there) await Promise.all([computer(), phone(), visits()]);
   else console.log('  skipped the natural voices: run "npm run voices" and "npm run build" first');
-  await Promise.all([without(), silent()]);
+  await Promise.all([without(), silent(), refused()]);
 }
 
 /** A computer fetches the voices by itself. */
@@ -92,48 +93,72 @@ async function computer() {
   }
 }
 
-/** Some hosts can't send the headers that threads need, so a first visit has none: it gets the small voices. The large ones follow quietly. */
+/** Many hosts can't send the headers that threads need, so a first visit has none: it gets the small voices. The large ones follow quietly. */
 async function visits() {
-  const { browser, context, page, errors } = await launch({ settings: { speech: true }, serviceWorkers: 'block' });
+  const { browser, context, page, errors } = await launch({ settings: { speech: true } });
+  const sends = (await context.request.get(BASE)).headers()['cross-origin-opener-policy'];
+  const site = sends ? await host() : { url: BASE, stop: () => {} };
   try {
     await listen(context);
     await context.clock.install();
-    // Whatever the host sends: the test decides whether there are threads. They need the headers on the page and on every worker.
-    let threads = false;
-    await context.route((url) => url.href.startsWith(BASE) && /(\/|\.m?js)$/.test(url.pathname), async (route) => {
-      const response = await route.fetch();
-      const { 'cross-origin-opener-policy': _opener, 'cross-origin-embedder-policy': _embedder, ...headers } = response.headers();
-      await route.fulfill({ response, headers: threads ? { ...headers, 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' } : headers });
+    // The offline helper brings threads from the second visit on. Until the first one is over, it has to wait.
+    await context.addInitScript(() => {
+      if (location.protocol.startsWith('http') && !localStorage.getItem('helper')) navigator.serviceWorker.register = () => Promise.reject(new Error('Not yet'));
     });
     const asked = [];
     page.on('request', (r) => { if (/voices\/.*\.bin$/.test(r.url())) asked.push(r.url()); });
-    const id = await seed(page, 'club');
-    const visit = async () => {
+    const id = await seedAt(page, site.url, 'club');
+    const visit = async (threads) => {
       asked.length = 0;
       await page.goto('about:blank');
-      await page.goto(`${BASE}#review-${id}`);
+      await page.goto(`${site.url}#review-${id}`);
       check((await page.evaluate(() => crossOriginIsolated)) === threads, threads ? 'with threads' : 'without threads');
       await page.getByRole('button', { name: 'Start Review' }).click();
       return (await heard(page, 1))[0];
     };
-    await visit();
+    await visit(false);
     check(asked.length > 3 && !asked.some((url) => url.includes('studio')), 'a first visit without threads gets the light voices');
-    threads = true;
-    await visit();
+    await page.evaluate(() => localStorage.setItem('helper', 'yes'));
+    await page.reload();
+    await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30_000 });
+    await visit(true);
     check(asked.length === 0, 'the next one begins with them at once');
     await context.clock.fastForward(15_000);
     const large = async () => page.evaluate(async () => (await (await caches.open('hindsight-voices')).keys()).filter((r) => r.url.includes('studio')).length);
-    const parts = (await (await context.request.get(`${BASE}voices/index.json`)).json()).studio;
+    const parts = (await (await context.request.get(`${site.url}voices/index.json`)).json()).studio;
     const all = parts.model.parts.length + parts.styles.parts.length;
     for (let i = 0; i < 100 && (await large()) < all; i++) await page.waitForTimeout(200);
     check((await large()) === all && asked.every((url) => url.includes('studio')), 'while they speak, the studio voices are fetched');
-    await visit();
-    await page.goto(`${BASE}#preferences`);
+    await visit(true);
+    await page.goto(`${site.url}#preferences`);
     await page.getByText('You hear the studio voices.').waitFor();
     check(asked.length === 0, 'and speak from the next visit on');
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await browser.close();
+    await site.stop();
+  }
+}
+
+/** Threads that a browser promises and then refuses. The voices don't wait for them. */
+async function refused() {
+  if (!existsSync(new URL('../dist/voices/index.json', import.meta.url))) return;
+  const site = await host({ headers: WITHOUT_INNER });
+  const { browser, context, page, errors } = await launch({ settings: { speech: true }, serviceWorkers: 'block' });
+  try {
+    await listen(context);
+    const id = await seedAt(page, site.url, 'club');
+    check(await page.evaluate(() => crossOriginIsolated), 'a browser promises threads');
+    await page.goto(`${site.url}#review-${id}`);
+    await page.getByRole('button', { name: 'Start Review' }).click();
+    await heard(page, 1, 25_000);
+    await page.goto(`${site.url}#preferences`);
+    await page.getByText('You hear the light voices.').waitFor();
+    check(true, 'and when it refuses them, the coach talks all the same');
+    check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+  } finally {
+    await browser.close();
+    await site.stop();
   }
 }
 

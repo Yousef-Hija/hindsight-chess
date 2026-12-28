@@ -1,12 +1,12 @@
 /** Starts the service worker, and tells the app when a new version is waiting. */
 import { MAIA_LEVELS } from '@/core/maia/predictor';
 import { useUi } from '@/store/ui';
-import { canThread } from '@/workers/engine';
+import { tryThreads } from '@/workers/threads';
 
 /** The large files this device will want, fetched early so the first review starts at once and works offline. */
-const engineFiles = (): string[] => {
+const engineFiles = async (): Promise<string[]> => {
   // Reviews run the plain build in several workers. Live analysis runs the threaded one where it can.
-  const builds = ['stockfish-19-lite-single', ...(canThread() ? ['stockfish-19-lite'] : [])];
+  const builds = ['stockfish-19-lite-single', ...((await tryThreads()) ? ['stockfish-19-lite'] : [])];
   return [...builds.flatMap((b) => [`engine/${b}.js`, `engine/${b}.wasm`]), ...MAIA_LEVELS.map((l) => `maia/maia-${l}.pb.gz`)];
 };
 
@@ -37,7 +37,7 @@ export function startOffline(): void {
       });
     });
   }).catch(() => {});
-  void serviceWorker.ready.then((registration) => setTimeout(() => {
-    if (!savesData()) registration.active?.postMessage({ keep: engineFiles() });
+  void serviceWorker.ready.then((registration) => setTimeout(async () => {
+    if (!savesData()) registration.active?.postMessage({ keep: await engineFiles() });
   }, 4000));
 }

@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
 export const BASE = process.env.BASE ?? 'http://localhost:5173/';
@@ -22,6 +24,56 @@ export async function launch({ width = 1360, height = 860, scale = 1, dark = tru
   return { browser, context, page, errors };
 }
 
+const DIST = new URL('../dist/', import.meta.url).pathname;
+const TYPES = {
+  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg',
+};
+
+/**
+ * The built app on a plain web server: as a project page would be, below the root of the host, and without any special headers.
+ * `headers` may add some for a request, `change` may alter a file on its way.
+ */
+export async function host({ headers = () => ({}), change = (_name, body) => body } = {}) {
+  const asked = [];
+  const serve = (req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = normalize(path.replace(/^\/chess\//, '')).replace(/^(\.\.[/\\])+/, '') || 'index.html';
+    asked.push(file);
+    try {
+      const name = file === '.' || file === '/' ? 'index.html' : file;
+      const body = change(name, readFileSync(join(DIST, name)));
+      res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream', ...headers(req) });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  };
+  let server;
+  const start = (port) => new Promise((done) => {
+    server = createServer(serve);
+    server.listen(port, () => done(server.address().port));
+  });
+  const port = await start(0);
+  return {
+    url: `http://localhost:${port}/chess/`,
+    /** Every file that was asked for. */
+    asked,
+    start: () => start(port),
+    stop: async () => {
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+    },
+  };
+}
+
+/**
+ * Headers for `host` with which a browser has shared memory, and refuses the workers that a worker starts: their files come without them.
+ * That is how it goes in a browser that doesn't ask the offline helper for these files.
+ */
+export const WITHOUT_INNER = (req) =>
+  req.headers['sec-fetch-dest'] === 'worker' && /\.m?js$/.test(req.headers.referer ?? '') ? {} : { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
+
 export const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 
 /** Composed problems of a type, as the site has them. */
@@ -35,10 +87,10 @@ export function problemsOf(type) {
 /** Puts finished reviews into the browser's storage: fixtures by name, or as they are given. Returns the first game's id. */
 export const seed = (page, ...wanted) => seedAt(page, '', ...wanted);
 
-/** The same with a page of the app, which is open afterwards. */
-export async function seedAt(page, hash, ...wanted) {
+/** The same with a page of the app, which is open afterwards: a part of BASE, or the address of another host. */
+export async function seedAt(page, where, ...wanted) {
   const items = wanted.map((x) => (typeof x === 'string' ? fixture(x) : x));
-  await page.goto(BASE + hash);
+  await page.goto(new URL(where, BASE).href);
   await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === 'hindsight'));
   await page.evaluate(async (list) => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('hindsight'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
