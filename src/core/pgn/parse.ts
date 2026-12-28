@@ -256,6 +256,8 @@ interface Moment {
   at: number;
   /** Whether the time of day is known too. Without one it counts as noon. */
   exact: boolean;
+  /** How much of the day the file knows. What it doesn't counts as the first. */
+  sure: 'day' | 'month' | 'year';
 }
 
 function moment(date: string | undefined, time: string | undefined): Moment | null {
@@ -264,7 +266,7 @@ function moment(date: string | undefined, time: string | undefined): Moment | nu
   const day = `${m[1]}-${m[2] === '??' ? '01' : m[2]}-${m[3] === '??' ? '01' : m[3]}`;
   const exact = /^\d{2}:\d{2}:\d{2}$/.test(time ?? '');
   const at = Date.parse(`${day}T${exact ? time : '12:00:00'}Z`);
-  return Number.isNaN(at) ? null : { day, at, exact };
+  return Number.isNaN(at) ? null : { day, at, exact, sure: m[2] === '??' ? 'year' : m[3] === '??' ? 'month' : 'day' };
 }
 
 export const startOf = (h: Record<string, string>): Moment | null => moment(known(h.UTCDate) ?? known(h.Date) ?? h.EndDate, h.UTCTime);

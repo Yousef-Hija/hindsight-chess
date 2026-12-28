@@ -134,7 +134,7 @@ export const useRun = create<RunState>((set, get) => ({
 const HUB: Route = { screen: 'puzzles' };
 
 /** Rated puzzles of all kinds. */
-export const startRated = (follow: number): void => useRun.getState().start({ mode: 'rated', title: 'Rated puzzles', back: HUB, follow });
+export const startRated = (follow: number, back: Route = HUB): void => useRun.getState().start({ mode: 'rated', title: 'Rated puzzles', back, follow });
 
 /** Tries again what went wrong before. */
 export function startMissed(count = 10): void {

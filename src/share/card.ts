@@ -5,6 +5,7 @@ import { coachScript } from '@/core/coach/comment';
 import { plainText } from '@/core/coach/say';
 import type { CoachId } from '@/core/coach/voices';
 import { readable } from '@/core/color';
+import { gameDay } from '@/core/pgn/day';
 import { describeTimeControl } from '@/core/pgn/time';
 import { expectedPoints } from '@/core/review/expected';
 import { keyMoments } from '@/core/review/scores';
@@ -66,8 +67,7 @@ function playerTile(pen: Pen, game: GameRecord, review: GameReview, color: Color
 function header(pen: Pen, game: GameRecord, review: GameReview, x: number, y: number, w: number): void {
   pen.logo(x - 2, y - 3, 50);
   pen.text('Hindsight', x + 58, y + 32, { size: 28, weight: 800 });
-  const date = game.date ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${game.date}T12:00`)) : '';
-  const about = [game.timeControl.base === null ? '' : describeTimeControl(game.timeControl), date].filter(Boolean).join(', ');
+  const about = [game.timeControl.base === null ? '' : describeTimeControl(game.timeControl), gameDay(game, null)].filter(Boolean).join(', ');
   pen.text(about, x + w, y + 31, { size: 20, color: pen.ink.muted, align: 'right', max: w - 230 });
   const title = review.opening?.name ?? game.opening ?? (game.initialFen === START_FEN ? 'Chess game' : 'From a set position');
   pen.text(title, x, y + 98, { size: 38, weight: 800, max: w });

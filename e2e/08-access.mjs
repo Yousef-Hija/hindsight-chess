@@ -30,6 +30,7 @@ const ACCOUNTS = [
     await page.getByRole('button', { name: /^Sam/ }).click();
     await page.getByLabel('Password').waitFor();
   }],
+  ['welcome back', '#home', async (page) => { await page.getByRole('button', { name: /^Sam/ }).click(); await page.getByLabel('Password').waitFor(); }],
 ];
 
 /** What the link to Chess.com brings. */
@@ -44,17 +45,18 @@ const LINKED = [
     await page.getByRole('button', { name: 'Set goal' }).click();
     await page.getByRole('region', { name: /^Rating goal: / }).waitFor();
   }],
+  ['home, linked', '#home', (page) => page.getByRole('region', { name: 'Your ratings' }).waitFor()],
   ['plan, change', '#plan', async (page) => { await page.getByRole('button', { name: 'Change', exact: true }).click(); await page.getByRole('dialog').waitFor(); }],
 ];
 
 /** What a first visit shows, before there are any games. */
 const EMPTY = [
   ['puzzles, first visit', '#puzzles', (page) => page.getByText(/puzzles, each with/).waitFor()], ['puzzle results, empty', '#puzzles-history'],
-  ['welcome', '#games'], ['train, empty', '#train'], ['insights, empty', '#insights'], ['insights-puzzles, empty', '#insights-puzzles'], ['plan, first visit', '#plan'], ['openings, empty', '#openings'], ['game not found', '#review-none'],
+  ['welcome', '#home'], ['games, empty', '#games'], ['train, empty', '#train'], ['insights, empty', '#insights'], ['insights-puzzles, empty', '#insights-puzzles'], ['plan, first visit', '#plan'], ['openings, empty', '#openings'], ['game not found', '#review-none'],
 ];
 
 const SCREENS = (id) => [
-  ['games', '#games'], ['import', '#import'], ['play', '#play'], ['train', '#train'], ['insights', '#insights'], ['insights-moves', '#insights-moves', (page) => page.getByRole('heading', { name: 'Traps set and sprung' }).waitFor()], ['openings', '#openings'], ['options', '#preferences'],
+  ['home', '#home', (page) => page.getByRole('region', { name: 'Latest games' }).waitFor()], ['games', '#games'], ['import', '#import'], ['play', '#play'], ['train', '#train'], ['insights', '#insights'], ['insights-moves', '#insights-moves', (page) => page.getByRole('heading', { name: 'Traps set and sprung' }).waitFor()], ['openings', '#openings'], ['options', '#preferences'],
   ['analysis', '#analysis', (page) => page.getByText(/^Depth \d/).waitFor({ timeout: 15_000 })],
   ['report', `#review-${id}`, (page) => page.getByRole('tab', { name: 'Report' }).waitFor()],
   ...['Moves', 'Moments', 'Retry', 'Story'].map((t) => [t.toLowerCase(), `#review-${id}`, (page) => page.getByRole('tab', { name: t }).click()]),
@@ -63,9 +65,9 @@ const SCREENS = (id) => [
   ['theme', '#puzzles-theme-fork', (page) => page.getByText(/^(White|Black) to move$/).first().waitFor()],
   ['puzzle openings', '#puzzles-openings'], ['one opening', '#puzzles-opening-sicilian-defense'], ['puzzle of the day', '#puzzles-daily'], ['battle', '#puzzles-battle'],
   ['new mix', '#puzzles-mixes', (page) => page.getByRole('button', { name: 'New mix' }).click()],
-  ['solving', '#puzzles-daily', async (page) => { await page.getByRole('button', { name: 'Solve', exact: true }).click(); await page.getByRole('button', { name: 'Hint' }).click(); }],
+  ['solving', '#puzzles-daily', async (page) => { await page.getByRole('button', { name: /^Solve( again)?$/ }).click(); await page.getByRole('button', { name: 'Hint' }).click(); }],
   ['solved', '#puzzles-daily', async (page) => {
-    await page.getByRole('button', { name: 'Solve', exact: true }).click();
+    await page.getByRole('button', { name: /^Solve( again)?$/ }).click();
     await page.getByRole('button', { name: 'Show the answer' }).click();
     await page.getByRole('button', { name: 'Finish' }).waitFor({ timeout: 15_000 });
   }],
@@ -126,7 +128,7 @@ export default async function () {
       // Back in, and then a tab that doesn't know the password yet.
       await page.getByLabel('Password').fill('knight7');
       await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-      await page.getByRole('heading', { name: 'Your games' }).waitFor();
+      await page.getByRole('region', { name: 'Latest games' }).waitFor();
       await visit(await context.newPage(), [['locked', '#games', (p) => p.getByRole('heading', { name: 'Hello, Sam' }).waitFor()]]);
     } finally {
       await browser.close();

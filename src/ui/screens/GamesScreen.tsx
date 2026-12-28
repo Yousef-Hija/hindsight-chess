@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { gameFens } from '@/core/chess/replay';
 import { outcomeFor } from '@/core/import/online';
-import { describeTimeControl } from '@/core/pgn/time';
+import { gameDay } from '@/core/pgn/day';
 import { plural } from '@/core/plural';
 import type { GameRecord, SpeedClass } from '@/core/types';
 import { refreshDerived } from '@/store/derived';
@@ -9,16 +8,13 @@ import { useGamesView, type GamesSort } from '@/store/gamesView';
 import { useLibrary } from '@/store/library';
 import { useReviews } from '@/store/reviews';
 import { navigate } from '@/store/route';
-import { MiniBoard } from '@/ui/board/MiniBoard';
 import { Icon } from '@/ui/common/Icon';
+import { GameButton, userAccuracy } from '@/ui/library/GameButton';
 import { NoStorage } from '@/ui/library/NoStorage';
 import { QueueStrip } from '@/ui/library/QueueStrip';
-import { Welcome } from '@/ui/library/Welcome';
+import { SampleList } from '@/ui/library/SampleList';
 
 const PAGE = 40;
-
-const userAccuracy = (g: GameRecord): number | null =>
-  g.review.state === 'done' ? (g.userColor === 'b' ? g.review.black : g.userColor === 'w' ? g.review.white : (g.review.white + g.review.black) / 2) : null;
 
 export function GamesScreen() {
   const { games, loaded, persistent, remove } = useLibrary();
@@ -36,7 +32,8 @@ export function GamesScreen() {
       if (status === 'reviewed' && g.review.state !== 'done') return false;
       if (status === 'waiting' && g.review.state === 'done') return false;
       if (result && (!g.userColor || outcomeFor(g, g.userColor) !== result)) return false;
-      const text = `${g.white.name} ${g.black.name} ${g.opening ?? ''} ${g.eco ?? ''} ${g.date ?? ''}`.toLowerCase();
+      if (!words.length) return true;
+      const text = `${g.white.name} ${g.black.name} ${g.opening ?? ''} ${g.eco ?? ''} ${g.date ?? ''} ${gameDay(g, null)}`.toLowerCase();
       return words.every((w) => text.includes(w));
     });
     if (sort === 'accuracy') list.sort((a, b) => (userAccuracy(b) ?? -1) - (userAccuracy(a) ?? -1));
@@ -45,7 +42,7 @@ export function GamesScreen() {
   }, [games, query, speed, result, status, sort]);
 
   if (!loaded) return <p className="p-8 text-muted">Loading your games</p>;
-  if (!games.length) return <Welcome />;
+  if (!games.length) return <NoGames />;
   const unreviewed = shown.filter((g) => g.review.state !== 'done' && !jobs[g.id] && g.moves.length > 1);
   const toReview = [...picked].filter((id) => !jobs[id] && games.some((g) => g.id === id && g.review.state !== 'done'));
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; });
@@ -107,37 +104,30 @@ export function GamesScreen() {
   );
 }
 
-const SIGNS = { win: 'M50 24V76M24 50H76', draw: 'M26 38H74M26 62H74', loss: 'M24 50H76' };
-/** A small square with plus, equals or minus. */
-const ResultMark = ({ outcome }: { outcome: keyof typeof SIGNS }) => (
-  <svg width="17" height="17" viewBox="0 0 100 100" className="shrink-0" aria-hidden="true"><rect width="100" height="100" rx="18" fill={`var(--${outcome})`} /><path d={SIGNS[outcome]} stroke="#fff" strokeWidth="15" /></svg>
-);
+/** An empty library, and the ways to fill it. */
+function NoGames() {
+  const persistent = useLibrary((s) => s.persistent);
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-6 md:py-10">
+      <h1 className="text-3xl md:text-4xl">Your games</h1>
+      <p className="mt-3 max-w-prose text-lg text-muted">None here yet. Bring some from Chess.com or Lichess, open a PGN file, or play one against the computer.</p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <button type="button" className="btn btn-solid btn-lg" onClick={() => navigate({ screen: 'import' })}><Icon name="plus" size={20} />Add games</button>
+        <button type="button" className="btn btn-lg" onClick={() => navigate({ screen: 'play' })}><Icon name="play" size={20} />Play the computer</button>
+      </div>
+      {!persistent && <NoStorage />}
+      <SampleList title="Or start with a famous game" />
+    </div>
+  );
+}
 
 function GameRow({ game: g, picked, onPick }: { game: GameRecord; picked: boolean; onPick: () => void }) {
-  const finalFen = useMemo(() => gameFens(g).at(-1)!, [g]);
-  const outcome = g.userColor ? outcomeFor(g, g.userColor) : null;
-  const verdict = outcome === 'win' ? 'Won' : outcome === 'loss' ? 'Lost' : outcome === 'draw' ? 'Drew' : g.result === '1/2-1/2' ? '½-½' : g.result === '*' ? 'Open' : g.result;
-  const accuracy = userAccuracy(g);
-  const job = useReviews((s) => s.jobs[g.id]);
   return (
     <li className="panel flex items-center gap-3 pr-3 [content-visibility:auto] [contain-intrinsic-size:auto_84px] hover:bg-raised">
       <label className="grid min-h-20 place-items-center self-stretch pl-3" htmlFor={`g-${g.id}`}>
         <input id={`g-${g.id}`} type="checkbox" className="size-4" checked={picked} onChange={onPick} aria-label={`Select ${g.white.name} vs ${g.black.name}`} />
       </label>
-      <button type="button" className="flex flex-1 items-center gap-3 py-2 text-left" onClick={() => navigate({ screen: 'review', id: g.id })}>
-        <MiniBoard fen={finalFen} orientation={g.userColor ?? 'w'} size={64} />
-        <span className="flex-1">
-          {(['w', 'b'] as const).map((c) => {
-            const p = c === 'w' ? g.white : g.black;
-            return <span key={c} className="flex items-center gap-2 font-semibold"><i className={`size-3 shrink-0 rounded-[2px] ring-1 ring-[var(--input-edge)] ${c === 'w' ? 'bg-white' : 'bg-[#45423e]'}`} /><span className="truncate">{p.name} <span className="num font-normal text-muted">{p.rating}</span></span></span>;
-          })}
-          <span className="block truncate text-sm text-muted">{[g.opening ?? g.eco, describeTimeControl(g.timeControl), g.date].filter(Boolean).join(', ')}</span>
-        </span>
-        <span className="w-20 shrink-0 text-right">
-          <span className="flex items-center justify-end gap-1.5 font-display text-[1.08rem] font-bold">{outcome && outcome !== 'unknown' && <ResultMark outcome={outcome} />}{verdict}</span>
-          <span className="num block text-sm text-muted">{job?.state === 'running' ? `${Math.round((job.progress?.fraction ?? 0) * 100)}% done` : job?.state === 'queued' ? 'In the queue' : accuracy !== null ? `${accuracy.toFixed(1)}%` : g.review.state === 'partial' ? 'Paused' : plural(Math.ceil(g.moves.length / 2), 'move')}</span>
-        </span>
-      </button>
+      <GameButton game={g} onOpen={() => navigate({ screen: 'review', id: g.id })} />
     </li>
   );
 }

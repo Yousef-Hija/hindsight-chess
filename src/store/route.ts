@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type ScreenName = 'account' | 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'endgame' | 'drill' | 'train' | 'insights' | 'plan' | 'openings' | 'preferences';
+export type ScreenName = 'home' | 'account' | 'games' | 'import' | 'review' | 'play' | 'analysis' | 'puzzles' | 'solve' | 'problem' | 'endgame' | 'drill' | 'train' | 'insights' | 'plan' | 'openings' | 'preferences';
 
 export interface Route {
   screen: ScreenName;
@@ -8,7 +8,7 @@ export interface Route {
   id?: string;
 }
 
-const SCREENS: ScreenName[] = ['account', 'games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'endgame', 'drill', 'train', 'insights', 'plan', 'openings', 'preferences'];
+const SCREENS: ScreenName[] = ['home', 'account', 'games', 'import', 'review', 'play', 'analysis', 'puzzles', 'solve', 'problem', 'endgame', 'drill', 'train', 'insights', 'plan', 'openings', 'preferences'];
 /** Screens with pages of their own. */
 const PAGED: ScreenName[] = ['account', 'review', 'puzzles', 'problem', 'endgame', 'insights'];
 /** Screens that are nothing without one. */
@@ -19,12 +19,12 @@ export function parseHash(hash: string): Route {
   const text = hash.replace(/^#/, '');
   const paged = PAGED.find((s) => text.startsWith(`${s}-`));
   if (paged) return { screen: paged, id: text.slice(paged.length + 1) };
-  return SCREENS.includes(text as ScreenName) && !NEEDS_PAGE.includes(text as ScreenName) ? { screen: text as ScreenName } : { screen: 'games' };
+  return SCREENS.includes(text as ScreenName) && !NEEDS_PAGE.includes(text as ScreenName) ? { screen: text as ScreenName } : { screen: 'home' };
 }
 
 export const toHash = (r: Route): string => (r.id && PAGED.includes(r.screen) ? `#${r.screen}-${r.id}` : `#${r.screen}`);
 
-export const useRoute = create<Route>(() => (typeof location === 'undefined' ? { screen: 'games' } : parseHash(location.hash)));
+export const useRoute = create<Route>(() => (typeof location === 'undefined' ? { screen: 'home' } : parseHash(location.hash)));
 
 if (typeof window !== 'undefined') window.addEventListener('hashchange', () => useRoute.setState(parseHash(location.hash), true));
 
@@ -44,7 +44,7 @@ export function visit(route: Route, back: Route = useRoute.getState()): void {
 }
 
 /** Names for places that open pages of other screens. */
-const PLACES: Partial<Record<ScreenName, string>> = { plan: 'My plan', insights: 'Insights' };
+const PLACES: Partial<Record<ScreenName, string>> = { home: 'Home', plan: 'My plan', insights: 'Insights' };
 
 /** Where the reader came from to this page, with a name for the button. Null when it was opened from its usual place. */
 export function useCameFrom(): { back: Route; name: string } | null {

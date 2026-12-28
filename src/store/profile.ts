@@ -47,7 +47,7 @@ interface ProfileState {
   /** What is being read, with the share that is done. `quiet` for a look that nobody asked for. */
   busy: { note: string; done: number; quiet: boolean } | null;
   error: string | null;
-  /** Games that the last look found and that went to the library. */
+  /** New games that the last look brought to the library. The very first look has none, because everything is new then. */
   news: string[];
   load: () => Promise<void>;
   /** Looks a player up. Throws an ImportError with a sentence for the reader. */
@@ -148,7 +148,7 @@ export const useProfile = create<ProfileState>((set, get) => {
     await keep(link);
     const news = await readMissing(link, signal, { known, games: old.add ? (old.at ? NEW_GAMES : FIRST_GAMES) : 0, reviews: old.review ? FIRST_REVIEWS : 0, again: !old.at });
     await keep({ ...get().link!, at: Date.now() });
-    set({ news });
+    set({ news: old.at ? news : [] });
   };
 
   /** One thing at a time. What was read before an error stays. */

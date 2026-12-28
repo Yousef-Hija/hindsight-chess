@@ -152,7 +152,9 @@ describe('ratings', () => {
     expect(lines[0].points.map((p) => p.value)).toEqual([1108, 1190, 1170]);
     expect(lines[0]).toMatchObject({ now: 1170, best: { value: 1190 }, low: { value: 1100 } });
     expect(ratingAt(lines[0], NOW - 20 * DAY)).toBe(1108);
-    expect(ratingAt(lines[0], NOW - 400 * DAY)).toBe(1108);
+    // To the game, and the first one known for the time before it.
+    expect(ratingAt(lines[0], NOW - 40 * DAY)).toBe(1100);
+    expect(ratingAt(lines[0], NOW - 400 * DAY)).toBe(1100);
   });
   it('sums up months', () => {
     const rows = monthRows(list.filter((b) => b.rated && b.from === 'chesscom'), lines[0]);

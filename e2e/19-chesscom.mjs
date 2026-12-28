@@ -1,6 +1,6 @@
 // The link to Chess.com, the statistics that come from it, and the plan. The site is imitated, see site.mjs.
 import { BASE, check, launch, SHOTS } from './lib.mjs';
-import { chesscom, counts, linkAda } from './site.mjs';
+import { chesscom, counts, later, linkAda } from './site.mjs';
 
 const LIBRARY = 30;
 const percent = (x) => `${Math.round(100 * x)}%`;
@@ -203,15 +203,7 @@ async function phone() {
     await page.reload();
     await page.getByText('60 of 60 games are in your statistics').waitFor();
     check(site.asked.length === asked, 'a visit soon after leaves the site alone');
-    await page.evaluate(async (hours) => {
-      const db = await new Promise((res) => { const r = indexedDB.open('hindsight'); r.onsuccess = () => res(r.result); });
-      const tx = db.transaction('meta', 'readwrite');
-      const store = tx.objectStore('meta');
-      const link = await new Promise((res) => { const r = store.get('chesscom'); r.onsuccess = () => res(r.result); });
-      store.put({ ...link, at: link.at - hours * 3_600_000 }, 'chesscom');
-      await new Promise((res) => { tx.oncomplete = res; });
-      db.close();
-    }, 3);
+    await later(page, 3);
     await page.reload();
     await page.getByText('61 of 61 games are in your statistics').waitFor({ timeout: 20_000 });
     check(true, 'hours later new games come by themselves');

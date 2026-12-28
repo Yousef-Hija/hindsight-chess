@@ -25,8 +25,11 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 
 ## What it does
 
+![The start page on a computer and on a phone, with the tasks of the day, the puzzle of the day, games and ratings](docs/home.webp)
+
 | | |
 | --- | --- |
+| **Start page** | What to do today: the tasks of your plan, the puzzle of the day, your latest games, your ratings, and one insight a day. |
 | **Import** | Paste PGN or FEN, upload files with thousands of games, or fetch games by Chess.com or Lichess username, filtered by date, time control, colour and result. A game that comes in twice is kept once. |
 | **Play** | Play the engine at any strength from 400 to its full power, with or without a clock, then review that game. Below 2000 it plays like people of that rating do. |
 | **Review** | Accuracy, estimated ratings, every label counted, grades by phase, evaluation and time graphs, key moments, best lines you can play out, and your own variations with the engine running. |
@@ -64,6 +67,8 @@ that can be changed, with a board that shows each choice at once. The same setti
 The shared picture and the GIF use the same board, pieces and labels.
 
 ## Puzzles
+
+![The page of puzzles: rated puzzles, the puzzle of the day, drills, endgames, problems and themes](docs/puzzles.webp)
 
 Every puzzle shows its difficulty: one of six levels, from Beginner to Expert, and the Elo range of the people who solve it about half the
 time. Pick one theme at a time, such as mate in 2, forks, smothered mates, rook endings or underpromotion, or let the app choose.
@@ -136,6 +141,8 @@ No password is needed, because nothing private is read.
 
 ## Insights
 
+![The overview, with games, score, rating and accuracy, and what stands out](docs/insights.webp)
+
 Every chart comes with one sentence that says what it shows, and with a table of the same numbers. Filters for period, speed, colour and
 place apply to all pages.
 
@@ -154,6 +161,8 @@ Where it says "usual at your level", the number was measured on 78,263 rated gam
 that reads your games. A difference that could well be chance is called that.
 
 ## My plan
+
+![A plan for a week: today's tasks, and three points to work on with the numbers behind them](docs/plan.webp)
 
 The plan compares your games and puzzles with what is usual at your level, and works out where you have the most points to gain. It picks
 three of these points for the week and splits them into tasks that fit the time you have, from 10 to 60 minutes a day: puzzles of

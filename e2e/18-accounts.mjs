@@ -7,10 +7,13 @@ const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const menu = (page) => page.getByRole('navigation', { name: 'Main' });
 const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const heading = (page, name) => page.getByRole('heading', { level: 1, name, exact: true });
-/** The names of the players in the list of games. */
+/** What the start page shows once there are games. Nobody sees it without signing in. */
+const latest = (page) => page.getByRole('region', { name: 'Latest games' });
+const NONE = 'None here yet';
+/** The list of games, with the names of the players. */
 const games = async (page) => {
   await go(page, 'games');
-  await page.getByRole('heading', { name: /^(Your games|Look at your chess games again)$/ }).waitFor();
+  await heading(page, 'Your games').waitFor();
   return page.locator('main').innerText();
 };
 
@@ -33,28 +36,29 @@ export default async function () {
     await heading(page, 'Sam').waitFor();
     check(await menu(page).getByRole('button', { name: 'Sam, your account' }).isVisible(), 'the first account is there, and the menu shows it');
     await page.screenshot({ path: `${SHOTS}/18-account.png` });
-    check((await games(page)).includes('Your games'), 'it has the games that were here before');
+    check(!(await games(page)).includes(NONE), 'it has the games that were here before');
 
     // ---- a second tab ----
     const tab = await context.newPage();
     tab.setDefaultTimeout(8000);
     await tab.goto(BASE);
     await heading(tab, 'Hello, Sam').waitFor();
-    check(!(await tab.getByRole('navigation').isVisible()) && !(await tab.locator('main').innerText()).includes('Your games'), 'a new tab asks for the password and shows nothing else');
+    check(!(await tab.getByRole('navigation').isVisible()) && !(await latest(tab).isVisible()), 'a new tab asks for the password and shows nothing else');
     await tab.getByLabel('Password').fill('bishop');
     await tab.getByRole('button', { name: 'Sign in' }).click();
     await tab.getByRole('alert').filter({ hasText: 'That is not the password.' }).waitFor();
     check(await tab.getByLabel('Password').evaluate((x) => x === document.activeElement), 'a wrong password is refused, and the next try can start at once');
     await tab.keyboard.type('knight7');
     await tab.keyboard.press('Enter');
-    await heading(tab, 'Your games').waitFor();
-    check(true, 'the right one opens the account');
+    await latest(tab).waitFor();
+    check(/^(Hello|Good (morning|afternoon|evening)), Sam$/.test(await tab.getByRole('heading', { level: 1 }).innerText()), 'the right one opens the account, and the start page says hello');
 
     await go(page, 'account');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await heading(page, 'Sign in').waitFor();
-    await heading(tab, 'Your games').waitFor({ state: 'detached' });
-    check((await games(tab)).includes('Look at your chess games again'), 'signing out closes a locked account in every tab');
+    await latest(tab).waitFor({ state: 'detached' });
+    await tab.getByRole('region', { name: 'Sign in' }).getByRole('button', { name: /^Sam/ }).waitFor();
+    check((await games(tab)).includes(NONE), 'signing out closes a locked account in every tab, and the start page offers to sign in');
     await tab.close();
     check(await page.evaluate(() => document.documentElement.dataset.mode) === 'light', 'the look stays as it was');
 
@@ -75,7 +79,7 @@ export default async function () {
     await page.getByLabel('Password').fill('knight7');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await menu(page).getByRole('button', { name: 'Sam, your account' }).waitFor();
-    await heading(page, 'Your games').waitFor();
+    await latest(page).waitFor();
     check(!/\bBo\b/.test(await games(page)), 'and the first one doesn\'t see them');
 
     // ---- name, picture, password ----
@@ -114,7 +118,7 @@ export default async function () {
       await phone.getByRole('button', { name: 'Create account' }).click();
       await phone.getByRole('status').filter({ hasText: 'Your file is unpacked: 1 game, 1 review.' }).waitFor();
       await phone.screenshot({ path: `${SHOTS}/18-phone.png` });
-      check((await games(phone)).includes('Your games'), 'and brings the games');
+      check(!(await games(phone)).includes(NONE), 'and brings the games');
       check(await phone.evaluate(() => document.documentElement.dataset.mode) === 'light', 'and the look');
       check(other.errors.length === 0, `no errors on the phone ${other.errors.join(' | ')}`);
     } finally {
@@ -125,7 +129,7 @@ export default async function () {
     const left = await context.newPage();
     left.setDefaultTimeout(8000);
     await left.goto(BASE);
-    await heading(left, 'Your games').waitFor();
+    await latest(left).waitFor();
     await page.getByRole('button', { name: 'Delete this account' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete the account' }).click();
     await heading(page, 'Sign in').waitFor();
@@ -135,7 +139,7 @@ export default async function () {
     await notice.waitFor();
     check(!(await left.getByText('no space left').isVisible()), 'another tab that had it open says so');
     await notice.getByRole('button', { name: 'Reload' }).click();
-    check((await games(left)).includes('Look at your chess games again'), 'and has nothing of it after loading again');
+    check((await games(left)).includes(NONE), 'and has nothing of it after loading again');
     check(!(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).includes('hindsight'), 'its storage is empty');
     check(errors.length === 0, `no errors in the console ${errors.join(' | ')}`);
   } finally {

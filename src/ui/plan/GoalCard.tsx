@@ -1,8 +1,8 @@
 /** The rating to aim for: how far it is, where the line leads, and when it might get there. */
 import { useMemo, useState, type FormEvent } from 'react';
 import { arrivalAt, nextGoal, paceOf } from '@/core/plan/goal';
-import type { Solve } from '@/core/puzzles/log';
-import { ratingLines, type RatingPoint } from '@/core/stats/career';
+import { ratingPoints } from '@/core/puzzles/log';
+import { ratingLines, thinned, type RatingLine, type RatingPoint } from '@/core/stats/career';
 import { lineName } from '@/core/stats/say';
 import { useCareer } from '@/store/career';
 import { usePlan, type Goal } from '@/store/plan';
@@ -12,19 +12,10 @@ import { LineChart } from '@/ui/charts/LineChart';
 import { Progress } from '@/ui/common/bits';
 import { shortDay } from '@/ui/common/dates';
 
-interface Line { id: string; name: string; color: string; points: RatingPoint[]; now: number }
+interface Line extends Pick<RatingLine, 'id' | 'all' | 'points' | 'now'> { name: string; color: string }
 
 const YEAR = 365 * 86_400_000;
 const MONTH = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
-const PUZZLES = 'puzzles';
-
-/** The last rating of every day with rated puzzles. */
-function puzzleLine(log: readonly Solve[]): Line | null {
-  const by = new Map<string, RatingPoint>();
-  for (const s of log) if (s.after !== undefined) by.set(new Date(s.at).toDateString(), { at: s.at, value: s.after });
-  const points = [...by.values()];
-  return points.length ? { id: PUZZLES, name: 'Puzzles', color: 'var(--accent)', points, now: points.at(-1)!.value } : null;
-}
 
 export function GoalCard({ now }: { now: number }) {
   const { list } = useCareer();
@@ -34,8 +25,11 @@ export function GoalCard({ now }: { now: number }) {
   const lines = useMemo<Line[]>(() => {
     const own = ratingLines(list).filter((l) => l.now > 0);
     const sites = new Set(own.map((l) => l.from)).size;
-    const puzzles = puzzleLine(log);
-    return [...own.map((l) => ({ id: l.id, name: lineName(l, sites), color: `var(--speed-${l.speed})`, points: l.points, now: l.now })), ...(puzzles ? [puzzles] : [])];
+    const puzzles = ratingPoints(log);
+    return [
+      ...own.map((l) => ({ id: l.id, all: l.all, points: l.points, now: l.now, name: lineName(l, sites), color: `var(--speed-${l.speed})` })),
+      ...(puzzles.length ? [{ id: 'puzzles', all: puzzles, points: thinned(puzzles, 'day'), now: puzzles.at(-1)!.value, name: 'Puzzles', color: 'var(--accent)' }] : []),
+    ];
   }, [list, log]);
   if (!lines.length) return null;
   const line = goal && lines.find((l) => l.id === goal.line);
@@ -78,7 +72,7 @@ function GoalForm({ lines, goal, now, onDone }: { lines: readonly Line[]; goal: 
 }
 
 function GoalChart({ goal, line, now, onChange }: { goal: Goal; line: Line; now: number; onChange: () => void }) {
-  const best = line.points.filter((p) => p.at >= goal.at).reduce<RatingPoint | null>((a, p) => (!a || p.value > a.value ? p : a), null);
+  const best = line.all.filter((p) => p.at >= goal.at).reduce<RatingPoint | null>((a, p) => (!a || p.value > a.value ? p : a), null);
   const reached = best !== null && best.value >= goal.rating;
   const pace = paceOf(line, now);
   const arrival = arrivalAt(now, line.now, goal.rating, pace);

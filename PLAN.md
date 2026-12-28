@@ -394,6 +394,15 @@ The interface follows Chess.com's Game Review, because that is what most readers
 at each end, and a panel with the coach, the table of labels, the moves and one large button that leads on. It starts with a dark page,
 a board of dark wood and outlined pieces. A green board with smooth pieces is one tap away.
 
+**The start page answers one question: what to do today.** The tasks of the plan and the puzzle of the day come first, then four things to
+begin with one click, the latest games, the ratings and one insight. Whatever is opened there leads back there. A first visit shows what the
+app is for instead, with the link to Chess.com as the shortest way in.
+
+**Five places on a phone:** Home, Puzzles, Games, Insights, and More for the rest. Wide windows show the whole menu.
+
+**The logo** is a knight whose mane is an arrow that points back. It is drawn once, as two paths in `src/ui/common/logoArt.ts`. The menu, shared
+pictures and the icons for browsers and phones (`npm run icons`) are all made from them.
+
 **Only the style is theirs.** Pieces, labels, menu pictures and coach portraits are vector paths drawn for this project, the surfaces of
 the boards are computed from noise, and the sounds are synthesised with Web Audio.
 

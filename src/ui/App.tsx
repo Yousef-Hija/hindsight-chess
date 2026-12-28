@@ -19,15 +19,17 @@ import { NAV_ART } from './common/navArt';
 import { Notices } from './common/Notices';
 import { useKeys } from './common/useKeys';
 import { GamesScreen } from './screens/GamesScreen';
+import { HomeScreen } from './screens/HomeScreen';
 import { ImportScreen } from './screens/ImportScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 
 /** `more` marks the screens that a phone keeps behind its menu button, upright or sideways. */
 const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
-  { screen: 'games', label: 'Games' },
-  { screen: 'play', label: 'Play' },
+  { screen: 'home', label: 'Home' },
   { screen: 'puzzles', label: 'Puzzles' },
+  { screen: 'games', label: 'Games' },
   { screen: 'insights', label: 'Insights' },
+  { screen: 'play', label: 'Play', more: true },
   { screen: 'plan', label: 'My plan', more: true },
   { screen: 'openings', label: 'Openings', more: true },
   { screen: 'analysis', label: 'Analysis', more: true },
@@ -63,6 +65,7 @@ const NavIcon = ({ screen }: { screen: ScreenName }) => {
 function Screen() {
   const { screen, id } = useRoute();
   switch (screen) {
+    case 'home': return <HomeScreen />;
     case 'account': return <AccountScreen />;
     case 'games': return <GamesScreen />;
     case 'import': return <ImportScreen />;
@@ -127,7 +130,7 @@ function Frame() {
     <div className={`${FRAME} flex-col-reverse side:flex-row`}>
       <PieceSprites />
       <nav aria-label="Main" className={`${screen === 'review' ? 'hidden side:flex' : 'flex'} shrink-0 bg-panel tabs:border-t tabs:border-line side:w-[84px] side:flex-col side:gap-0.5 side:px-1.5 side:pb-2 short:w-[72px] short:pt-1.5 short:overflow-y-auto short:[scrollbar-width:none] menu:w-[9.4rem] menu:px-2`}>
-        <button type="button" onClick={() => navigate({ screen: 'games' })} className="hidden items-center justify-center pt-3 pb-3 side:flex short:hidden menu:justify-start menu:gap-1.5 menu:pt-3.5 menu:pb-4" aria-label="Hindsight, your games">
+        <button type="button" onClick={() => navigate({ screen: 'home' })} className="hidden items-center justify-center pt-3 pb-3 side:flex short:hidden menu:justify-start menu:gap-1.5 menu:pt-3.5 menu:pb-4" aria-label="Hindsight, start page">
           <Logo size={38} className="menu:-ml-0.5" />
           <span className="hidden font-display text-[1.32rem] leading-none font-extrabold tracking-tight menu:block">Hindsight</span>
         </button>

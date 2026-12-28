@@ -4,7 +4,7 @@ import type { ColorChar, PieceChar } from '@/core/chess/position';
 import { useSettings } from '@/store/settings';
 import { Icon } from './Icon';
 import { labelBadge } from './labelArt';
-import { LOGO_EYE, LOGO_PAWN } from './logoArt';
+import { logo, LOGO_AT } from './logoArt';
 import { SILHOUETTES } from '@/ui/board/pieces/silhouettes';
 
 export function LabelIcon({ id, size = 20, className = '' }: { id: LabelId; size?: number; className?: string }) {
@@ -32,14 +32,9 @@ export function Glyph({ type, side, size = 17, turn, className = '' }: { type: P
   );
 }
 
-export function Logo({ size = 34, className = '' }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={`shrink-0 ${className}`} aria-hidden="true">
-      <path d={LOGO_EYE} fill="var(--accent)" />
-      <path d={LOGO_PAWN} fill="light-dark(#312e2b, #fff)" />
-    </svg>
-  );
-}
+export const Logo = ({ size = 34, className = '' }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox={`${LOGO_AT.join(' ')} 100 100`} className={`shrink-0 ${className}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: logo('light-dark(#312e2b, #fff)', 'var(--accent)') }} />
+);
 
 interface DialogProps {
   title: string;

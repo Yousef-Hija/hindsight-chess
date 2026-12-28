@@ -1,7 +1,7 @@
 {
   "name": "Hindsight",
   "short_name": "Hindsight",
-  "description": "Review your chess games with Stockfish, a coach and training from your own mistakes.",
+  "description": "Review your chess games with Stockfish and a coach, solve over a million puzzles, and follow a training plan made from your own games.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

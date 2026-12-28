@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { gameDay } from '@/core/pgn/day';
 import { checkFen, looksLikeFen, parsePgn, readPgn, type ParsedGame } from '@/core/pgn/parse';
 import { Shelf } from '@/core/pgn/shelf';
 import { describeTimeControl } from '@/core/pgn/time';
@@ -266,7 +267,7 @@ function OnlineTab({ site }: { site: Site }) {
                     onChange={() => setPicked((p) => { const n = new Set(p); if (!n.delete(g.id)) n.add(g.id); return n; })} />
                   <span className="flex-1">
                     <span className="block truncate font-semibold">{g.white.name} <span className="num font-normal text-muted">{g.white.rating}</span> vs {g.black.name} <span className="num font-normal text-muted">{g.black.rating}</span></span>
-                    <span className="block truncate text-sm text-muted">{[shelf.find(g) && 'Already added', g.date, describeTimeControl(g.timeControl), g.opening].filter(Boolean).join(', ')}</span>
+                    <span className="block truncate text-sm text-muted">{[shelf.find(g) && 'Already added', gameDay(g), describeTimeControl(g.timeControl), g.opening].filter(Boolean).join(', ')}</span>
                   </span>
                   <span className="num font-semibold">{g.result === '1/2-1/2' ? '½-½' : g.result}</span>
                 </label>

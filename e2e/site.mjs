@@ -109,4 +109,15 @@ export async function linkAda(page, base, { review = false } = {}) {
   await page.getByText(/games are in your statistics/).waitFor({ timeout: 30_000 });
 }
 
+/** Makes the last look at the site some hours older. The next visit then looks again. */
+export const later = (page, hours) => page.evaluate(async (h) => {
+  const db = await new Promise((res) => { const r = indexedDB.open('hindsight'); r.onsuccess = () => res(r.result); });
+  const tx = db.transaction('meta', 'readwrite');
+  const store = tx.objectStore('meta');
+  const link = await new Promise((res) => { const r = store.get('chesscom'); r.onsuccess = () => res(r.result); });
+  store.put({ ...link, at: link.at - h * 3_600_000 }, 'chesscom');
+  await new Promise((res) => { tx.oncomplete = res; });
+  db.close();
+}, hours);
+
 export const counts = tally;

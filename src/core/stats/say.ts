@@ -59,7 +59,7 @@ const sureBetween = (groups: number): number => SURE + 0.62 * Math.log(groups - 
 const sureAmong = (groups: number): number => SURE + 0.41 * Math.log(groups);
 /** Shares closer than this are as good as equal. */
 const ALIKE = 0.06;
-const FEW = 'Too few games to compare yet.';
+export const FEW = 'Too few games to compare yet.';
 
 /** The best and the worst group, when the difference is more than chance and holds against the ratings as well. */
 export function extremes<K extends string>(rows: readonly Row<K>[], names: Names<K>, same = 'No real differences. What you see here can be chance.'): string {
@@ -117,18 +117,29 @@ const END_WORDS: Record<'win' | 'draw' | 'loss', Partial<Record<Ending, string>>
   draw: { stalemate: 'it is stalemate', repetition: 'the moves repeat', agreed: 'you agree on it', bare: 'too few pieces are left', fifty: 'nothing happens for 50 moves', time: 'time runs out with too few pieces left to win' },
 };
 
-export function openingLineFinding(rows: readonly Row[], side: 'w' | 'b'): string {
+/** The openings that go best and worst, with a sentence for each that is more than chance. */
+function openingsApart(rows: readonly Row[]): { best: Row; worst: Row; parts: string[] } | null {
   const known = rows.filter((r) => r.key !== NO_NAME && r.games >= ENOUGH);
-  if (known.length < 2) return 'Play an opening eight times or more to compare it with others.';
+  if (known.length < 2) return null;
   // A few lucky games say less than many, so what counts is how far a result is from chance.
   const by = known.map((r) => ({ r, sure: Math.sign(edgeOf(r)) * weightOf(edgeOf(r), r.games) })).sort((a, b) => b.sure - a.sure);
   const [best, worst, sure] = [by[0], by.at(-1)!, sureAmong(known.length)];
   const parts: string[] = [];
   if (best.sure >= sure) parts.push(`Best for you: ${best.r.key} (${percent(best.r.share)}).`);
   if (worst.sure <= -sure) parts.push(`${parts.length ? 'It goes' : 'Things go'} worst in the ${worst.r.key} (${percent(worst.r.share)}).`);
+  return { best: best.r, worst: worst.r, parts };
+}
+
+/** What stands out among the openings, or nothing. */
+export const notableOpenings = (rows: readonly Row[]): string => openingsApart(rows)?.parts.join(' ') ?? '';
+
+export function openingLineFinding(rows: readonly Row[], side: 'w' | 'b'): string {
+  const apart = openingsApart(rows);
+  if (!apart) return 'Play an opening eight times or more to compare it with others.';
+  const { best, worst, parts } = apart;
   if (parts.length) return parts.join(' ');
-  if (edgeOf(best.r) - edgeOf(worst.r) < ALIKE) return `You do about equally well in all your openings with ${side === 'w' ? 'White' : 'Black'}.`;
-  return `So far it goes best in the ${best.r.key} (${percent(best.r.share)}) and worst in the ${worst.r.key} (${percent(worst.r.share)}). That can still be chance.`;
+  if (edgeOf(best) - edgeOf(worst) < ALIKE) return `You do about equally well in all your openings with ${side === 'w' ? 'White' : 'Black'}.`;
+  return `So far it goes best in the ${best.key} (${percent(best.share)}) and worst in the ${worst.key} (${percent(worst.share)}). That can still be chance.`;
 }
 
 /** What someone plays on the first move. */
@@ -237,7 +248,7 @@ export function castleFinding(rows: readonly Row<NonNullable<ReturnType<typeof c
   if (all < ENOUGH) return FEW;
   const soon = rows.find((r) => r.key === 'soon')?.games ?? 0;
   const how = extremes(rows, CASTLE_NAMES, '');
-  return `You castle by move ${SOON} in ${percent(soon / all)} of your games${usual === null ? '' : `, and ${percent(usual)} is usual`}.${how ? ` ${how}` : ''}`;
+  return `You castle by move ${SOON} in ${percent(soon / all)} of your games${usual === null ? '' : `, and ${percent(usual)} is usual`}.${how && how !== FEW ? ` ${how}` : ''}`;
 }
 
 // ---- ratings ----------------------------------------------------------------------------------------------------------

@@ -3,6 +3,7 @@ import { playMove } from '@/audio/sound';
 import { LABELS } from '@/config/labels';
 import { START_FEN } from '@/core/chess/position';
 import type { OpeningBook } from '@/core/openings/book';
+import { gameDay } from '@/core/pgn/day';
 import { describeTimeControl } from '@/core/pgn/time';
 import { explore, gameKeys, hasKeys, scoreOf, type ExplorerMove } from '@/core/stats/explorer';
 import { SPEED_NAMES } from '@/core/stats/findings';
@@ -155,7 +156,7 @@ export default function OpeningsScreen() {
                       <button type="button" onClick={() => openGameAt(g.id, ply)} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-raised">
                         <i className="size-3 shrink-0 rounded-[3px]" style={{ background: outcome === 'unknown' ? 'var(--raised)' : `var(--${outcome})` }} />
                         <span className="flex-1 truncate">{g.white.name} <span className="text-muted">against</span> {g.black.name}</span>
-                        <span className="shrink-0 text-sm text-muted">{[describeTimeControl(g.timeControl), g.date].filter(Boolean).join(', ')}</span>
+                        <span className="shrink-0 text-sm text-muted">{[describeTimeControl(g.timeControl), gameDay(g)].filter(Boolean).join(', ')}</span>
                       </button>
                     </li>
                   ))}

@@ -1,10 +1,11 @@
 import type { Task } from '@/core/plan/week';
+import type { Route } from '@/store/route';
 import { NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { startTask, wordsFor } from './tasks';
 
-/** One task with how far it is. */
-export function TaskRow({ task, did, of, hint, onSwap }: { task: Task; did: number; of: number; hint?: boolean; onSwap?: () => void }) {
+/** One task with how far it is. Starting it leads back to `back`, usually the plan. */
+export function TaskRow({ task, did, of, hint, back, onSwap }: { task: Task; did: number; of: number; hint?: boolean; back?: Route; onSwap?: () => void }) {
   const w = wordsFor(task);
   const done = did >= of;
   const single = task.kind === 'ending';
@@ -22,7 +23,7 @@ export function TaskRow({ task, did, of, hint, onSwap }: { task: Task; did: numb
       {!done && task.kind !== 'habit' && (
         <>
           {onSwap && <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={`Another task instead of ${w.name}`} title="Another task" onClick={onSwap}><Icon name="refresh" size={18} /></button>}
-          <button type="button" className="btn" aria-label={`Start: ${w.name}`} onClick={() => startTask(task, of - did)}>Start</button>
+          <button type="button" className="btn" aria-label={`Start: ${w.name}`} onClick={() => startTask(task, of - did, back)}>Start</button>
         </>
       )}
     </li>

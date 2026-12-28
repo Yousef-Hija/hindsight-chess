@@ -40,6 +40,9 @@ export const puzzleOf = (s: Solve): RatedPuzzle => ({
   id: s.id, fen: s.fen, moves: s.moves.split(' '), rating: s.rating, spread: s.spread, themes: s.themes.flatMap((t) => THEME_IDS[t] ?? []), opening: s.opening,
 });
 
+/** The puzzle rating after every puzzle that counted for it. */
+export const ratingPoints = (log: readonly Solve[]): { at: number; value: number }[] => log.flatMap((s) => (s.after === undefined ? [] : [{ at: s.at, value: s.after }]));
+
 export interface ThemeResult {
   theme: string;
   n: number;

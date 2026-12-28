@@ -85,7 +85,6 @@ export default async function () {
     await solve(daily);
     await page.getByText(/^(At a glance!|Solved!)/).waitFor();
     await button('Finish').click();
-    await button('Done').click();
     check((await page.locator('button[aria-pressed=true]').getByRole('img', { name: 'Solved' }).count()) === 1, 'the calendar marks the day as solved');
 
     // ---- a mix ----

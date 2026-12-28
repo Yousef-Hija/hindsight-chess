@@ -96,6 +96,8 @@ export interface RatingLine {
   id: string;
   from: Origin;
   speed: SpeedClass;
+  /** The rating after every game. */
+  all: RatingPoint[];
   /** The last rating of a day, or of a week when there are very many days. */
   points: RatingPoint[];
   games: number;
@@ -106,18 +108,22 @@ export interface RatingLine {
 
 const MANY_POINTS = 240;
 
+/** The last point of each day or week. */
+export const thinned = (points: readonly RatingPoint[], span: 'day' | 'week'): RatingPoint[] =>
+  points.filter((p, i) => i === points.length - 1 || spanStart(points[i + 1].at, span) !== spanStart(p.at, span));
+
 /** One line for every site and speed: ratings of different sites have nothing to do with each other. */
 export function ratingLines(list: readonly Brief[]): RatingLine[] {
   return [...groupsOf(list, (b) => (b.mine === null || !b.rated || b.from === 'here' ? null : `${b.from}-${b.speed}`))].map(([id, games]) => {
-    const thin = (span: 'day' | 'week') => games.filter((b, i) => i === games.length - 1 || spanStart(games[i + 1].at, span) !== spanStart(b.at, span)).map((b) => ({ at: b.at, value: b.mine! }));
-    const days = thin('day');
-    const by = (better: (a: number, b: number) => boolean) => games.reduce((x, b) => (better(b.mine!, x.value) ? { at: b.at, value: b.mine! } : x), { at: games[0].at, value: games[0].mine! });
-    return { id, from: games[0].from, speed: games[0].speed, points: days.length > MANY_POINTS ? thin('week') : days, games: games.length, now: games.at(-1)!.mine!, best: by((a, b) => a > b), low: by((a, b) => a < b) };
+    const all = games.map((b) => ({ at: b.at, value: b.mine! }));
+    const days = thinned(all, 'day');
+    const by = (better: (a: number, b: number) => boolean) => all.reduce((x, p) => (better(p.value, x.value) ? p : x));
+    return { id, from: games[0].from, speed: games[0].speed, all, points: days.length > MANY_POINTS ? thinned(all, 'week') : days, games: games.length, now: all.at(-1)!.value, best: by((a, b) => a > b), low: by((a, b) => a < b) };
   }).sort((a, b) => b.games - a.games);
 }
 
 /** The rating at some moment in the past, or the first one known after it. */
-export const ratingAt = (line: Pick<RatingLine, 'points'>, at: number): number => (line.points.findLast((p) => p.at <= at) ?? line.points[0]).value;
+export const ratingAt = (line: Pick<RatingLine, 'all'>, at: number): number => (line.all.findLast((p) => p.at <= at) ?? line.all[0]).value;
 
 export interface MonthRow extends Score {
   /** Start of the month. */

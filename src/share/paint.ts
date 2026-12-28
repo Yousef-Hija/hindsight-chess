@@ -7,7 +7,7 @@ import { BADGE, badgeEdge, CHECK, PIECE_SCALE } from '@/ui/board/metrics';
 import { SILHOUETTES } from '@/ui/board/pieces/silhouettes';
 import { LAST_MOVE_ALPHA } from '@/ui/board/themes';
 import { trackPieces } from '@/ui/board/track';
-import { LOGO_COLOR, LOGO_EYE, LOGO_PAWN } from '@/ui/common/logoArt';
+import { LOGO_AT, LOGO_COLOR, LOGO_KNIGHT, LOGO_MANE } from '@/ui/common/logoArt';
 import { FONT, type Art } from './art';
 
 export interface Ink {
@@ -105,11 +105,16 @@ export class Pen {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(size / 100, size / 100);
-    ctx.fillStyle = LOGO_COLOR;
-    ctx.fill(new Path2D(LOGO_EYE));
-    // The pawn is taller than the eye, so it takes the colour of the words around it.
+    ctx.translate(-LOGO_AT[0], -LOGO_AT[1]);
+    const mane = new Path2D(LOGO_MANE);
+    ctx.fillStyle = ctx.strokeStyle = LOGO_COLOR;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.fill(mane);
+    ctx.stroke(mane);
+    // The knight takes the colour of the words beside it.
     ctx.fillStyle = this.ink.text;
-    ctx.fill(new Path2D(LOGO_PAWN));
+    ctx.fill(new Path2D(LOGO_KNIGHT), 'evenodd');
     ctx.restore();
   }
 

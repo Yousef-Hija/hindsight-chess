@@ -33,9 +33,12 @@ export function problemsOf(type) {
 }
 
 /** Puts finished reviews into the browser's storage: fixtures by name, or as they are given. Returns the first game's id. */
-export async function seed(page, ...wanted) {
+export const seed = (page, ...wanted) => seedAt(page, '', ...wanted);
+
+/** The same with a page of the app, which is open afterwards. */
+export async function seedAt(page, hash, ...wanted) {
   const items = wanted.map((x) => (typeof x === 'string' ? fixture(x) : x));
-  await page.goto(BASE);
+  await page.goto(BASE + hash);
   await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === 'hindsight'));
   await page.evaluate(async (list) => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('hindsight'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });

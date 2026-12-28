@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GENERAL, strengths, weaknesses, type Area, type Finding } from '@/core/plan/findings';
 import type { PlanData } from '@/core/plan/gather';
-import { doneOf, endOf, focusOf, midnightOf, todayOf, weekShare, type PlanWeek, type Task } from '@/core/plan/week';
+import { doneOf, endOf, focusOf, midnightOf, weekShare, type PlanWeek, type Task } from '@/core/plan/week';
 import { plural } from '@/core/plural';
 import { activity } from '@/core/training/activity';
 import { reviewedOf } from '@/core/stats/insights';
@@ -16,7 +16,7 @@ import { Compare, FindingRow } from '@/ui/insights/FindingRow';
 import { QueueStrip } from '@/ui/library/QueueStrip';
 import { GoalCard } from '@/ui/plan/GoalCard';
 import { TaskRow } from '@/ui/plan/TaskRow';
-import { startTask, wordsFor } from '@/ui/plan/tasks';
+import { TodayCard } from '@/ui/plan/TodayCard';
 import { LinkStrip } from '@/ui/profile/LinkStrip';
 import { ART } from '@/ui/puzzles/art';
 
@@ -111,7 +111,7 @@ function Week({ week, data }: { week: PlanWeek; data: PlanData }) {
       <LinkStrip title="Let your games decide" text="Link your Chess.com account, and the next plan rests on how you really play." />
       <QueueStrip />
       <div className="grid gap-3 lg:grid-cols-[1.45fr_1fr]">
-        <Today week={week} data={data} />
+        <TodayCard week={week} data={data} />
         <section className="panel p-4 sm:p-5" aria-label="This week">
           <h2 className="text-xl">This week</h2>
           <p className="num mt-2 text-[2.1rem] leading-none font-bold">{Math.round(100 * done.share)}%</p>
@@ -140,26 +140,6 @@ function Week({ week, data }: { week: PlanWeek; data: PlanData }) {
       <Past />
       {changing && <Change data={data} onClose={() => setChanging(false)} />}
     </Page>
-  );
-}
-
-function Today({ week, data }: { week: PlanWeek; data: PlanData }) {
-  const items = useMemo(() => todayOf(week, data.logs, data.now), [week, data]);
-  const open = items.filter((x) => x.did < x.want);
-  const next = open[0];
-  return (
-    <section className="panel p-4 sm:p-5" aria-label="Today">
-      <div className="flex items-baseline justify-between gap-3"><h2 className="text-xl">Today</h2><p className="num text-muted">{items.length ? `${items.length - open.length} of ${items.length} done` : ''}</p></div>
-      {!items.length ? (
-        <p className="mt-3 text-muted">Every task of this week is done. Enjoy your games, or make a new plan now.</p>
-      ) : (
-        <>
-          <ul className="mt-1.5">{items.map((x) => <TaskRow key={x.task.id} task={x.task} did={x.did} of={x.want} />)}</ul>
-          {next ? <button type="button" className="btn btn-solid btn-lg mt-3 w-full" onClick={() => startTask(next.task, next.want - next.did)}>{open.length === items.length && !next.did ? 'Start' : 'Go on'} with {wordsFor(next.task).inside ?? wordsFor(next.task).name}</button>
-            : <p className="mt-3 flex items-center gap-2.5 rounded-lg bg-raised px-3.5 py-3 font-semibold"><Icon name="check" size={20} className="text-[var(--win)]" />Done for today. Tomorrow brings the next part.</p>}
-        </>
-      )}
-    </section>
   );
 }
 

@@ -72,9 +72,12 @@ function Solve({ plan, item }: { plan: RunPlan; item: RunItem }) {
   }, [outcome, item.result, finish]);
   const left = useCountdown(plan.seconds, phase === 'think' && !outcome, p.id, () => useSolve.getState().show());
 
+  const last = plan.count === at + 1 || (!plan.query && plan.follow === undefined && items.length === at + 1);
+  // After a single puzzle there is nothing to sum up.
+  const onward = last && at === 0 ? close : next;
   const analyse = () => openAnalysis(s.steps[0]?.fen ?? p.fen, side, s.steps.slice(1).map((x) => x.uci));
   useKeys({
-    h: s.hint, s: () => !done && s.show(), r: s.retry, n: () => done && next(), ' ': () => (done ? next() : s.retry()),
+    h: s.hint, s: () => !done && s.show(), r: s.retry, n: () => done && onward(), ' ': () => (done ? onward() : s.retry()),
     a: () => done && analyse(), ArrowLeft: () => s.go(s.at - 1), ArrowRight: () => s.go(s.at + 1), ArrowUp: () => s.go(1), ArrowDown: () => s.go(s.steps.length), Escape: close,
   });
 
@@ -107,7 +110,7 @@ function Solve({ plan, item }: { plan: RunPlan; item: RunItem }) {
       <div className="flex flex-wrap gap-2 border-t border-line bg-panel p-3 flat:sticky flat:bottom-0 flat:z-10">
         {done ? (
           <>
-            <button type="button" className="btn btn-solid flex-1" onClick={next}>{plan.count === at + 1 || (!plan.query && plan.follow === undefined && items.length === at + 1) ? 'Finish' : 'Next puzzle'}</button>
+            <button type="button" className="btn btn-solid flex-1" onClick={onward}>{last ? 'Finish' : 'Next puzzle'}</button>
             <button type="button" className="btn" onClick={analyse}><NavArt svg={NAV_ART.analysis!} size={20} />Analyse</button>
           </>
         ) : phase === 'wrong' ? (

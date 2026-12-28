@@ -1,5 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { dailyResults, dailyStreak, dateOf, dayNumber } from '@/core/puzzles/daily';
+import { useMemo, useState } from 'react';
 import { missed, themeResults, type ThemeResult } from '@/core/puzzles/log';
 import type { PuzzleIndex } from '@/core/puzzles/shelf';
 import { slugOf } from '@/core/puzzles/slug';
@@ -11,15 +10,13 @@ import { usePractice } from '@/store/practice';
 import { navigate } from '@/store/route';
 import { startMissed } from '@/store/run';
 import { useTraining } from '@/store/training';
-import { MiniBoard } from '@/ui/board/MiniBoard';
+import { ArtTile } from '@/ui/common/ArtTile';
 import { NavArt } from '@/ui/common/bits';
 import { Icon } from '@/ui/common/Icon';
 import { ART } from './art';
-import { startDaily, useDaily } from './DailyPage';
+import { DailyCard } from './DailyCard';
 import { endingsDone, ENDING_COUNT } from './EndgamePages';
-import { LevelTag } from './LevelTag';
 import { useOpeningPictures } from './OpeningPages';
-import { firstPosition, OutcomeMark, solverSide } from './PuzzleCard';
 import { solvedByType, useProblemIndex } from './ProblemPages';
 import { RatedCard } from './RatedCard';
 import { readPicture, Tile } from './ThemeTile';
@@ -45,7 +42,7 @@ export function Hub({ index }: { index: PuzzleIndex | null }) {
       </div>
       <div className="mt-4 grid gap-3 lg:grid-cols-[1.45fr_1fr]">
         <RatedCard />
-        <Today index={index} />
+        <DailyCard index={index} back={{ screen: 'puzzles' }} />
       </div>
       <Drills />
       <MoreKinds />
@@ -119,31 +116,6 @@ function OpeningsRow({ index }: { index: PuzzleIndex | null }) {
   );
 }
 
-/** The puzzle of the day, with the row of days solved. */
-function Today({ index }: { index: PuzzleIndex | null }) {
-  const day = dayNumber(Date.now());
-  const puzzle = useDaily(index, day);
-  const log = usePractice((s) => s.log);
-  const results = useMemo(() => dailyResults(log), [log]);
-  const streak = dailyStreak(results, day);
-  const done = results.get(day);
-  return (
-    <section className="panel flex flex-col p-4 sm:p-5" aria-label="Puzzle of the day">
-      <div className="flex items-center gap-3">
-        <NavArt svg={ART.daily} size={34} />
-        <div className="flex-1"><h2 className="text-xl leading-tight">Puzzle of the day</h2><p className="text-sm text-muted">{new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))}</p></div>
-        {streak > 0 && <p className="num text-right leading-tight"><strong className="text-xl">{streak}</strong><span className="block text-sm text-muted">{streak === 1 ? 'day' : 'days'} in a row</span></p>}
-      </div>
-      <button type="button" className="group mt-3 flex flex-1 items-center gap-4 rounded-lg text-left hover:bg-raised" disabled={!puzzle} onClick={() => puzzle && startDaily(puzzle, day, { screen: 'puzzles' })}>
-        <span className="relative shrink-0">{puzzle ? <MiniBoard fen={firstPosition(puzzle)} orientation={solverSide(puzzle)} size={168} className="max-sm:h-36! max-sm:w-36!" /> : <span className="block size-[168px] rounded bg-raised max-sm:size-36" />}
-          {done && <span className="absolute -top-2 -right-2"><OutcomeMark result={done.result} size={30} /></span>}</span>
-        {puzzle && <span className="grid gap-1.5"><span className="text-lg font-bold">{solverSide(puzzle) === 'w' ? 'White' : 'Black'} to move</span><LevelTag rating={puzzle.rating} spread={puzzle.spread} className="flex-wrap whitespace-normal!" /><span className="text-sm text-muted">{done ? 'Done for today' : 'One for everyone, new every day'}</span></span>}
-      </button>
-      <button type="button" className="btn mt-3" onClick={() => navigate({ screen: 'puzzles', id: 'daily' })}><Icon name="games" size={17} />All days</button>
-    </section>
-  );
-}
-
 /** Kinds of puzzles that don't come from games. */
 function MoreKinds() {
   const feats = useFeats((s) => s.feats);
@@ -167,12 +139,6 @@ function MoreKinds() {
   );
 }
 
-const Mode = ({ art, name, text, onClick, disabled }: { art: string; name: string; text: ReactNode; onClick: () => void; disabled?: boolean }) => (
-  <button type="button" className="panel flex items-center gap-3 p-3 text-left hover:bg-raised disabled:opacity-55 sm:p-3.5" disabled={disabled} onClick={onClick}>
-    <NavArt svg={art} size={42} /><span><span className="block text-[1.08rem] leading-tight font-bold">{name}</span><span className="num mt-0.5 block text-sm leading-snug text-muted">{text}</span></span>
-  </button>
-);
-
 function Drills() {
   const { runs, log, mixes } = usePractice();
   const own = useTraining((s) => s.puzzles);
@@ -184,14 +150,14 @@ function Drills() {
   return (
     <section className="mt-7" aria-label="More ways to train">
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Mode art={ART.sprint} name="Sprint" text={best(bestOf(runs, 'sprint', 180)) ?? 'Beat the clock'} onClick={to('sprint')} />
-        <Mode art={ART.survival} name="Survival" text={best(bestOf(runs, 'survival', 0)) ?? 'Three mistakes and out'} onClick={to('survival')} />
-        <Mode art={ART.battle} name="Battle" text="Race a bot or a friend" onClick={to('battle')} />
-        <Mode art={ART.mix} name="My mixes" text={mixes.length ? plural(mixes.length, 'mix', 'mixes') : 'Put a set together'} onClick={to('mixes')} />
-        <Mode art={ART.mistakes} name="My mistakes" text={mistakes ? `${plural(mistakes, 'position')} from your games` : 'From your own games'} onClick={() => navigate({ screen: 'train' })} />
-        <Mode art={ART.trap} name="Spot the trap" text={traps ? `${plural(traps, 'trap')} set for you` : 'Answer without falling in'} onClick={() => navigate({ screen: 'train' })} />
-        <Mode art={ART.missed} name="Second try" text={wrong ? `${plural(wrong, 'puzzle')} to solve again` : 'Nothing missed'} disabled={!wrong} onClick={() => startMissed()} />
-        <Mode art={ART.history} name="My results" text={log.length ? `${plural(log.length, 'puzzle')} tried` : 'Rating, themes, history'} onClick={to('history')} />
+        <ArtTile art={ART.sprint} name="Sprint" text={best(bestOf(runs, 'sprint', 180)) ?? 'Beat the clock'} onClick={to('sprint')} />
+        <ArtTile art={ART.survival} name="Survival" text={best(bestOf(runs, 'survival', 0)) ?? 'Three mistakes and out'} onClick={to('survival')} />
+        <ArtTile art={ART.battle} name="Battle" text="Race a bot or a friend" onClick={to('battle')} />
+        <ArtTile art={ART.mix} name="My mixes" text={mixes.length ? plural(mixes.length, 'mix', 'mixes') : 'Put a set together'} onClick={to('mixes')} />
+        <ArtTile art={ART.mistakes} name="My mistakes" text={mistakes ? `${plural(mistakes, 'position')} from your games` : 'From your own games'} onClick={() => navigate({ screen: 'train' })} />
+        <ArtTile art={ART.trap} name="Spot the trap" text={traps ? `${plural(traps, 'trap')} set for you` : 'Answer without falling in'} onClick={() => navigate({ screen: 'train' })} />
+        <ArtTile art={ART.missed} name="Second try" text={wrong ? `${plural(wrong, 'puzzle')} to solve again` : 'Nothing missed'} disabled={!wrong} onClick={() => startMissed()} />
+        <ArtTile art={ART.history} name="My results" text={log.length ? `${plural(log.length, 'puzzle')} tried` : 'Rating, themes, history'} onClick={to('history')} />
       </div>
     </section>
   );
