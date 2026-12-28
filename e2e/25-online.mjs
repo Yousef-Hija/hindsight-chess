@@ -112,7 +112,7 @@ export default async function () {
     await account(c, '-signin');
     await signIn(c, 'Sam', PASSWORD);
     await heading(c, 'Take along what is here?', 2).waitFor();
-    await c.getByText('You have done 1 game in this browser').waitFor();
+    await c.getByText('This browser already has 1 game from before you signed in.').waitFor();
     await button(c, 'Yes, add it').click();
     await heading(c, 'Sam').waitFor();
     await inStep(c);

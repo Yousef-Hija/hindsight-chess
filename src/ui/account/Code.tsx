@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { download } from '@/share/deliver';
 import { Icon } from '@/ui/common/Icon';
+import { useFocused } from '@/ui/common/useFocused';
 
 interface Fresh {
   /** An account is being made, so its form has to stay on the page. */
@@ -18,6 +19,7 @@ export const showCode = (code: string, name: string, done: () => void): void => 
 export function Code({ code, name, onDone }: { code: string; name: string; onDone: () => void }) {
   const [kept, setKept] = useState(false);
   const [copied, setCopied] = useState(false);
+  const start = useFocused<HTMLParagraphElement>();
   // A page that is closed too early takes the code with it.
   useEffect(() => {
     if (kept) return;
@@ -32,7 +34,7 @@ export function Code({ code, name, onDone }: { code: string; name: string; onDon
   };
   return (
     <div className="grid gap-4">
-      <p>If you ever forget your password, this code lets you choose a new one. The account has no email address, so without the code nobody can help you.</p>
+      <p ref={start} tabIndex={-1} className="outline-none">If you ever forget your password, this code lets you choose a new one. The account has no email address, so without the code nobody can help you.</p>
       <p className="choice flex flex-wrap justify-center gap-x-3 gap-y-1 px-3 py-4 font-mono text-xl font-bold tracking-wider select-all sm:text-2xl" aria-label="Recovery code">
         {code.split('-').map((part, i) => <span key={i}>{part}</span>)}
       </p>

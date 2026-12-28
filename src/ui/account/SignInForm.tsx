@@ -4,25 +4,21 @@ import { MAX_NAME, signInOnline, type Entrance } from '@/online/accounts';
 import { navigate } from '@/store/route';
 import { Toggle } from '@/ui/common/bits';
 import { SecretField } from '@/ui/common/SecretField';
-import { Along } from './Along';
 import { useAttempt } from './useAttempt';
 
-const home = () => navigate({ screen: 'account' });
-
-export function SignInForm() {
+/** `onQuestion` is told when something is left to decide before the account opens. */
+export function SignInForm({ onIn, onQuestion }: { onIn: () => void; onQuestion: (entrance: Entrance) => void }) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [stay, setStay] = useState(true);
-  const [entrance, setEntrance] = useState<Entrance | null>(null);
   const { busy, problem, attempt } = useAttempt();
-  if (entrance) return <Along entrance={entrance} onIn={home} />;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void attempt(async () => {
       const found = await signInOnline(name, password, stay);
-      if (found.question) return setEntrance(found);
+      if (found.question) return onQuestion(found);
       await found.enter(true);
-      home();
+      onIn();
     });
   };
   return (

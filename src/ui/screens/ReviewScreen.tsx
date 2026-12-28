@@ -87,11 +87,11 @@ export function ReviewScreen({ id }: { id: string }) {
   if (loaded && !game)
     return <Empty main title="Game not found" action={<button type="button" className="btn btn-solid" onClick={() => navigate({ screen: 'games' })}>Your games</button>}>It may have been deleted from this browser.</Empty>;
   if (!game || !open) return <p className="p-8 text-muted">Opening the game</p>;
-  return <OpenGame game={game} waiting={state !== 'done' ? null : away ? <AwayPanel why={away} onAgain={() => void fetchReview(game)} onReview={() => useReviews.getState().start(game.id)} /> : <p className="p-4 text-muted">Opening the review</p>} />;
+  return <OpenGame game={game} pending={state === 'done' && !away} away={away && <AwayPanel why={away} onAgain={() => void fetchReview(game)} onReview={() => useReviews.getState().start(game.id)} />} />;
 }
 
-/** `waiting` stands in the place of a finished review until that is here. */
-function OpenGame({ game, waiting }: { game: GameRecord; waiting: ReactNode }) {
+/** `pending`: there is a review, and it will be here in a moment. `away` says what to do about one that can't be had. */
+function OpenGame({ game, pending, away }: { game: GameRecord; pending: boolean; away: ReactNode }) {
   const session = useSession();
   const settings = useSettings();
   const solver = useSolver();
@@ -174,9 +174,9 @@ function OpenGame({ game, waiting }: { game: GameRecord; waiting: ReactNode }) {
         </div>
       )}
       {sharing && <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />}
-      {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : waiting && !reviewing ? waiting : (
+      {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : pending && !reviewing ? <p className="p-4 text-muted">Opening the review</p> : (
         <>
-          {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : <ProgressPanel game={game} />}
+          {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : away && !reviewing ? away : <ProgressPanel game={game} />}
           <div className="min-h-40 flex-1 overflow-hidden border-t border-line *:h-full flat:*:max-h-72"><MoveList game={game} review={null} ply={ply} onPick={session.goto} /></div>
           <Controls />
         </>

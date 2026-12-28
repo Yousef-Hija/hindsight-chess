@@ -4,6 +4,7 @@ import { plural } from '@/core/plural';
 import type { Entrance } from '@/online/accounts';
 import { useLibrary } from '@/store/library';
 import { usePractice } from '@/store/practice';
+import { useFocused } from '@/ui/common/useFocused';
 import { useAttempt } from './useAttempt';
 
 export function Along({ entrance, onIn }: { entrance: Entrance; onIn: () => void }) {
@@ -11,12 +12,13 @@ export function Along({ entrance, onIn }: { entrance: Entrance; onIn: () => void
   const solves = usePractice((s) => s.log.length);
   useEffect(() => void usePractice.getState().load(), []);
   const { busy, problem, attempt } = useAttempt();
+  const title = useFocused<HTMLHeadingElement>();
   const enter = (along: boolean) => void attempt(() => entrance.enter(along)).then((ok) => ok && onIn());
   const here = [games && plural(games, 'game'), solves && plural(solves, 'puzzle result')].filter(Boolean).join(' and ') || 'something';
   return (
     <div className="panel grid gap-4 p-5">
-      <h2 className="text-xl">Take along what is here?</h2>
-      <p>You have done {here} in this browser without an account. Should that go into the account of {entrance.name}?</p>
+      <h2 ref={title} tabIndex={-1} className="text-xl outline-none">Take along what is here?</h2>
+      <p>This browser already has {here} from before you signed in. Should that go into the account of {entrance.name}?</p>
       {problem && <p role="alert" className="font-semibold text-danger">{problem}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         <button type="button" className="btn btn-solid" disabled={busy} onClick={() => enter(true)}>Yes, add it</button>

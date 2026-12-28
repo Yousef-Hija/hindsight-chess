@@ -24,6 +24,7 @@ export function SyncCard() {
   }, [standing]);
   const says = SAYS[standing] ?? SAYS.busy!;
   const busy = standing === 'busy';
+  const facts = [at > 0 && `Last synced at ${CLOCK.format(at)}`, left > 0 && `${plural(left, 'change')} not sent yet`, most > 0 && `${fileSize(bytes)} of ${fileSize(most)} used`].filter(Boolean);
   const title = busy && progress ? (progress.way === 'in' ? 'Fetching what you have' : 'Sending what you have') : busy && !at ? 'Opening your account' : says.title;
   return (
     <section className="panel p-5" aria-label="On your devices">
@@ -45,11 +46,7 @@ export function SyncCard() {
         </div>
       )}
       {standing === 'newer' && <button type="button" className="btn btn-solid mt-4" onClick={() => void toNewest()}>Get the new version</button>}
-      {!says.stuck && !busy && (
-        <p className="num mt-3 border-t border-line pt-3 text-sm text-muted">
-          {[at > 0 && `Last synced at ${CLOCK.format(at)}`, left > 0 && `${plural(left, 'change')} not sent yet`, most > 0 && `${fileSize(bytes)} of ${fileSize(most)} used`].filter(Boolean).join(', ')}
-        </p>
-      )}
+      {!says.stuck && !busy && facts.length > 0 && <p className="num mt-3 border-t border-line pt-3 text-sm text-muted">{facts.join(', ')}</p>}
     </section>
   );
 }

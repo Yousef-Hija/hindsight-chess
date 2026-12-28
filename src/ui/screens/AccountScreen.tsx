@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { setStayOnline } from '@/online/accounts';
+import { setStayOnline, type Entrance } from '@/online/accounts';
 import { download, fileSize } from '@/share/deliver';
 import { canLock, setStay, signOut, useAccounts } from '@/store/accounts';
 import { useFeats } from '@/store/feats';
@@ -9,6 +9,7 @@ import { usePractice } from '@/store/practice';
 import { navigate, useRoute } from '@/store/route';
 import type { Account } from '@/db/space';
 import { AccountForm } from '@/ui/account/AccountForm';
+import { Along } from '@/ui/account/Along';
 import { Code, useFresh } from '@/ui/account/Code';
 import { CodeDialog, DeleteDialog, PasswordDialog, ProfileDialog, PutOnlineDialog, SignOutDialog } from '@/ui/account/dialogs';
 import { Face } from '@/ui/account/Face';
@@ -69,12 +70,14 @@ function SignIn() {
   const { me, accounts } = useAccounts();
   const here = accounts.filter((a) => a.id !== me?.id).sort((a, b) => b.seen - a.seen);
   const offered = isOffered();
+  const [entrance, setEntrance] = useState<Entrance | null>(null);
+  if (entrance) return <Narrow><Head title="Sign in" /><Along entrance={entrance} onIn={home} /></Narrow>;
   return (
     <Narrow>
       <Head title="Sign in">{offered && !here.length && 'With the name and the password of your account. Your games and results come to this device.'}</Head>
       {here.length > 0 && <AccountList accounts={here} onIn={home} />}
       {offered && here.length > 0 && <h2 className="mt-3 text-lg">With another account</h2>}
-      {offered && <SignInForm />}
+      {offered && <SignInForm onIn={home} onQuestion={setEntrance} />}
       <button type="button" className="btn btn-lg" onClick={go('new')}><Icon name="plus" size={18} />New account</button>
       {me && <button type="button" className="btn btn-quiet justify-self-center" onClick={home}>Back to your account</button>}
     </Narrow>
