@@ -44,6 +44,8 @@ export interface Server {
   url: string;
   /** Public, like the address. */
   key: string;
+  /** Where the function runs. */
+  region?: string;
   fetch: typeof fetch;
 }
 
@@ -61,7 +63,9 @@ interface Reply {
   data: Data;
 }
 
-export function createApi({ url, key, fetch: ask }: Server) {
+export function createApi({ url, key, region, fetch: ask }: Server) {
+  // The app asks the function once, and the function asks the database several times. So the way between those two should be short.
+  const accounts = `/functions/v1/account${region ? `?forceFunctionRegion=${region}` : ''}`;
   const send = async (method: string, path: string, body?: object, pass?: string): Promise<Reply> => {
     try {
       const r = await ask(url + path, {
@@ -87,7 +91,7 @@ export function createApi({ url, key, fetch: ask }: Server) {
   const passFrom = (r: Reply): Pass => ({ user: r.data.user.id as string, access: r.data.access_token as string, refresh: r.data.refresh_token as string, until: Date.now() + (r.data.expires_in as number) * 1000 - EARLY });
 
   const account = async (what: object, pass?: string): Promise<Data> => {
-    const r = await send('POST', '/functions/v1/account', what, pass);
+    const r = await send('POST', accounts, what, pass);
     if (r.status === 200) return r.data;
     const why = r.data?.error as unknown;
     if (typeof why === 'string' && OF_THE_FUNCTION.has(why)) throw new OnlineError(why as Why);
@@ -148,4 +152,4 @@ export function createApi({ url, key, fetch: ask }: Server) {
 export type Api = ReturnType<typeof createApi>;
 
 /** The server of this app. */
-export const api: Api = createApi({ url: ONLINE.url, key: ONLINE.key, fetch: (...a) => fetch(...a) });
+export const api: Api = createApi({ ...ONLINE, fetch: (...a) => fetch(...a) });

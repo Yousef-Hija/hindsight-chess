@@ -331,7 +331,7 @@ A copy of the app uses the accounts of the public site until you give it a proje
 
 1. Make one on [supabase.com](https://supabase.com). The free plan is enough, but it pauses a project after a week without visitors. The app then goes on
    as it does without a connection, until you start the project again on their website.
-2. Put its address and its publishable key into [`src/config/online.ts`](src/config/online.ts), and the address into the content policy in
+2. Put its address, its publishable key and its region into [`src/config/online.ts`](src/config/online.ts), and the address into the content policy in
    [`public/_headers`](public/_headers) and [`vercel.json`](vercel.json).
 3. Set up the database and the server function with the [Supabase CLI](https://supabase.com/docs/guides/local-development):
 
@@ -357,6 +357,12 @@ This checks the result from the outside. It makes two accounts, tries every way 
 npm run online:check
 ```
 
+And this lives through one account with the app itself, in two browsers:
+
+```bash
+BASE=https://your-site.example/ npm run online:round
+```
+
 The row in the table `hindsight.limits` says how much an account may hold, and how many can be made in a day.
 
 ## Checks
@@ -366,7 +372,8 @@ The row in the table `hindsight.limits` says how much an account may hold, and h
 | `npm test` | Unit tests: rules, PGN, import, every label, scores, coaches, speech, training, statistics, the plan, storage, accounts, exports, backup, and online accounts on a Postgres inside the test |
 | `npm run test:engine` | The engine code against the real Stockfish: mates, order of lines, time caps, cancelling, strength |
 | `npm run test:e2e` | The app in a browser: every screen, accessibility, offline use, and what happens when things fail |
-| `npm run online:check` | The server of the online accounts, from the outside |
+| `npm run online:check` | The real server of the online accounts, from the outside |
+| `npm run online:round` | The app at `BASE` with that server: a computer and a phone share an account, which is deleted at the end |
 | `npm run corpus -- games=20` | Reviews real games and lists every Brilliant, Great and Tricky move, to check for false positives |
 
 The browser tests need a browser once (`npx playwright install chromium`) and a build (`npm run build`), which they serve themselves.

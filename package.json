@@ -26,7 +26,8 @@
     "test:engine": "vitest run --config vitest.engine.config.ts",
     "test:e2e": "node e2e/run.mjs",
     "corpus": "tsx scripts/corpus/run.ts",
-    "online:check": "tsx scripts/online/check.ts"
+    "online:check": "tsx scripts/online/check.ts",
+    "online:round": "node e2e/real.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",

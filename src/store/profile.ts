@@ -5,7 +5,7 @@ import { readMonth, readMonths, readProfile, readStats, type SiteProfile, type S
 import { fromGames, RATING } from '@/core/puzzles/rating';
 import { BRIEF_VERSION, type Brief } from '@/core/stats/brief';
 import { getDb } from '@/db/db';
-import { deletedGames } from '@/db/marks';
+import { deletedGames, forgetDeleted } from '@/db/marks';
 import { openingBook } from '@/workers/services';
 import { claimName } from './derived';
 import { useLibrary } from './library';
@@ -116,6 +116,11 @@ export const useProfile = create<ProfileState>((set, get) => {
     set({ link });
     await (await getDb()).put('meta', LINK_KEY, link);
   };
+  /** Links an account. Games that were deleted before may come again now. */
+  const begin = async (link: Link): Promise<void> => {
+    await forgetDeleted(await getDb());
+    await keep(link);
+  };
 
   /**
    * Reads the wanted months that are missing or may have grown, newest first. Games go to the library month by month, so
@@ -219,7 +224,7 @@ export const useProfile = create<ProfileState>((set, get) => {
       await run(async (signal) => {
         await useLibrary.getState().load();
         await claimName(profile.name);
-        await keep({ name: profile.name, profile, stats, at: 0, months: [], wanted: YEAR, add, review });
+        await begin({ name: profile.name, profile, stats, at: 0, months: [], wanted: YEAR, add, review });
         // Puzzles start at a level that fits the games.
         const practice = usePractice.getState();
         await practice.load();
@@ -260,7 +265,7 @@ export const useProfile = create<ProfileState>((set, get) => {
     adopt: async (choice) => {
       await get().load();
       if (get().link) return;
-      await keep(newLink(choice));
+      await begin(newLink(choice));
       // Nobody has to wait for it, and without a connection it is tried again another time.
       void get().refresh();
     },

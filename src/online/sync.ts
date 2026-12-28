@@ -296,7 +296,9 @@ export function createSync({ db, remote, kinds, hooks }: { db: Db; remote: Remot
   /** Two devices have reviewed the same game. Which review counts can only be told with both at hand. */
   const compare = async (): Promise<void> => {
     const marked = new Set((await db.keys('marks')).filter((doc) => doc.startsWith('review/')).map((doc) => split(doc)[1]));
-    if (marked.size) await bring((await awayOnes()).map((a) => a.id).filter((id) => marked.has(id)));
+    if (!marked.size) return;
+    const both = new Set((await db.keys('reviews')).filter((id) => marked.has(id)));
+    await bring((await awayOnes()).map((a) => a.id).filter((id) => both.has(id)));
   };
 
   /** Everything that has to go out, in a good order for whoever is waiting for it. */
@@ -319,6 +321,7 @@ export function createSync({ db, remote, kinds, hooks }: { db: Db; remote: Remot
     await db.change(['marks', 'sync'], async (step) => {
       await Promise.all(list.map(async ({ doc, mark, note }) => {
         if (note) step.put('sync', doc, note);
+        if (note?.gone && doc.startsWith('review/')) step.delete('sync', awayKey(split(doc)[1]));
         if (mark && (await step.get<Mark>('marks', doc))?.at === mark.at) step.delete('marks', doc);
       }));
       if (state) step.put('sync', STATE, state);

@@ -4,9 +4,26 @@ import { BASE, check, fixture, host, launch, seed, seedAt, WITHOUT_INNER } from 
 
 const { game } = fixture('club');
 
-/** Writes down every sound of a voice: how long it is, how fast it is played and how loud. Voices have 24,000 samples a second. */
+/**
+ * Writes down every sound of a voice: how long it is, how fast it is played and how loud. Voices have 24,000 samples a second.
+ * And counts the sentences that are being made.
+ */
 const listen = (context) => context.addInitScript(() => {
   window.__heard = [];
+  window.__making = 0;
+  window.__rests = performance.now();
+  const { postMessage } = Worker.prototype;
+  Worker.prototype.postMessage = function (...args) {
+    if (args[0]?.kind === 'say') window.__making++;
+    if (args[0]?.kind === 'load') {
+      this.addEventListener('message', ({ data }) => {
+        if (data.kind !== 'said' && data.kind !== 'unsaid') return;
+        window.__making--;
+        window.__rests = performance.now();
+      });
+    }
+    return postMessage.apply(this, args);
+  };
   const { start } = AudioBufferSourceNode.prototype;
   AudioBufferSourceNode.prototype.start = function (...args) {
     const { buffer } = this;
@@ -19,6 +36,8 @@ const listen = (context) => context.addInitScript(() => {
 });
 const heard = (page, n, timeout = 60_000) => page.waitForFunction((k) => window.__heard.length >= k, n, { timeout }).then(() => page.evaluate(() => window.__heard));
 const count = (page) => page.evaluate(() => window.__heard.length);
+/** Waits until the next comments are made, however long that takes while other browsers do the same. */
+const prepared = (page) => page.waitForFunction(() => !window.__making && performance.now() - window.__rests > 500, null, { timeout: 30_000 });
 /** Waits until this move of the game is on the board. */
 const at = (page, index) => page.waitForFunction((san) => document.querySelector('ol[aria-label=Moves] [aria-current=step] .sr-only')?.textContent === san, game.moves[index].san, { timeout: 15_000 });
 
@@ -49,12 +68,13 @@ async function computer() {
     const [first] = await heard(page, 1);
     check(first.seconds > 0.8 && first.level > 0.05 && first.level < 0.3, `the coach talks with a natural voice (${first.seconds.toFixed(1)} s, level ${first.level.toFixed(2)})`);
     check(Math.abs(first.rate - 2 ** (-3 / 12)) < 0.01, 'moved to the pitch of the character');
+    await prepared(page);
     let n = await count(page);
-    await page.waitForTimeout(1500);
     const start = Date.now();
     await page.keyboard.press('ArrowRight');
     await heard(page, n + 1, 5000);
-    check(Date.now() - start < 1500, `the next comment follows at once (${Date.now() - start} ms)`);
+    const after = Date.now() - start;
+    check(after < 700, `the next comment is made ahead of time and follows at once (${after} ms)`);
     // The mouth moves with the words.
     const mouth = await page.evaluate(async () => {
       const seen = [];

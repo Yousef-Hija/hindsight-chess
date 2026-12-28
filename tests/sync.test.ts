@@ -283,7 +283,10 @@ describe('two devices', () => {
     await b.db.delete('reviews', [id]);
     // Without its review, the game comes back.
     await b.db.put('games', id, plain(id));
+    host.log.length = 0;
     await b.sync.round();
+    // Nobody fetches a review only to delete it.
+    expect([host.log.filter((l) => l.endsWith('fetch')), await b.sync.isAway(id)]).toEqual([[], false]);
     await a.sync.round();
     expect([await a.db.keys('games'), await a.db.keys('reviews')]).toEqual([[id], []]);
   });

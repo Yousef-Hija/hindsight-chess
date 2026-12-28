@@ -10,6 +10,14 @@ const key = process.env.ONLINE_KEY || ONLINE.key;
 const { steps, tidy } = contract({ url, key, fetch });
 
 console.log(`Checking ${url}`);
+try {
+  await fetch(`${url}/auth/v1/health`, { headers: { apikey: key } });
+} catch (e) {
+  const { message, cause } = e as Error & { cause?: { message?: string } };
+  console.log(`It can't be reached: ${cause?.message || message}`);
+  if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) console.log('Node only uses the proxy of this machine with NODE_USE_ENV_PROXY=1.');
+  process.exit(1);
+}
 let failed = 0;
 for (const { name, run } of steps) {
   const from = performance.now();

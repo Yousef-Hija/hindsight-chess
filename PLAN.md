@@ -365,6 +365,9 @@ with a deeper search.
   option that was changed here stays while the others come from there. A test lets three devices work in random order, with
   lost answers and tabs that close half way, and in the end all three hold the same.
 - **Reviews are fetched when they are opened**, because they take most of the space. The latest ones come ahead of time, unless the device saves data.
+- **Deleting counts on every device**, unless something new was done there in the meantime: a review is made in minutes and deleted in a second.
+  "Delete everything" also takes what this device has only heard of. A game that was deleted doesn't come back from Chess.com by itself,
+  only when somebody links that account anew.
 - **No email address.** The mail that comes with a free project only reaches its owner, so a forgotten password is replaced with a recovery code instead.
   Supabase Auth wants an address all the same. It gets one that is made from the name and that no mail can reach.
 - **Safety.** The tables are in a part of the database that the web API doesn't show. The only ways in are a few functions that look at who is
@@ -374,8 +377,11 @@ with a deeper search.
 - **Limits.** The free plan holds 500 MB. An account may take 30 MB, one document 256 KB, and new accounts end before the database is full.
   Whatever doesn't fit stays on the device, and the app says so.
 - **The server can sleep.** A free project pauses after a week without visitors. Then the app behaves as without a connection.
+- **The function runs next to the database**, wherever the visitor is, because it asks the database several times and the app asks it once.
+  From across an ocean an answer takes 0.2 seconds instead of 0.9.
 - **Tests without the server.** The unit tests and the browser tests run the real rules on a Postgres inside the test, next to the real server
-  function and an imitation of Supabase Auth. The same list of checks runs against the real project with `npm run online:check`.
+  function and an imitation of Supabase Auth. The same list of checks runs against the real project with `npm run online:check`, and
+  `npm run online:round` takes one account through its whole life there, in two browsers.
 
 ## Coaches and their voices
 

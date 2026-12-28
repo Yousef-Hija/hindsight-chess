@@ -1,42 +1,12 @@
 // Accounts that are online: made on one device and used on others, with the real rules of the server behind them.
 import { readFileSync } from 'node:fs';
+import { account, alert, button, card, emptyAll, games, heading, inStep, keepCode, signIn, sync } from './account.mjs';
 import { BASE, check, importPgn, launch, seed, SHOTS } from './lib.mjs';
 import { startServer } from './server.mjs';
 
 const PASSWORD = 'quiet river 12';
 const NEXT = 'loud mountain 34';
 const PGN = '[White "Ana"]\n[Black "Bo"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
-
-const heading = (page, name, level = 1) => page.getByRole('heading', { level, name, exact: true });
-const button = (page, name) => page.getByRole('button', { name, exact: true });
-const alert = (page, text) => page.getByRole('alert').filter({ hasText: text }).waitFor();
-const card = (page) => page.getByRole('region', { name: 'On your devices' });
-const account = async (page, id = '') => {
-  await page.goto('about:blank');
-  await page.goto(`${BASE}#account${id}`);
-};
-/** Waits for everything to be sent and fetched. */
-const inStep = (page) => card(page).getByRole('heading', { name: 'Everything is up to date' }).waitFor();
-const sync = async (page) => {
-  await account(page);
-  await inStep(page);
-};
-const games = async (page) => {
-  await page.goto(`${BASE}#games`);
-  await heading(page, 'Your games').waitFor();
-  return page.locator('main').innerText();
-};
-const keepCode = async (page) => {
-  const code = (await page.getByLabel('Recovery code', { exact: true }).innerText()).split(/\s+/).join('-');
-  await page.getByRole('checkbox', { name: /^I have written it down/ }).check();
-  await button(page, 'Continue').click();
-  return code;
-};
-async function signIn(page, name, password) {
-  await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await button(page, 'Sign in').click();
-}
 
 export default async function () {
   const server = await startServer();
@@ -226,6 +196,11 @@ export default async function () {
     await heading(a, 'Sam').waitFor();
     await inStep(a);
     check(/3 games/.test(await a.locator('main').innerText()), 'and an account of one browser can go online later');
+
+    // ---- an empty one ----
+    await emptyAll(a);
+    await sync(b);
+    check((await games(b)).includes('None here yet'), 'deleting everything empties it on every device');
     const errors = devices.flatMap((d) => d.errors).filter((e) => !/Failed to load resource/.test(e));
     check(errors.length === 0, `no errors in the console ${errors.join(' | ')}`);
   } finally {

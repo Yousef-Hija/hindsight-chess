@@ -77,6 +77,12 @@ export const hasLooked = (): void => looked();
 /** Resolves once it is known what other devices have done, or can't be known for now. At once where there are none. */
 export const firstLook = (): Promise<void> => (waiting ??= Promise.race([first, new Promise<void>((done) => { if (SHARED) setTimeout(done, PATIENCE); else done(); })]));
 
+/** Sends at once what has changed here. False when it has to wait for the server. */
+export async function sendNow(): Promise<boolean> {
+  startOnline();
+  await (await driver?.catch(() => null))?.now();
+  return useOnline.getState().standing === 'fine';
+}
 /** How many changes the server hasn't got yet. */
 export const unsent = async (): Promise<number> => (await driver?.catch(() => null))?.unsent() ?? 0;
 

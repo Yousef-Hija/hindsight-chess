@@ -52,10 +52,11 @@ async function visit(at = browser, session = shelf()) {
   const { useSettings } = await import('@/store/settings');
   const { useSession } = await import('@/store/session');
   const derived = await import('@/store/derived');
+  const { deleteEverything } = await import('@/store/backup');
   const { SPACE } = await import('@/db/space');
   const db = await getDb();
   const tab = {
-    ...accounts, ...online, store, derived, db, page, win, session, SPACE, useLibrary, useTraining, usePractice, usePlan, useProfile, useSettings, useSession, use,
+    ...accounts, ...online, store, derived, db, page, win, session, SPACE, useLibrary, useTraining, usePractice, usePlan, useProfile, useSettings, useSession, deleteEverything, use,
     me: () => accounts.useAccounts.getState().me,
     standing: () => store.useOnline.getState().standing,
     /** As the frame of the app does, once nobody has to type a password. */
@@ -582,29 +583,106 @@ describe('the own account', () => {
   });
 });
 
+describe('deleting everything', () => {
+  /** What the server has of the account, apart from its options and its picture. */
+  const kept = async (): Promise<string[]> => (await host.db.query<{ doc: string }>(`select d.kind || '/' || d.id as doc from hindsight.documents d join hindsight.accounts a on a.id = d.account where a.name = $1 and d.data is not null and d.kind not in ('me', 'settings') order by 1`, [who])).rows.map((r) => r.doc);
+
+  it('empties the account on every device, along with reviews that this one has only heard of', async () => {
+    vi.stubGlobal('navigator', { connection: { saveData: true } });
+    const { tab } = await member();
+    const b = await other();
+    const games = ['g1', 'g2', 'g3'].map((id) => done(plain(id, { userColor: 'w' }), trap.review));
+    for (const g of games) {
+      await b.db.put('games', g.id, g);
+      await b.db.put('reviews', g.id, { ...trap.review, gameId: g.id });
+      await b.db.putMany('puzzles', puzzlesFrom(g, { ...trap.review, gameId: g.id }, 1).map((p): [string, Puzzle] => [p.id, p]));
+    }
+    await b.sync.round();
+    tab.use();
+    await tab.look();
+    await tab.derived.openReview(tab.useLibrary.getState().get('g1')!);
+    expect(await tab.db.keys('reviews')).toEqual(['g1']);
+    tab.usePlan.getState().setGoal({ line: 'chesscom-rapid', rating: 1500, start: 1300, at: 5 });
+    tab.usePractice.getState().place(1450);
+    tab.useSettings.getState().set({ usernames: ['ada'], board: 'walnut' });
+    await tab.look();
+    expect((await kept()).filter((doc) => !doc.startsWith('puzzles/'))).toEqual(['game/g1', 'game/g2', 'game/g3', 'plan/plan', 'rating/rating', 'review/g1', 'review/g2', 'review/g3']);
+
+    host.log.length = 0;
+    await tab.deleteEverything();
+    await tab.look();
+    expect([await kept(), tab.standing(), await tab.db.count('marks')]).toEqual([[], 'fine', 0]);
+    // Nothing had to be fetched for that.
+    expect(host.log.filter((l) => l.endsWith('fetch'))).toEqual([]);
+    expect((await tab.db.keys('sync')).filter((k) => k.startsWith('away/'))).toEqual([]);
+    await b.sync.round();
+    for (const store of ['games', 'reviews', 'puzzles', 'meta'] as const) expect([store, await tab.db.count(store), await b.db.count(store)]).toEqual([store, 0, 0]);
+    // The look of the app stays.
+    expect(b.settings.now).toMatchObject({ usernames: [], board: 'walnut' });
+  });
+
+  it('tells when the server has to wait for it', async () => {
+    const { tab } = await member();
+    await tab.useLibrary.getState().add([plain('g')]);
+    await tab.look();
+    cut();
+    await tab.deleteEverything();
+    expect([await tab.store.sendNow(), (await tab.store.unsent()) > 0, await kept()]).toEqual([false, true, ['game/g']]);
+    host.before = null;
+    expect([await tab.store.sendNow(), await tab.store.unsent(), await kept()]).toEqual([true, 0, []]);
+  });
+});
+
 describe('the account on Chess.com', () => {
-  it('comes along with its choice, and brings only what is new or was not deleted', async () => {
-    const now = Date.now();
-    const stamp = (at: number) => { const d = new Date(at).toISOString(); return [d.slice(0, 10).replaceAll('-', '.'), d.slice(11, 19)]; };
-    const month = (at: number) => new Date(at).toISOString().slice(0, 7);
-    const key = month(now - 3_600_000);
-    const at = [now - 3_600_000, now - 7_200_000];
+  const now = Date.now();
+  const key = new Date(now - 3_600_000).toISOString().slice(0, 7);
+  /** A site with two games of today, and one from ten days ago. */
+  const site = (): typeof elsewhere => {
     const gameAt = (time: number, id: number) => {
-      const [date, clock] = stamp(time);
+      const stamp = new Date(time).toISOString();
+      const [date, clock] = [stamp.slice(0, 10).replaceAll('-', '.'), stamp.slice(11, 19)];
       return {
         url: `https://www.chess.com/game/live/${id}`, time_control: '600', end_time: Math.floor(time / 1000), rated: true, time_class: 'rapid', rules: 'chess', white: { username: 'Ada', rating: 812, result: 'win' }, black: { username: 'Bo', rating: 840, result: 'resigned' },
         pgn: `[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "${date}"]\n[White "Ada"]\n[Black "Bo"]\n[Result "1-0"]\n[UTCDate "${date}"]\n[UTCTime "${clock}"]\n[TimeControl "600"]\n[Link "https://www.chess.com/game/live/${id}"]\n\n1. e4 e5 2. Nf3 Nc6 1-0`,
       };
     };
     const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
-    elsewhere = (url) => {
+    return (url) => {
       const path = new URL(url).pathname;
       if (path.endsWith('/stats')) return json({});
       if (path.endsWith('/archives')) return json({ archives: [`https://api.chess.com/pub/player/ada/games/${key.replace('-', '/')}`] });
-      // Two new ones, and an old one that was in the library once and then deleted.
-      if (path.includes('/games/')) return json({ games: [gameAt(at[0], 11), gameAt(at[1], 12), gameAt(now - 10 * 86_400_000, 13)] });
+      if (path.includes('/games/')) return json({ games: [gameAt(now - 3_600_000, 11), gameAt(now - 7_200_000, 12), gameAt(now - 10 * 86_400_000, 13)] });
       return json({ username: 'ada', url: 'https://www.chess.com/member/Ada', joined: 1 });
     };
+  };
+
+  it('brings its games again when it is linked anew after everything was deleted', async () => {
+    elsewhere = site();
+    const { tab } = await member();
+    const link = async () => tab.useProfile.getState().connect(await tab.useProfile.getState().find('ada'), { add: true, review: false });
+    await link();
+    const ids = tab.useLibrary.getState().games.map((g) => g.id);
+    expect(ids).toHaveLength(3);
+    await tab.look();
+    // What is deleted on purpose stays away as long as the account is linked.
+    await tab.useLibrary.getState().remove([ids[0]]);
+    await tab.look();
+    await tab.useProfile.getState().refresh(true);
+    expect(tab.useLibrary.getState().games.map((g) => g.id)).toEqual(ids.slice(1));
+    await tab.deleteEverything();
+    await tab.look();
+    expect([tab.useLibrary.getState().games, tab.useProfile.getState().link]).toEqual([[], null]);
+    await link();
+    expect(tab.useLibrary.getState().games.map((g) => g.id)).toEqual(ids);
+    await tab.look();
+    const b = await other();
+    await b.sync.round();
+    expect((await b.db.keys('games')).sort()).toEqual([...ids].sort());
+  });
+
+  it('comes along with its choice, and brings only what is new or was not deleted', async () => {
+    // Two new games, and an old one that was in the library once and then deleted.
+    elsewhere = site();
     const { tab } = await member();
     const b = await other();
     // The other device has looked today, and somebody has deleted one of today's games there.

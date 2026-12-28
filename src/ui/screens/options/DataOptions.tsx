@@ -5,6 +5,7 @@ import { download, fileSize } from '@/share/deliver';
 import { allGamesPgn, clearEvaluations, deleteEverything, keepData, makeBackup, readBackup, restoreBackup, storageFacts, type Backup, type StorageFacts } from '@/store/backup';
 import { useAccounts } from '@/store/accounts';
 import { useLibrary } from '@/store/library';
+import { sendNow } from '@/store/online';
 import { usePractice } from '@/store/practice';
 import { useTraining } from '@/store/training';
 import { Icon } from '@/ui/common/Icon';
@@ -66,6 +67,11 @@ export function DataOptions() {
     download(blob, name);
     return `Saved ${name} (${fileSize(blob.size)}).`;
   });
+  const empty = async () => {
+    await deleteEverything();
+    if (!online || (await sendNow())) return 'Everything was deleted.';
+    return 'Everything was deleted here. Your other devices follow as soon as the server can be reached.';
+  };
   return (
     <>
       <p className="text-muted">
@@ -107,7 +113,7 @@ export function DataOptions() {
           <p>This removes {plural(facts?.games ?? games, 'game')}, {plural(facts?.reviews ?? 0, 'review')} and your training history {online ? 'from your account, on all your devices' : 'from this browser'}. It can't be undone.</p>
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" className="btn" onClick={() => setAsking(false)}>Keep it</button>
-            <button type="button" className="btn btn-solid" onClick={() => { setAsking(false); void run(async () => { await deleteEverything(); return 'Everything was deleted.'; }); }}>Delete everything</button>
+            <button type="button" className="btn btn-solid" onClick={() => { setAsking(false); void run(empty); }}>Delete everything</button>
           </div>
         </Dialog>
       )}

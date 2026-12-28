@@ -6,6 +6,7 @@ import type { Answer } from '@/core/training/activity';
 import type { Puzzle } from '@/core/training/puzzles';
 import type { GameRecord } from '@/core/types';
 import { getDb, type StoreName } from '@/db/db';
+import { markKnown } from '@/db/marks';
 import { knownFace, type Face } from '@/db/space';
 import { evalCache } from '@/workers/services';
 import { ARRIVAL_KEY, MAX_NAME, useAccounts } from './accounts';
@@ -206,7 +207,7 @@ export async function clearEvaluations(): Promise<void> {
   await (await evalCache()).clear();
 }
 
-/** Removes games, reviews, training and usernames. The look of the app stays. */
+/** Removes games, reviews, training and usernames, for an online account also on the server. The look of the app stays. */
 export async function deleteEverything(): Promise<void> {
   useReviews.getState().cancelAll();
   useSession.getState().close();
@@ -214,6 +215,7 @@ export async function deleteEverything(): Promise<void> {
   const db = await getDb();
   await clearEvaluations();
   for (const store of ['games', 'reviews', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta'] as const) await db.clear(store);
+  await markKnown(db);
   useLibrary.setState({ games: [] });
   useTraining.setState({ puzzles: [], log: [], session: null });
   await Promise.all([usePractice.getState().reload(), useFeats.getState().reload(), usePlan.getState().reload()]);

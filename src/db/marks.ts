@@ -54,8 +54,28 @@ export async function deletedGames(db: Db, ids: readonly string[]): Promise<Set<
   return new Set(ids.filter((_, i) => notes[i]?.gone));
 }
 
+/** Lets deleted games come again, for someone who begins anew. */
+export async function forgetDeleted(db: Db): Promise<void> {
+  const docs = (await db.keys('sync')).filter((doc) => doc.startsWith('game/'));
+  await db.change(['sync'], async (step) => {
+    const notes = await Promise.all(docs.map((doc) => step.get<{ gone?: true }>('sync', doc)));
+    for (const [i, doc] of docs.entries()) if (notes[i]?.gone) step.delete('sync', doc);
+  });
+}
+
 let ticks = 0;
 export const newMark = (doc: string): Mark => ({ doc, at: Date.now() * 1000 + (ticks++ % 1000) });
 /** Marks for the documents of these entries. */
 export const marksOf = (store: StoreName, keys: readonly string[]): Mark[] =>
   [...new Set(keys.map((k) => docOf(store, k)))].flatMap((doc) => (doc ? [newMark(doc)] : []));
+
+/** Notes in the store `sync` that aren't about something in the storage: the options, the picture, and what the sync keeps for itself. */
+const ASIDE = /^(settings|me|away|stray)\/|^state$/;
+/** Marks everything that the server has, for when it was all deleted here. Of some reviews this device has only heard. */
+export async function markKnown(db: Db): Promise<void> {
+  const docs = (await db.keys('sync')).filter((doc) => !ASIDE.test(doc));
+  await db.change(['sync', 'marks'], async (step) => {
+    const notes = await Promise.all(docs.map((doc) => step.get<{ hash?: string }>('sync', doc)));
+    for (const [i, doc] of docs.entries()) if (notes[i]?.hash) step.put('marks', doc, newMark(doc));
+  });
+}

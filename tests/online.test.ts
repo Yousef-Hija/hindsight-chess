@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ONLINE } from '@/config/online';
+import { createApi } from '@/online/api';
 import { addressOf, codeHash, newCode, nameKey, passwordProblem, readCode, tidyName } from '../supabase/functions/account/names';
 import { contract } from './online/contract';
 import { startHost, type Host } from './online/host';
@@ -52,6 +53,13 @@ describe('names, passwords and codes', () => {
 });
 
 describe('where the app may connect to', () => {
+  it('asks for the function next to the database, if it knows where that is', async () => {
+    const asked: string[] = [];
+    const answer: typeof fetch = async (input) => { asked.push(String(input)); return Response.json({ name: 'Sam' }); };
+    for (const region of ['eu-west-1', '']) await createApi({ url: 'https://online.test', key: 'k', region, fetch: answer }).nameOf('id');
+    expect(asked).toEqual(['https://online.test/functions/v1/account?forceFunctionRegion=eu-west-1', 'https://online.test/functions/v1/account']);
+  });
+
   it('includes the server, whoever hosts the site', () => {
     const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
     const policies = [read('public/_headers'), read('vercel.json')].map((t) => /default-src 'none';[^"\n]*/.exec(t)?.[0]);
