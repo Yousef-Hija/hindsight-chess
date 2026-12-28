@@ -137,12 +137,13 @@ describe('the pack for a device', () => {
 
 describe('the desk', () => {
   const line = (text: string): Line => ({ text, voice: 'v', speed: 1 });
-  const desk = (keep?: number) => {
+  const desk = () => {
     const made: string[] = [];
+    const work: boolean[] = [];
     const open: (() => void)[] = [];
-    const d = new VoiceDesk((l) => { made.push(l.text); return new Promise((done) => open.push(() => done(new Float32Array(1)))); }, keep);
+    const d = new VoiceDesk((l) => { made.push(l.text); return new Promise((done) => open.push(() => done(new Float32Array(1)))); }, (busy) => work.push(busy));
     const step = async () => { open.shift()?.(); await new Promise((r) => setTimeout(r)); };
-    return { d, made, step };
+    return { d, made, work, step };
   };
   it('makes the most urgent line first, and none twice', async () => {
     const { d, made, step } = desk();
@@ -172,6 +173,18 @@ describe('the desk', () => {
     d.close();
     await expect(d.want(line('third'), 0)).rejects.toBeInstanceOf(Dropped);
   });
+  it('tells when it starts to work, and when all is done', async () => {
+    const { d, work, step } = desk();
+    void d.want(line('a'), 0);
+    void d.want(line('b'), 1);
+    await step();
+    await step();
+    expect(work).toEqual([true]);
+    await step();
+    expect(work).toEqual([true, false]);
+    await d.want(line('a'), 0);
+    expect(work).toHaveLength(2);
+  });
   it('tries a line that failed again when it is wanted again', async () => {
     let n = 0;
     const d = new VoiceDesk(async () => { if (!n++) throw new Error('no'); return new Float32Array(2); });
@@ -180,7 +193,7 @@ describe('the desk', () => {
   });
   it('keeps only so many', async () => {
     let n = 0;
-    const d = new VoiceDesk(async () => { n++; return new Float32Array(1); }, 2);
+    const d = new VoiceDesk(async () => { n++; return new Float32Array(1); }, undefined, 2);
     for (const t of ['a', 'b', 'c']) await d.want(line(t), 0);
     await d.want(line('c'), 0);
     expect(n).toBe(3);

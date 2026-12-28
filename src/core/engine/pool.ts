@@ -18,8 +18,23 @@ export class EnginePool {
   private readonly all = new Set<EngineClient>();
   private readonly queue: Job[] = [];
   private closed = false;
+  /** Engines that may work at the same time. */
+  private allowed: number;
 
-  constructor(private readonly create: () => EngineClient, readonly size: number) {}
+  constructor(private readonly create: () => EngineClient, readonly size: number) {
+    this.allowed = size;
+  }
+
+  /** Engines at work right now. */
+  get working(): number {
+    return this.all.size - this.idle.length;
+  }
+
+  /** Lets fewer engines work, to leave cores to something more urgent, or all of them again. Searches that have begun go on. */
+  limit(engines: number): void {
+    this.allowed = Math.max(1, Math.min(this.size, engines));
+    this.pump();
+  }
 
   run(request: SearchRequest): Promise<PositionEval> {
     if (this.closed) return Promise.reject(new Error('Engine pool is closed'));
@@ -42,10 +57,9 @@ export class EnginePool {
   }
 
   private pump(): void {
-    while (this.queue.length) {
+    while (this.queue.length && this.working < this.allowed) {
       let engine = this.idle.pop();
       if (!engine) {
-        if (this.all.size >= this.size) return;
         engine = this.create();
         this.all.add(engine);
       }

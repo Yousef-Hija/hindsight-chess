@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { Dropped, VoiceDesk } from '@/core/speech/desk';
 import { packFor, packNow, SAMPLE_RATE, VOICE_STORE, type Line, type PackId, type PackIndex, type VoiceReply, type VoiceRequest } from '@/core/speech/pack';
 import { useSettings } from '@/store/settings';
-import { canThread } from '@/workers/engine';
+import { canThread, claimCores, reviewing } from '@/workers/engine';
 import { fetchPart, openStore, partsOf } from './parts';
 
 export type NaturalStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -81,12 +81,16 @@ async function lookForKept(index: PackIndex): Promise<PackId[]> {
 const threads = (): number => (canThread() ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1);
 
 const SLOW = 'hindsight-voice-slow';
+/** Days after which a pack that was too slow gets another try: the device may have been busy with something else. */
+const FORGIVE = 30;
+const today = (): number => Math.floor(Date.now() / 86_400_000);
 /** What was too slow for this device, as "studio/3": a pack and the number of threads it had. It belongs to the device, so accounts share it. */
-const slow = (): readonly string[] => {
+const slow = (): Record<string, number> => {
   try {
-    return (localStorage.getItem(SLOW) ?? '').split(' ').filter(Boolean);
+    const days = JSON.parse(localStorage.getItem(SLOW) ?? '{}') as Record<string, number>;
+    return Object.fromEntries(Object.entries(days).filter(([, day]) => today() - day < FORGIVE));
   } catch {
-    return [];
+    return {};
   }
 };
 const attempt = (id: PackId): string => `${id}/${threads()}`;
@@ -96,7 +100,7 @@ const isPhone = (): boolean => matchMedia('(pointer: coarse)').matches;
 
 function bestPack(): PackId | null {
   const { deviceMemory: memory = 8, hardwareConcurrency: cores } = navigator as Navigator & { deviceMemory?: number };
-  return packFor({ phone: isPhone(), threads: canThread(), cores: cores || 4, memory }, (['studio', 'light'] as const).filter((id) => slow().includes(attempt(id))));
+  return packFor({ phone: isPhone(), threads: canThread(), cores: cores || 4, memory }, (['studio', 'light'] as const).filter((id) => attempt(id) in slow()));
 }
 
 /** The pack to speak with now: the one for this device, or the reader's own choice. Null means the voices of the device. */
@@ -118,23 +122,32 @@ interface Running { id: PackId; worker: Worker; desk: VoiceDesk }
 let running: Running | null = null;
 let loading: { id: PackId; done: Promise<boolean>; stop: () => void } | null = null;
 
-/** Time taken and time spoken since the pack was loaded, to notice a device that can't keep up. */
+/** Time taken and time spoken since the pack was loaded, to notice a device that can't keep up. Leaves out what was made while games were being reviewed. */
 let pace = { ms: 0, spoken: 0, lines: 0 };
 const TOO_SLOW = 1.7;
+
+let settle: ReturnType<typeof setTimeout> | undefined;
+/** Reviews in the background step back while the voice works. They wait a moment before they return, because one sentence follows another. */
+function makeRoom(busy: boolean): void {
+  clearTimeout(settle);
+  if (busy) claimCores(threads());
+  else settle = setTimeout(() => claimCores(0), 1500);
+}
 
 function start(id: PackId, threadCount: number, onProgress: (done: number) => void): { ready: Promise<Running>; stop: () => void } {
   const worker = new Worker(new URL('../workers/voice.worker.ts', import.meta.url), { type: 'module' });
   let next = 1;
-  const waiting = new Map<number, { resolve: (s: Float32Array<ArrayBuffer>) => void; reject: (e: Error) => void }>();
+  const waiting = new Map<number, { resolve: (s: Float32Array<ArrayBuffer>) => void; reject: (e: Error) => void; alone: boolean }>();
   const send = (q: VoiceRequest) => worker.postMessage(q);
   const desk = new VoiceDesk((line: Line) => new Promise((resolve, reject) => {
-    waiting.set(next, { resolve, reject });
+    waiting.set(next, { resolve, reject, alone: !reviewing() });
     send({ kind: 'say', id: next++, ...line });
-  }));
+  }), makeRoom);
   const ready = new Promise<Running>((resolve, reject) => {
     const fail = (message: string, offline = false) => {
       worker.terminate();
       desk.close();
+      makeRoom(false);
       for (const w of waiting.values()) w.reject(new Error(message));
       waiting.clear();
       if (running?.worker === worker) {
@@ -156,9 +169,10 @@ function start(id: PackId, threadCount: number, onProgress: (done: number) => vo
         const w = waiting.get(m.id);
         waiting.delete(m.id);
         if (m.kind === 'unsaid') return w?.reject(new Error(m.message));
-        pace = { ms: pace.ms + m.ms, spoken: pace.spoken + (m.samples.length / SAMPLE_RATE) * 1000, lines: pace.lines + 1 };
+        const alone = w?.alone && !reviewing();
+        if (alone) pace = { ms: pace.ms + m.ms, spoken: pace.spoken + (m.samples.length / SAMPLE_RATE) * 1000, lines: pace.lines + 1 };
         w?.resolve(m.samples);
-        if (pace.lines === 4 && pace.ms > pace.spoken * TOO_SLOW) tooSlow(id);
+        if (alone && pace.lines === 4 && pace.ms > pace.spoken * TOO_SLOW) tooSlow(id);
       }
     };
   });
@@ -169,6 +183,7 @@ function start(id: PackId, threadCount: number, onProgress: (done: number) => vo
     stop: () => {
       worker.terminate();
       desk.close();
+      makeRoom(false);
     },
   };
 }
@@ -177,7 +192,7 @@ function start(id: PackId, threadCount: number, onProgress: (done: number) => vo
 function tooSlow(id: PackId): void {
   if (useSettings.getState().voicePack !== 'auto') return;
   try {
-    localStorage.setItem(SLOW, [...new Set([...slow(), attempt(id)])].join(' '));
+    localStorage.setItem(SLOW, JSON.stringify({ ...slow(), [attempt(id)]: today() }));
   } catch {
     /* it will be noticed again next time */
   }
@@ -265,6 +280,7 @@ export function closeVoices(): void {
   if (!running) return;
   running.worker.terminate();
   running.desk.close();
+  makeRoom(false);
   running = null;
   useNatural.setState({ pack: null, status: 'idle', done: 0 });
 }

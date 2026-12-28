@@ -21,7 +21,8 @@ export class VoiceDesk {
   private busy = false;
   private closed = false;
 
-  constructor(private readonly make: (line: Line) => Promise<Float32Array<ArrayBuffer>>, private readonly keep = 48) {}
+  /** `onWork` hears when there is something to do, and when all is done. */
+  constructor(private readonly make: (line: Line) => Promise<Float32Array<ArrayBuffer>>, private readonly onWork: (busy: boolean) => void = () => {}, private readonly keep = 48) {}
 
   want(line: Line, urgency: number): Promise<Float32Array<ArrayBuffer>> {
     if (this.closed) return Promise.reject(new Dropped());
@@ -63,6 +64,7 @@ export class VoiceDesk {
   private async pump(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    this.onWork(true);
     // Everything asked for in the same breath is sorted together.
     await Promise.resolve();
     while (this.queue.length) {
@@ -75,5 +77,6 @@ export class VoiceDesk {
       }
     }
     this.busy = false;
+    this.onWork(false);
   }
 }

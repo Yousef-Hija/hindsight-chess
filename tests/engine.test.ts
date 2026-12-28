@@ -117,6 +117,25 @@ describe('engine pool', () => {
     pool.dispose();
   });
 
+  it('steps back while something else needs the cores, and takes them again', async () => {
+    const pool = new EnginePool(() => client({ delay: 6 }), 3);
+    const search = (n: number) => Promise.all(Array.from({ length: n }, () => pool.run({ fen: START_FEN, depth: 5, multipv: 1 })));
+    await search(6);
+    expect(pool.working).toBe(0);
+    // What has begun goes on. After that, only one engine works.
+    const all = search(9);
+    pool.limit(0);
+    expect(pool.working).toBe(3);
+    await new Promise((r) => setTimeout(r, 14));
+    expect(pool.working).toBe(1);
+    pool.limit(99);
+    expect(pool.working).toBe(3);
+    await all;
+    expect(FakeEngine.peak).toBe(3);
+    expect(FakeEngine.searches).toBe(15);
+    pool.dispose();
+  });
+
   it('replaces a crashed worker and retries the job once', async () => {
     const pool = new EnginePool(() => client({ crashOn: 2 }), 1);
     const out = await Promise.all(Array.from({ length: 4 }, () => pool.run({ fen: START_FEN, depth: 5, multipv: 1 })));

@@ -360,8 +360,9 @@ with a deeper search.
 - **Voices are made on the device.** Text is cut into sentences, words that models stumble over are respelt ("Najdorf", "en passant",
   moves such as Nxe5+), eSpeak turns it into sounds, and the model turns those into a voice. Each coach has an own voice in both
   packs, moved up or down in pitch and with an own pace. A speech recogniser wrote down samples of all of them to find words that come out wrong.
-- **Nothing waits for a voice.** A device that can't keep up falls back to the light voices, then to its own. The next comments are prepared
-  while one is read, and whatever is no longer on the screen is dropped.
+- **Nothing waits for a voice.** A device that can't keep up falls back to the light voices, then to its own, and tries again after a month.
+  The next comments are prepared while one is read, and whatever is no longer on the screen is dropped. Reviews in the background step back
+  to one engine while a voice is being made, and take all cores again right after it.
 - **The voices of a device** are the fallback, and they are unreliable: some never say that they are done, some lose what is said right after
   they were told to be quiet, and some never begin. Each sentence therefore has a time limit, so playing through a game goes on by itself.
 - **Consent.** Speech is on at first, with a switch for reviews, games and puzzles. A computer fetches the voices when a coach first has

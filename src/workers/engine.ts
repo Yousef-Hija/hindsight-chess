@@ -61,9 +61,26 @@ export function reviewPool(): EnginePool {
     pool.pool.dispose();
     pool = null;
   }
-  pool ??= { key, pool: new EnginePool(() => createEngine(plan.threads, ENGINE.hashMb), plan.workers) };
+  if (!pool) {
+    pool = { key, pool: new EnginePool(() => createEngine(plan.threads, ENGINE.hashMb), plan.workers) };
+    share();
+  }
   return pool.pool;
 }
+
+/** Cores that something more urgent needs for a moment. */
+let claimed = 0;
+const share = (): void => pool?.pool.limit(claimed ? pool.pool.size - claimed + 1 : pool.pool.size);
+
+/** Reviews step back while something else needs this many cores, and get them back with 0. */
+export function claimCores(cores: number): void {
+  if (cores === claimed) return;
+  claimed = cores;
+  share();
+}
+
+/** Games are being reviewed right now, so everything else is slower than it could be. */
+export const reviewing = (): boolean => (pool?.pool.working ?? 0) > 0;
 
 /** Frees the workers' memory once reviews are finished. */
 export function releaseReviewPool(): void {
