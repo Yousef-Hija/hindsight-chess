@@ -1,4 +1,4 @@
-// Accounts: making one, locking it, two people in one browser, two tabs at once, and another device.
+// Accounts that stay in one browser: making one, locking it, two people, two tabs at once, and a file for another device.
 import { BASE, check, importPgn, launch, seed, SHOTS } from './lib.mjs';
 
 const PGN = '[White "Ana"]\n[Black "Bo"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
@@ -7,6 +7,8 @@ const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const menu = (page) => page.getByRole('navigation', { name: 'Main' });
 const go = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const heading = (page, name) => page.getByRole('heading', { level: 1, name, exact: true });
+/** Nothing in this suite is for the server. */
+const onlyHere = (page) => page.getByRole('button', { name: /^Only in this browser/ }).click();
 /** What the start page shows once there are games. Nobody sees it without signing in. */
 const latest = (page) => page.getByRole('region', { name: 'Latest games' });
 const NONE = 'None here yet';
@@ -25,6 +27,7 @@ export default async function () {
     await menu(page).getByRole('button', { name: 'Account' }).click();
     await heading(page, 'Create an account').waitFor();
     await page.getByText('What you have done here so far goes into the account: 1 game.').waitFor();
+    await onlyHere(page);
     check(await page.getByRole('button', { name: 'Create account' }).isDisabled(), 'an account needs a name');
     await page.getByLabel('Name', { exact: true }).fill('Sam');
     await page.getByRole('group', { name: 'Piece' }).getByRole('button', { name: 'Rook' }).click();
@@ -64,6 +67,7 @@ export default async function () {
 
     // ---- a second person ----
     await page.getByRole('button', { name: 'New account' }).click();
+    await onlyHere(page);
     await page.getByLabel('Name', { exact: true }).fill('sam');
     await page.getByRole('button', { name: 'Create account' }).click();
     await page.getByRole('alert').filter({ hasText: 'There is already an account named sam.' }).waitFor();
@@ -112,6 +116,7 @@ export default async function () {
       await phone.getByRole('button', { name: 'More' }).click();
       await phone.getByRole('dialog').getByRole('button', { name: 'Account' }).click();
       await heading(phone, 'Create an account').waitFor();
+      await onlyHere(phone);
       await phone.locator('input[aria-label="Account file"]').setInputFiles(file);
       await phone.getByText('Sam Lee\'s file brings 1 game and 0 puzzle results.').waitFor();
       check(await phone.getByLabel('Name', { exact: true }).inputValue() === 'Sam Lee', 'on a phone, the file fills in name and picture');

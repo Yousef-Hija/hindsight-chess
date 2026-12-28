@@ -117,17 +117,18 @@ describe('making an account', () => {
     await tab.derived.absorb(tab.useLibrary.getState().games[0], trap.review);
     tab.useSettings.getState().set({ board: 'walnut', usernames: ['anna'], volume: 0.2 });
     const { code, open: enter } = await tab.createOnline({ name: `  ${who} `, password: PASSWORD, face, stay: true });
+    // Should the page be closed now, the account says that the code is missing.
+    expect(tab.me()?.online?.codeOpen).toBe(true);
     enter();
     expect(code).toMatch(/^([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
     expect(tab.page.reload).not.toHaveBeenCalled();
-    expect(tab.me()).toMatchObject({ name: who, face, space: '', stay: true, online: { codeOpen: true }, lock: { rounds: 600_000 } });
+    expect(tab.me()).toMatchObject({ name: who, face, space: '', stay: true, lock: { rounds: 600_000 } });
+    expect(tab.me()!.online).toEqual({ user: tab.me()!.online!.user });
     // Neither the password nor the code is written down anywhere.
     expect([...browser.local.kept.values()].join()).not.toMatch(new RegExp(`${PASSWORD}|${code}`));
     await tab.look();
     expect([tab.standing(), await tab.db.count('marks')]).toEqual(['fine', 0]);
     expect(tab.store.useOnline.getState()).toMatchObject({ full: null, most: 30 * 1024 * 1024 });
-    tab.codeIsSafe();
-    expect(tab.me()!.online).toEqual({ user: tab.me()!.online!.user });
 
     const b = await other();
     await b.sync.round();
@@ -187,6 +188,8 @@ describe('making an account', () => {
     const code = await tab.putOnline(who, 'abcd', PASSWORD);
     expect(code).toHaveLength(24);
     expect(tab.me()).toMatchObject({ name: who, online: { codeOpen: true } });
+    tab.codeIsSafe();
+    expect(tab.me()?.online?.codeOpen).toBeUndefined();
     await tab.look();
     const b = await other();
     await b.sync.round();
@@ -297,7 +300,7 @@ describe('signing in on another device', () => {
     // The first device has to know the new password.
     tab.use();
     await tab.look();
-    expect([tab.standing(), tab.me()?.online?.ended]).toEqual(['ended', true]);
+    expect([tab.standing(), tab.me()?.online?.ended]).toEqual(['ended', 'there']);
     await expect(tab.typeAgain(PASSWORD)).rejects.toThrow('not the password');
     await tab.typeAgain('a new password 3');
     await tab.look();
@@ -446,7 +449,7 @@ describe('the own account', () => {
     await second.look();
     expect(second.me()?.name).toBe(`${who} the Great`);
     // A device that was away for longer still gets in with the old name on its list.
-    second.changeAccount(second.me()!.id, (a) => ({ ...a, name: who, online: { ...a.online!, ended: true } }));
+    second.changeAccount(second.me()!.id, (a) => ({ ...a, name: who, online: { ...a.online!, ended: 'there' } }));
     await second.typeAgain(PASSWORD);
     expect(second.me()?.name).toBe(`${who} the Great`);
   });
@@ -481,7 +484,7 @@ describe('the own account', () => {
     const { id } = again.me()!;
     await expect(again.signIn(id, PASSWORD)).rejects.toThrow('not the password');
     await again.signIn(id, 'a new password 3');
-    expect([again.useAccounts.getState().locked, again.me()?.online]).toEqual([false, { user: again.me()!.online!.user, codeOpen: true }]);
+    expect([again.useAccounts.getState().locked, again.me()?.online]).toEqual([false, { user: again.me()!.online!.user }]);
     await again.start();
     await again.look();
     expect(again.standing()).toBe('fine');
@@ -491,7 +494,7 @@ describe('the own account', () => {
     const { tab, code } = await member();
     await expect(tab.renewCode('not it')).rejects.toThrow('not the password');
     const next = await tab.renewCode(PASSWORD);
-    expect(next).not.toBe(code);
+    expect([next === code, tab.me()?.online?.codeOpen]).toEqual([false, true]);
     const second = await visit(newBrowser());
     await expect(second.recover(who, code, 'a new password 3', true)).rejects.toThrow('recovery code');
     await second.recover(who, next, 'a new password 3', true);
@@ -513,6 +516,27 @@ describe('the own account', () => {
     const third = await visit();
     await third.look();
     expect([third.standing(), third.useLibrary.getState().games.map((g) => g.id)]).toEqual(['fine', ['g']]);
+  });
+
+  it('opens without a connection after signing out, and the server hears the password later', async () => {
+    const { tab } = await member();
+    await tab.useLibrary.getState().add([plain('g')]);
+    await tab.leave();
+    const again = await visit();
+    cut();
+    await again.signIn(again.useAccounts.getState().accounts[0].id, PASSWORD);
+    const third = await visit();
+    await third.look();
+    expect([third.standing(), third.me()?.online?.ended, third.useLibrary.getState().games.length]).toEqual(['password', 'here', 1]);
+    await expect(third.typeAgain(PASSWORD)).rejects.toThrow('doesn\'t answer');
+    // Nobody has signed this device out, so the next visit isn't locked.
+    const fourth = await visit();
+    await fourth.look();
+    expect([fourth.standing(), fourth.useAccounts.getState().locked]).toEqual(['password', false]);
+    host.before = null;
+    await fourth.typeAgain(PASSWORD);
+    await fourth.look();
+    expect([fourth.standing(), fourth.me()?.online?.ended]).toEqual(['fine', undefined]);
   });
 
   it('knows how much could not be sent before it goes', async () => {

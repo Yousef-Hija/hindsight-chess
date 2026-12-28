@@ -40,10 +40,18 @@ const openHere = (id: string): void => {
   }
 };
 
+const closeHere = (): void => {
+  try {
+    sessionStorage.removeItem(OPEN_KEY);
+  } catch {
+    /* Nothing was stored. */
+  }
+};
+
 function first(): AccountState {
   const r = loadRegistry();
   const me = r.accounts.find((a) => a.id === r.active) ?? null;
-  return { ...r, me, locked: !!me?.lock && (!!me.online?.ended || (!me.stay && session(OPEN_KEY) !== me.id)), moved: false };
+  return { ...r, me, locked: !!me?.lock && (me.online?.ended === 'there' || (!me.stay && session(OPEN_KEY) !== me.id)), moved: false };
 }
 
 export const useAccounts = create<AccountState>(first);
@@ -168,11 +176,7 @@ export async function signIn(id: string, password = ''): Promise<void> {
 
 export function signOut(): void {
   save((r) => ({ ...r, active: null }));
-  try {
-    sessionStorage.removeItem(OPEN_KEY);
-  } catch {
-    /* Nothing was stored. */
-  }
+  closeHere();
   reload('account');
 }
 
@@ -188,7 +192,9 @@ export async function deleteAccount(id: string, password = ''): Promise<void> {
   await dropSpace(a.space);
   for (const name of LOOSE) if (stored(spaced(name, a.space)) !== null) localStorage.removeItem(spaced(name, a.space));
   save((r) => ({ ...r, active: r.active === id ? null : r.active, accounts: r.accounts.filter((x) => x.id !== id) }));
-  if (a.space === SPACE) reload('account');
+  if (a.space !== SPACE) return;
+  closeHere();
+  reload('account');
 }
 
 // ---- changing one's own ----

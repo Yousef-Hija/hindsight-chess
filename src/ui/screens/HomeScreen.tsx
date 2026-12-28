@@ -1,6 +1,8 @@
 /** The start page. A first visit gets the way in, everybody else their day. */
 import { useEffect, useState } from 'react';
+import { useAccounts } from '@/store/accounts';
 import { useLibrary } from '@/store/library';
+import { useOnline } from '@/store/online';
 import { usePractice } from '@/store/practice';
 import { useProfile } from '@/store/profile';
 import { Loading } from '@/ui/common/bits';
@@ -20,6 +22,9 @@ export function HomeScreen() {
   const games = useLibrary();
   const profile = useProfile();
   const practice = usePractice();
+  /** On a new device, what there is may still be on its way. */
+  const coming = useOnline((s) => s.standing === 'busy' && !s.at);
+  const online = useAccounts((s) => !!s.me?.online);
   const [planned, setPlanned] = useState(false);
   useEffect(() => {
     void Promise.all([useLibrary.getState().load(), useProfile.getState().load(), usePractice.getState().load()]);
@@ -28,5 +33,6 @@ export function HomeScreen() {
     hasPlan().then(setPlanned).catch(() => {});
   }, []);
   if (![games, profile, practice].every((s) => s.loaded)) return <Loading />;
-  return games.games.length || profile.link || practice.log.length || planned ? <Home /> : <Welcome />;
+  if (games.games.length || profile.link || practice.log.length || planned) return <Home />;
+  return online && coming ? <Loading what="your account" /> : <Welcome />;
 }

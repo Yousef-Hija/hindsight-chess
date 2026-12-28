@@ -1,5 +1,6 @@
 // Every screen against the axe rules. Also checks that nothing is wider than the page. The suites that use this each take one look.
 import { audit, BASE, check, launch, problemsOf, seed } from './lib.mjs';
+import { startServer } from './server.mjs';
 import { chesscom, linkAda } from './site.mjs';
 
 const problem = (type, wanted = () => true) => `#problem-${problemsOf(type).find(wanted).id}`;
@@ -11,10 +12,13 @@ async function typed(page, move) {
   await field.press('Enter');
 }
 
+const onlyHere = (page) => page.getByRole('button', { name: /^Only in this browser/ }).click();
 /** The accounts change everything after them, so they come last. */
 const ACCOUNTS = [
-  ['account, new', '#account', async (page) => { await page.getByRole('switch', { name: 'Password' }).check(); await page.getByRole('button', { name: 'Open the file' }).waitFor(); }],
+  ['account, new', '#account', (page) => page.getByRole('button', { name: 'Open the file' }).waitFor()],
+  ['account, new, only here', '#account', async (page) => { await onlyHere(page); await page.getByRole('switch', { name: 'Password' }).check(); }],
   ['account', '#account', async (page) => {
+    await onlyHere(page);
     await page.getByLabel('Name', { exact: true }).fill('Sam');
     await page.getByRole('switch', { name: 'Password' }).check();
     await page.getByRole('textbox', { name: 'Password' }).fill('knight7');
@@ -31,6 +35,31 @@ const ACCOUNTS = [
     await page.getByLabel('Password').waitFor();
   }],
   ['welcome back', '#home', async (page) => { await page.getByRole('button', { name: /^Sam/ }).click(); await page.getByLabel('Password').waitFor(); }],
+];
+
+/** The account of before, now on the server. */
+const PASSWORD = 'quiet river 12';
+const dialogOf = (name) => async (page) => { await page.getByRole('button', { name, exact: true }).click(); await page.getByRole('dialog').waitFor(); };
+const ONLINE = [
+  ['going online', '#account', dialogOf('Put it online')],
+  ['recovery code', '#account', async (page) => {
+    await dialogOf('Put it online')(page);
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Your password now').fill('knight7');
+    await dialog.getByLabel('Password from now on').fill(PASSWORD);
+    await dialog.getByRole('button', { name: 'Put it online' }).click();
+    await page.getByRole('heading', { name: 'Your recovery code' }).waitFor();
+  }],
+  // The code was not kept before the page was left.
+  ['account, online', '#account', async (page) => { await page.getByRole('heading', { name: 'You have no recovery code yet' }).waitFor(); await page.getByRole('heading', { name: 'Everything is up to date' }).waitFor(); }],
+  ['new code', '#account', dialogOf('Get a new code')], ['signing out', '#account', dialogOf('Sign out')], ['deleting', '#account', dialogOf('Delete this account')],
+  ['another account', '#account-signin', (page) => page.getByRole('heading', { level: 1, name: 'Sign in' }).waitFor()], ['password forgotten', '#account-forgot'],
+];
+/** After the server has signed the device out. */
+const ENDED = [
+  ['password needed', '#account', (page) => page.getByRole('heading', { name: 'Type your password again' }).waitFor()],
+  ['locked, online', '#games', (page) => page.getByRole('heading', { name: 'Hello, Sam' }).waitFor()],
+  ['locked, password forgotten', '#games', async (page) => { await page.getByRole('button', { name: 'Forgot your password?' }).click(); await page.getByLabel('Recovery code').waitFor(); }],
 ];
 
 /** What the link to Chess.com brings. */
@@ -117,10 +146,20 @@ const SCREENS = (id) => [
 
 const PAGES = 4;
 
+/** Takes a review off this device, as if only another one had it. */
+const loseReview = (page, id) => page.evaluate(async (key) => {
+  const db = await new Promise((res) => { const r = indexedDB.open('hindsight'); r.onsuccess = () => res(r.result); });
+  const tx = db.transaction('reviews', 'readwrite');
+  tx.objectStore('reviews').delete(key);
+  await new Promise((res) => { tx.oncomplete = res; });
+  db.close();
+}, id);
+
 /** Opens every screen in one look and checks it. */
 export async function everyScreen({ dark = false, mobile = false }) {
   const problems = [];
   let screens = 0;
+  const server = await startServer();
   const { browser, context, page } = await launch({ dark, mobile, bypassCSP: true, serviceWorkers: 'block', ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } });
   const visit = async (page, list) => {
     for (const [name, hash, act] of list) {
@@ -133,8 +172,10 @@ export async function everyScreen({ dark = false, mobile = false }) {
     }
   };
   try {
+    await server.join(context);
     await visit(page, EMPTY);
-    const all = SCREENS(await seed(page, 'trap', 'club'));
+    const id = await seed(page, 'trap', 'club');
+    const all = SCREENS(id);
     // Several pages work through one list, each taking the next screen.
     await Promise.all(Array.from({ length: PAGES }, async () => {
       const own = await context.newPage();
@@ -152,8 +193,16 @@ export async function everyScreen({ dark = false, mobile = false }) {
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     await page.getByRole('region', { name: 'Latest games' }).waitFor();
     await visit(await context.newPage(), [['locked', '#games', (p) => p.getByRole('heading', { name: 'Hello, Sam' }).waitFor()]]);
+    await visit(page, ONLINE);
+    await loseReview(page, id);
+    server.leave(context);
+    await visit(page, [['review away', `#review-${id}`, (p) => p.getByRole('heading', { name: 'The review is on another device' }).waitFor()]]);
+    server.back(context);
+    await server.host.db.query('delete from auth.sessions');
+    await visit(page, ENDED);
   } finally {
     await browser.close();
+    await server.host.close();
   }
   if (problems.length) console.log(problems.join('\n'));
   check(problems.length === 0, `${screens} screens pass the axe rules and fit the page (${problems.length} problems)`);

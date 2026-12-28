@@ -6,10 +6,11 @@ import { create } from 'zustand';
 import type { Why } from '@/online/api';
 import type { Driver } from '@/online/driver';
 import type { Progress, Refusal } from '@/online/sync';
+import { ONLINE } from '@/config/online';
 import { getDb } from '@/db/db';
 import { awayKey } from '@/db/marks';
 import { SHARED } from '@/db/space';
-import { useAccounts } from './accounts';
+import { canLock, useAccounts } from './accounts';
 
 /**
  * `off` for an account that stays in this browser. `fine`: everything has been sent and fetched. `newer`: another device has a
@@ -31,6 +32,17 @@ interface OnlineState {
 }
 
 export const useOnline = create<OnlineState>(() => ({ standing: 'off', progress: null, at: 0, bytes: 0, most: 0, full: null }));
+
+/** Browsers before about 2023 can't pack what is sent. */
+function canPack(): boolean {
+  try {
+    return Boolean(new CompressionStream('deflate-raw') && new DecompressionStream('deflate-raw'));
+  } catch {
+    return false;
+  }
+}
+/** Whether accounts can be online here at all. */
+export const isOffered = (): boolean => Boolean(ONLINE.url) && canLock() && canPack();
 
 /** The account of this page is shared between devices. */
 export const isOnline = (): boolean => !!useAccounts.getState().me?.online;
@@ -64,6 +76,9 @@ let waiting: Promise<void> | null = null;
 export const hasLooked = (): void => looked();
 /** Resolves once it is known what other devices have done, or can't be known for now. At once where there are none. */
 export const firstLook = (): Promise<void> => (waiting ??= Promise.race([first, new Promise<void>((done) => { if (SHARED) setTimeout(done, PATIENCE); else done(); })]));
+
+/** How many changes the server hasn't got yet. */
+export const unsent = async (): Promise<number> => (await driver?.catch(() => null))?.unsent() ?? 0;
 
 /** Whether another device has a review that isn't here yet, or a newer one. */
 export const isAway = async (id: string): Promise<boolean> => isOnline() && (await (await getDb()).get('sync', awayKey(id))) !== undefined;

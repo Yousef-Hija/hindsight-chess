@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ONLINE } from '@/config/online';
 import { plural } from '@/core/plural';
 import { download, fileSize } from '@/share/deliver';
 import { allGamesPgn, clearEvaluations, deleteEverything, keepData, makeBackup, readBackup, restoreBackup, storageFacts, type Backup, type StorageFacts } from '@/store/backup';
+import { useAccounts } from '@/store/accounts';
 import { useLibrary } from '@/store/library';
 import { usePractice } from '@/store/practice';
 import { useTraining } from '@/store/training';
@@ -37,6 +39,7 @@ export function DataOptions() {
   const games = useLibrary((s) => s.games.length);
   const puzzles = useTraining((s) => s.puzzles.length);
   const solves = usePractice((s) => s.log.length);
+  const online = useAccounts((s) => !!s.me?.online);
   const [facts, setFacts] = useState<StorageFacts | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -66,7 +69,7 @@ export function DataOptions() {
   return (
     <>
       <p className="text-muted">
-        Everything stays in this browser. Nothing is uploaded.
+        {online ? `Your account is online: it is kept on a server in ${ONLINE.place}, and a copy in this browser.` : 'Everything stays in this browser. Nothing is uploaded.'}
         {facts && <> You have <span className="text-ink">{plural(facts.games, 'game')}</span>, {plural(facts.reviews, 'review')}, {plural(facts.puzzles, 'puzzle')} from your games and {plural(facts.solves, 'puzzle result')}{facts.bytes ? <>, using {fileSize(facts.bytes)}</> : ''}.</>}
       </p>
       {facts && !facts.stored && <p className="mt-2 font-semibold text-danger">This browser blocks storage here, so your games are lost when you close the page. Save a backup before you leave.</p>}
@@ -101,7 +104,7 @@ export function DataOptions() {
       {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} onDone={(text) => { setBackup(null); setNote({ text }); refresh(); }} />}
       {asking && (
         <Dialog title="Delete everything?" onClose={() => setAsking(false)}>
-          <p>This removes {plural(facts?.games ?? games, 'game')}, {plural(facts?.reviews ?? 0, 'review')} and your training history from this browser. It can't be undone.</p>
+          <p>This removes {plural(facts?.games ?? games, 'game')}, {plural(facts?.reviews ?? 0, 'review')} and your training history {online ? 'from your account, on all your devices' : 'from this browser'}. It can't be undone.</p>
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" className="btn" onClick={() => setAsking(false)}>Keep it</button>
             <button type="button" className="btn btn-solid" onClick={() => { setAsking(false); void run(async () => { await deleteEverything(); return 'Everything was deleted.'; }); }}>Delete everything</button>

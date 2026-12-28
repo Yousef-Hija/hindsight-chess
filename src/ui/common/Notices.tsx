@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { download } from '@/share/deliver';
 import { useAccounts } from '@/store/accounts';
+import { useOnline } from '@/store/online';
+import { navigate, useRoute } from '@/store/route';
 import { useUi } from '@/store/ui';
+import { FULL, SAYS, useStanding } from '@/ui/account/states';
 import { Icon } from './Icon';
 
 function Notice({ urgent, text, onClose, children }: { urgent?: boolean; text: string; onClose?: () => void; children?: ReactNode }) {
@@ -20,12 +23,24 @@ const saveBackup = async (): Promise<void> => {
   download(blob, name);
 };
 
+/** What an online account needs from the reader. Its own page says so anyway, and once is enough. */
+function useAccountTrouble(): { text: string; close: () => void } | null {
+  const standing = useStanding();
+  const full = useOnline((s) => s.full);
+  const there = useRoute((r) => r.screen === 'account');
+  const [closed, close] = useState<string | null>(null);
+  const says = SAYS[standing];
+  const text = says?.stuck ? `${says.title}. ${says.text}` : full ? FULL[full] : null;
+  return text && !there && text !== closed ? { text, close: () => close(text) } : null;
+}
+
 /** Messages that matter on every screen. */
 export function Notices() {
   const { update, unsaved, storage, arrival } = useUi();
   const moved = useAccounts((s) => s.moved);
   const gone = storage === 'gone';
-  if (!update && !unsaved && !moved && !arrival && storage === 'open') return null;
+  const account = useAccountTrouble();
+  if (!update && !unsaved && !moved && !arrival && !account && storage === 'open') return null;
   return (
     <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-30 grid w-max max-w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 gap-2 side:bottom-5">
       {storage === 'waiting' && <Notice urgent text="Hindsight is still open in another tab, in an older version. Close that tab, and this one goes on." />}
@@ -42,6 +57,11 @@ export function Notices() {
       {moved && !gone && (
         <Notice text="Another tab has switched to a different account." onClose={() => useAccounts.setState({ moved: false })}>
           <button type="button" className="btn btn-solid min-h-9!" onClick={() => location.reload()}>Switch here too</button>
+        </Notice>
+      )}
+      {account && !gone && !moved && (
+        <Notice urgent text={account.text} onClose={account.close}>
+          <button type="button" className="btn btn-solid min-h-9!" onClick={() => navigate({ screen: 'account' })}>Your account</button>
         </Notice>
       )}
       {arrival && <Notice text={arrival.text} onClose={arrival.busy ? undefined : () => useUi.setState({ arrival: null })} />}

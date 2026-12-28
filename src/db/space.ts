@@ -39,8 +39,11 @@ export interface Account {
 export interface Online {
   /** The id of the account on the server. */
   user: string;
-  /** The server has signed this device out: the password was changed, or the account was closed. The password has to be typed again. */
-  ended?: true;
+  /**
+   * The password has to be typed again. `there`: the server has signed this device out, because the password was changed or
+   * the account was closed. `here`: the account was opened without a connection, so the server hasn't let it in yet.
+   */
+  ended?: 'there' | 'here';
   /** The recovery code was shown here, but nobody has said that it is in a safe place. */
   codeOpen?: true;
 }
@@ -70,7 +73,8 @@ function knownAccount(raw: unknown): Account | null {
   if (!a || !isText(a.id) || !isText(a.name) || typeof a.space !== 'string') return null;
   const face = knownFace(a.face);
   const lock = a.lock && isText(a.lock.salt) && isText(a.lock.hash) && a.lock.rounds > 0 ? { lock: { salt: a.lock.salt, hash: a.lock.hash, rounds: a.lock.rounds } } : {};
-  const online = isText(a.online?.user) ? { online: { user: a.online.user, ...(a.online.ended ? { ended: true as const } : {}), ...(a.online.codeOpen ? { codeOpen: true as const } : {}) } } : {};
+  const ended = a.online?.ended;
+  const online = isText(a.online?.user) ? { online: { user: a.online.user, ...(ended === 'there' || ended === 'here' ? { ended } : {}), ...(a.online.codeOpen ? { codeOpen: true as const } : {}) } } : {};
   return { id: a.id, name: a.name, face, space: a.space, made: Number(a.made) || 0, seen: Number(a.seen) || 0, stay: a.stay === true, ...lock, ...online };
 }
 

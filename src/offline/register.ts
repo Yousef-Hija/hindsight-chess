@@ -41,3 +41,14 @@ export function startOffline(): void {
     if (!savesData()) registration.active?.postMessage({ keep: await engineFiles() });
   }, 4000));
 }
+
+/** Loads the page again, in the newest version there is. */
+export async function toNewest(): Promise<void> {
+  const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined;
+  if (!useUi.getState().update) await registration?.update().catch(() => {});
+  // Whatever was found has to arrive first.
+  for (let i = 0; i < 40 && registration?.installing && !useUi.getState().update; i++) await new Promise((done) => setTimeout(done, 500));
+  const { update } = useUi.getState();
+  if (update) update();
+  else location.reload();
+}

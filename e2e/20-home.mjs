@@ -170,6 +170,7 @@ async function phone() {
     // ---- with an account ----
     await nav.getByRole('button', { name: 'More' }).click();
     await more.getByRole('button', { name: 'Account', exact: true }).click();
+    await page.getByRole('button', { name: /^Only in this browser/ }).click();
     await page.getByLabel('Name', { exact: true }).fill('Sam');
     await button('Create account').click();
     await page.getByRole('heading', { level: 1, name: 'Sam', exact: true }).waitFor();

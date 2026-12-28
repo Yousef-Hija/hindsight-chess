@@ -48,6 +48,8 @@ async function telling<T>(work: () => Promise<T>): Promise<T> {
 
 /** Looks at a name and a password before the server does. Returns the name as it will be shown. */
 function goodStart(name: string, password: string): string {
+  // Throws in a browser that can't keep accounts, before there is one that nobody can open.
+  changeAccount('', (a) => a);
   const clean = tidyName(name);
   if (!nameKey(clean)) throw new OnlineError('name');
   const problem = passwordProblem(password, clean);
@@ -123,11 +125,14 @@ interface Newcomer {
 /** Puts an account on the list of this browser and opens it. Returns what is left to do: nothing, or loading the page again. */
 async function moveIn({ pass, password, face, stay, space, codeOpen, file }: Newcomer): Promise<() => void> {
   const lock = await lockFor(password);
+  const id = randomId();
   writePass(space, pass, stay);
-  const here = await admit({ id: randomId(), name: pass.name, face, space, made: pass.made, seen: Date.now(), lock, stay, online: { user: pass.user, ...(codeOpen ? { codeOpen: true } : {}) } }, file);
-  if (!here) return () => reload('account');
-  await share();
-  return () => {};
+  const here = await admit({ id, name: pass.name, face, space, made: pass.made, seen: Date.now(), lock, stay, online: { user: pass.user, ...(codeOpen ? { codeOpen: true } : {}) } }, file);
+  if (here) await share();
+  return () => {
+    if (codeOpen) codeIsSafe(id);
+    if (!here) reload('account');
+  };
 }
 
 /** Gives a device a new pass, once the password was right. */
@@ -154,7 +159,7 @@ export interface NewOnline {
 export interface Made {
   /** To be shown once. Nobody can look it up later. */
   code: string;
-  /** Goes on to the account. */
+  /** Goes on to the account, once the reader has kept the code. */
   open: () => void;
 }
 
@@ -255,7 +260,12 @@ export const putOnline = (name: string, old: string, password: string): Promise<
   return code;
 });
 
-export const codeIsSafe = (): void => changeAccount(mine().id, (a) => ({ ...a, online: a.online && { user: a.online.user, ...(a.online.ended ? { ended: true } : {}) } }));
+/** The reader has kept the recovery code. */
+export const codeIsSafe = (id = mine().id): void => changeAccount(id, (a) => {
+  if (!a.online) return a;
+  const { codeOpen: _, ...online } = a.online;
+  return { ...a, online };
+});
 
 /** Renames the account on all devices. */
 export const renameOnline = (name: string): Promise<void> => telling(async () => {

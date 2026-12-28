@@ -32,15 +32,6 @@ export function hashOf(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-/** Browsers before about 2023 can't do this. */
-export function canPack(): boolean {
-  try {
-    return Boolean(new CompressionStream('deflate-raw') && new DecompressionStream('deflate-raw'));
-  } catch {
-    return false;
-  }
-}
-
 const through = async (bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> =>
   new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 

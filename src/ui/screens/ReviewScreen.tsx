@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playMove } from '@/audio/sound';
 import { useReadAloud } from '@/audio/speech';
 import { PRESETS } from '@/config/engine';
@@ -9,7 +9,7 @@ import { rivalIn } from '@/core/play/opponent';
 import type { GameReview, Score } from '@/core/review/types';
 import { graphPoints, phaseStarts, scoreAt } from '@/core/review/view';
 import type { GameRecord } from '@/core/types';
-import { markSeen, openReview } from '@/store/derived';
+import { markSeen, openReview, ReviewAway } from '@/store/derived';
 import { useLibrary } from '@/store/library';
 import { useReviews } from '@/store/reviews';
 import { navigate, useCameFrom } from '@/store/route';
@@ -33,6 +33,7 @@ import { useKeys } from '@/ui/common/useKeys';
 import { useLive, type LiveState } from '@/ui/common/useLive';
 import { Controls, useAutoplay } from '@/ui/panels/Controls';
 import { MoveList } from '@/ui/panels/MoveList';
+import { AwayPanel } from '@/ui/review/AwayPanel';
 import { CoachCard, showBestLine, showTrap } from '@/ui/review/CoachCard';
 import { DebugPanel } from '@/ui/review/DebugPanel';
 import { LinePanel } from '@/ui/review/LinePanel';
@@ -59,6 +60,18 @@ export function ReviewScreen({ id }: { id: string }) {
   const game = useLibrary((s) => s.games.find((g) => g.id === id));
   const open = useSession((s) => s.game?.id === id);
   const state = game?.review.state;
+  /** Why the review of another device isn't here. */
+  const [away, setAway] = useState<ReviewAway['why'] | null>(null);
+  const fetchReview = useCallback(async (g: GameRecord) => {
+    setAway(null);
+    try {
+      const r = await openReview(g);
+      if (r && useSession.getState().game?.id === g.id) useSession.getState().setReview(r);
+    } catch (e) {
+      if (!(e instanceof ReviewAway)) throw e;
+      setAway(e.why);
+    }
+  }, []);
   // Open the game with its stored review. A review that finishes later arrives through the reviews store.
   useEffect(() => {
     if (!game) return;
@@ -68,19 +81,17 @@ export function ReviewScreen({ id }: { id: string }) {
       if (useSettings.getState().autoReview) useReviews.getState().start(game.id);
       return;
     }
-    if (game.review.state !== 'done') return;
-    void openReview(game).then((r) => {
-      if (r && useSession.getState().game?.id === game.id) useSession.getState().setReview(r);
-    });
-  }, [game]);
+    if (game.review.state === 'done') void fetchReview(game);
+  }, [game, fetchReview]);
   useEffect(() => () => useSession.getState().close(), []);
   if (loaded && !game)
     return <Empty main title="Game not found" action={<button type="button" className="btn btn-solid" onClick={() => navigate({ screen: 'games' })}>Your games</button>}>It may have been deleted from this browser.</Empty>;
   if (!game || !open) return <p className="p-8 text-muted">Opening the game</p>;
-  return <OpenGame game={game} pending={state === 'done'} />;
+  return <OpenGame game={game} waiting={state !== 'done' ? null : away ? <AwayPanel why={away} onAgain={() => void fetchReview(game)} onReview={() => useReviews.getState().start(game.id)} /> : <p className="p-4 text-muted">Opening the review</p>} />;
 }
 
-function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
+/** `waiting` stands in the place of a finished review until that is here. */
+function OpenGame({ game, waiting }: { game: GameRecord; waiting: ReactNode }) {
   const session = useSession();
   const settings = useSettings();
   const solver = useSolver();
@@ -89,6 +100,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
   const retrying = mode === 'retry' && solver.exercise !== null;
   const { fen, lastMove } = boardView(session);
   const live = useLive(fen, { enabled: variation !== null });
+  const reviewing = useReviews((s) => game.id in s.jobs);
   const index = ply - 1;
   const move = review?.moves[index];
   const [sharing, setSharing] = useState(false);
@@ -162,7 +174,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
         </div>
       )}
       {sharing && <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />}
-      {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : pending ? <p className="p-4 text-muted">Opening the review</p> : (
+      {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : waiting && !reviewing ? waiting : (
         <>
           {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : <ProgressPanel game={game} />}
           <div className="min-h-40 flex-1 overflow-hidden border-t border-line *:h-full flat:*:max-h-72"><MoveList game={game} review={null} ply={ply} onPick={session.goto} /></div>

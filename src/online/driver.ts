@@ -70,11 +70,9 @@ export function startDriver(): Driver {
     // The end of a session looks the same whether the password was changed or the account was deleted.
     if (standing === 'ended') await api.nameOf(user).catch((x: unknown) => { if (whyOf(x) === 'gone') standing = 'gone'; });
     useOnline.setState({ standing, progress: null });
-    if (standing === 'ended') {
-      writePass(space, null);
-      changeAccount(id, (a) => ({ ...a, online: { ...a.online!, ended: true } }));
-    }
-    return standing === 'ended' || standing === 'gone' || standing === 'newer' ? 'over' : 'failed';
+    if (standing === 'ended') writePass(space, null);
+    if (standing === 'ended' || standing === 'password') changeAccount(id, (a) => ({ ...a, online: { ...a.online!, ended: standing === 'ended' ? 'there' : a.online!.ended ?? 'here' } }));
+    return standing === 'ended' || standing === 'password' || standing === 'gone' || standing === 'newer' ? 'over' : 'failed';
   };
 
   let stopped = false;
@@ -99,7 +97,7 @@ export function startDriver(): Driver {
         return wentWrong(e);
       }
     };
-    const outcome = readPass(space) ? await (asked ? alone(name, work) : ifFree(name, work)) : wentWrong(new OnlineError('ended'));
+    const outcome = readPass(space) ? await (asked ? alone(name, work) : ifFree(name, work)) : wentWrong(new OnlineError('password'));
     hasLooked();
     return outcome;
   };
