@@ -231,7 +231,7 @@ function Finished(): ReactNode {
   const solved = first.filter((x) => x.result === 'good').length;
   const more = countPuzzles(matching(all, session.filter), Date.now());
   const title = useMemo(() => solved === first.length ? 'A clean sheet' : solved >= first.length / 2 ? 'Well trained' : 'Hard work, and worth it', [solved, first.length]);
-  const again = (filter: PuzzleFilter) => start(session.title, filter);
+  const again = (filter: PuzzleFilter) => start(session.title, filter, session.back);
   useKeys({ Escape: quit });
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">

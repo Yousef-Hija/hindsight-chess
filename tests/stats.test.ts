@@ -20,7 +20,7 @@ const NOW = new Date(2026, 4, 13, 12).getTime();
 const DAY = 86_400_000;
 const ALL: InsightFilter = { speed: 'any', color: 'any', days: null };
 
-const side = (over: Partial<SideDigest> = {}): SideDigest => ({ accuracy: 80, estimate: 1500, moves: 30, counts: {}, areas: {}, missed: {}, allowed: {}, habits: {}, rushed: 0, traps: [], ...over });
+const side = (over: Partial<SideDigest> = {}): SideDigest => ({ accuracy: 80, estimate: 1500, moves: 30, counts: {}, areas: {}, missed: {}, allowed: {}, habits: {}, men: {}, stages: [], rushed: 0, traps: [], ...over });
 let n = 0;
 interface Make { moves?: string; result?: GameResult; me?: ColorChar | null; daysAgo?: number; tc?: string; mine?: Partial<SideDigest>; theirs?: Partial<SideDigest>; early?: string }
 /** A game by the reader, reviewed when `mine` is given. */
@@ -45,6 +45,18 @@ describe('digest', () => {
       expect(phases.reduce((a, b) => a + b, 0)).toBe(mine.filter((m) => m.label !== 'forced').length);
     }
   });
+  it('counts moves and serious errors by piece and by part of the game', () => {
+    for (const c of ['w', 'b'] as const) {
+      const mine = review.moves.filter((m) => m.color === c);
+      const errors = mine.filter((m) => SERIOUS_ERRORS.has(m.label));
+      const total = (cells: [number, number][]) => cells.reduce(([a, b], [n, e]) => [a + n, b + e], [0, 0]);
+      expect(total(Object.values(d.sides[c].men))).toEqual([mine.length, errors.length]);
+      expect(total(d.sides[c].stages)).toEqual([mine.length, errors.length]);
+      expect(d.sides[c].stages[0][0]).toBe(10);
+      expect(d.sides[c].men.q![0]).toBe(mine.filter((m) => m.san.startsWith('Q')).length);
+      expect(d.sides[c].men.k![0]).toBe(mine.filter((m) => /^[KO]/.test(m.san)).length);
+    }
+  });
   it('remembers traps and the labels of the first moves', () => {
     expect(d.sides.b.traps).toEqual([{ index: 61, san: 'Qf8', sprung: true }]);
     expect(d.sides.w.traps).toEqual([]);
@@ -52,7 +64,7 @@ describe('digest', () => {
     expect(earlyLabel(d, 60)).toBeNull();
   });
   it('is small, and knows when it is out of date', () => {
-    expect(JSON.stringify(d).length).toBeLessThan(1600);
+    expect(JSON.stringify(d).length).toBeLessThan(2000);
     expect(isCurrent(d)).toBe(true);
     expect(isCurrent({ ...d, version: 0 })).toBe(false);
     expect(isCurrent({ ...d, rules: -1 })).toBe(false);
@@ -211,7 +223,7 @@ describe('findings', () => {
   });
   it('compares time controls and mentions rushed errors', () => {
     const list = myGames([make({ tc: '60+0', moves: 'e4 {[%clk 0:00:59]} e5 {[%clk 0:00:58]} Nf3', mine: { moves: 100, counts: { blunder: 6 }, rushed: 3 } }), make({ tc: '600+0', mine: { moves: 100, counts: { blunder: 1 } } })], ALL, NOW);
-    expect(blunderFinding(blunderRows(list))).toBe('You blunder most in bullet games: 6.0 in 100 moves, against 1.0 in rapid. There, 50% of your errors came with little time left.');
+    expect(blunderFinding(blunderRows(list))).toBe('You blunder most in bullet: 6.0 in 100 moves, against 1.0 in rapid. 50% of your errors in bullet came with little time left.');
     expect(blunderFinding(blunderRows(list.slice(1)))).toBe('About 1.0 blunders in every 100 moves.');
     // Without clock times nothing is known about rushing.
     expect(blunderRows(list).map((r) => r.rushed)).toEqual([0.5, null]);

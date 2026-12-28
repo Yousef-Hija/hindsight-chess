@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState 
 import { useAccounts } from '@/store/accounts';
 import { unpack } from '@/store/arrival';
 import { useLibrary } from '@/store/library';
+import { useProfile } from '@/store/profile';
 import { navigate, useRoute, type ScreenName } from '@/store/route';
 import { useSettings } from '@/store/settings';
 import { useTraining } from '@/store/training';
@@ -21,12 +22,13 @@ import { GamesScreen } from './screens/GamesScreen';
 import { ImportScreen } from './screens/ImportScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 
-/** `more` marks the screens that a phone keeps behind its menu button. */
+/** `more` marks the screens that a phone keeps behind its menu button, upright or sideways. */
 const NAV: { screen: ScreenName; label: string; more?: boolean }[] = [
   { screen: 'games', label: 'Games' },
   { screen: 'play', label: 'Play' },
   { screen: 'puzzles', label: 'Puzzles' },
   { screen: 'insights', label: 'Insights' },
+  { screen: 'plan', label: 'My plan', more: true },
   { screen: 'openings', label: 'Openings', more: true },
   { screen: 'analysis', label: 'Analysis', more: true },
   { screen: 'preferences', label: 'Options', more: true },
@@ -46,15 +48,16 @@ const EndgameScreen = lazy(() => import('./screens/EndgameScreen'));
 const DrillScreen = lazy(() => import('./screens/DrillScreen'));
 const TrainScreen = lazy(() => import('./screens/TrainScreen'));
 const InsightsScreen = lazy(() => import('./screens/InsightsScreen'));
+const PlanScreen = lazy(() => import('./screens/PlanScreen'));
 const OpeningsScreen = lazy(() => import('./screens/OpeningsScreen'));
 
 const NAV_ITEM = 'flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[0.74rem] font-semibold text-muted hover:text-ink aria-[current=page]:text-ink tabs:min-h-14 '
-  + 'side:flex-none side:rounded-md side:py-2 side:hover:bg-raised side:aria-[current=page]:bg-raised short:gap-0 short:py-1 short:text-[0.7rem] short:leading-tight '
+  + 'side:flex-none side:rounded-md side:py-2 side:hover:bg-raised side:aria-[current=page]:bg-raised short:py-1.5 short:text-[0.72rem] short:leading-tight '
   + 'menu:flex-row menu:justify-start menu:gap-3 menu:px-2.5 menu:py-[0.33rem] menu:text-[0.92rem] menu:text-ink';
 
 const NavIcon = ({ screen }: { screen: ScreenName }) => {
   const art = NAV_ART[screen];
-  return art ? <NavArt svg={art} className="short:size-5.5" /> : <Icon name="gear" size={24} className="m-px text-faint short:m-0 short:size-5.5" />;
+  return art ? <NavArt svg={art} /> : <Icon name="gear" size={24} className="m-px text-faint" />;
 };
 
 function Screen() {
@@ -73,6 +76,7 @@ function Screen() {
     case 'drill': return <DrillScreen />;
     case 'train': return <TrainScreen />;
     case 'insights': return <InsightsScreen />;
+    case 'plan': return <PlanScreen />;
     case 'openings': return <OpeningsScreen />;
     case 'preferences': return <OptionsScreen />;
   }
@@ -113,7 +117,8 @@ function Frame() {
   useEffect(() => {
     void load();
     void useTraining.getState().load();
-    void unpack();
+    // New games of the linked account, unless the last look was just now.
+    void unpack().then(() => useProfile.getState().refresh());
   }, [load]);
   // In braces, because newer browsers return a promise here, which React would take for a clean-up.
   useLayoutEffect(() => { main.current?.scrollTo(0, 0); }, [screen, id, who]);
@@ -121,21 +126,21 @@ function Frame() {
   return (
     <div className={`${FRAME} flex-col-reverse side:flex-row`}>
       <PieceSprites />
-      <nav aria-label="Main" className={`${screen === 'review' ? 'hidden side:flex' : 'flex'} shrink-0 bg-panel tabs:border-t tabs:border-line side:w-[84px] side:flex-col side:gap-0.5 side:px-1.5 side:pb-2 short:w-[72px] short:overflow-y-auto short:[scrollbar-width:none] menu:w-[9.4rem] menu:px-2`}>
+      <nav aria-label="Main" className={`${screen === 'review' ? 'hidden side:flex' : 'flex'} shrink-0 bg-panel tabs:border-t tabs:border-line side:w-[84px] side:flex-col side:gap-0.5 side:px-1.5 side:pb-2 short:w-[72px] short:pt-1.5 short:overflow-y-auto short:[scrollbar-width:none] menu:w-[9.4rem] menu:px-2`}>
         <button type="button" onClick={() => navigate({ screen: 'games' })} className="hidden items-center justify-center pt-3 pb-3 side:flex short:hidden menu:justify-start menu:gap-1.5 menu:pt-3.5 menu:pb-4" aria-label="Hindsight, your games">
           <Logo size={38} className="menu:-ml-0.5" />
           <span className="hidden font-display text-[1.32rem] leading-none font-extrabold tracking-tight menu:block">Hindsight</span>
         </button>
         {NAV.map((n) => (
           <Fragment key={n.screen}>
-            {n.screen === 'preferences' && <AccountButton current={current === 'account'} size={26} className={`${NAV_ITEM} mt-auto hidden side:flex`} />}
-            <button type="button" onClick={() => navigate({ screen: n.screen })} aria-current={current === n.screen ? 'page' : undefined} className={`${NAV_ITEM} ${n.more ? 'hidden side:flex' : 'flex'}`}>
+            {n.screen === 'preferences' && <AccountButton current={current === 'account'} size={26} className={`${NAV_ITEM} mt-auto hidden side:flex short:hidden`} />}
+            <button type="button" onClick={() => navigate({ screen: n.screen })} aria-current={current === n.screen ? 'page' : undefined} className={`${NAV_ITEM} ${n.more ? 'hidden side:flex short:hidden' : 'flex'}`}>
               <NavIcon screen={n.screen} />
               {n.label}
             </button>
           </Fragment>
         ))}
-        <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-current={current === 'account' || NAV.some((n) => n.more && n.screen === current) ? 'page' : undefined} className={`${NAV_ITEM} flex side:hidden`}>
+        <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-current={current === 'account' || NAV.some((n) => n.more && n.screen === current) ? 'page' : undefined} className={`${NAV_ITEM} flex side:hidden short:flex`}>
           <Icon name="list" size={24} className="m-px" />
           More
         </button>
@@ -144,7 +149,7 @@ function Frame() {
       {shortcuts && <ShortcutsDialog screen={screen} onClose={() => showShortcuts(false)} />}
       {menu && (
         <Dialog title="More" onClose={() => setMenu(false)}>
-          <ul className="grid gap-2">
+          <ul className="grid gap-2 short:grid-cols-2">
             <li><AccountButton current={current === 'account'} size={26} className="btn btn-lg w-full justify-start!" onClick={() => setMenu(false)} /></li>
             {NAV.filter((n) => n.more).map((n) => (
               <li key={n.screen}><button type="button" className="btn btn-lg w-full justify-start!" onClick={() => { setMenu(false); navigate({ screen: n.screen }); }}><NavIcon screen={n.screen} />{n.label}</button></li>

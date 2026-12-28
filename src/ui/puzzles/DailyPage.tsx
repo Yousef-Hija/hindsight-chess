@@ -3,7 +3,7 @@ import { dailyId, dailyResults, dailyStreak, dateOf, dayNumber } from '@/core/pu
 import type { RatedPuzzle } from '@/core/puzzles/pack';
 import type { PuzzleIndex } from '@/core/puzzles/shelf';
 import { usePractice } from '@/store/practice';
-import type { Route } from '@/store/route';
+import { navigate, type Route } from '@/store/route';
 import { useRun } from '@/store/run';
 import { shelf } from '@/workers/puzzles';
 import { Board } from '@/ui/board/Board';
@@ -33,6 +33,14 @@ export function useDaily(index: PuzzleIndex | null, day: number): RatedPuzzle | 
 
 export const startDaily = (puzzle: RatedPuzzle, day: number, back: Route): void =>
   useRun.getState().start({ mode: 'daily', title: 'Puzzle of the day', back, puzzles: [puzzle], day });
+
+/** Reads today's puzzle and starts it. When that doesn't work, the page of the daily puzzle is the place to go. */
+export async function solveDaily(back: Route): Promise<void> {
+  const day = dayNumber(Date.now());
+  const puzzle = await shelf.index().then(async ({ days }) => days?.length ? (await shelf.read('daily')).find((p) => p.id === dailyId(days, day)) : undefined).catch(() => undefined);
+  if (puzzle) startDaily(puzzle, day, back);
+  else navigate(HERE);
+}
 
 export function DailyPage({ index }: { index: PuzzleIndex | null }) {
   const today = dayNumber(Date.now());

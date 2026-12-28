@@ -10,9 +10,18 @@ import type { GameReview, MoveReview, SkillArea } from '../review/types';
 import type { ColorChar } from '../types';
 
 /** Bump when the shape or meaning changes: digests are then rebuilt from the stored reviews. */
-export const DIGEST_VERSION = 2;
+export const DIGEST_VERSION = 3;
 /** Moves whose labels the opening explorer shows. */
 export const EARLY_PLIES = 40;
+
+/** The piece that moved. Castling is a move of the king. */
+export const MEN = ['p', 'n', 'b', 'r', 'q', 'k'] as const;
+export type Man = (typeof MEN)[number];
+const manOf = (san: string): Man => (/^[NBRQK]/.test(san) ? (san[0].toLowerCase() as Man) : san.startsWith('O') ? 'k' : 'p');
+
+/** Parts of the game: moves 1 to 10, 11 to 20, 21 to 30, 31 to 40, and all later ones. */
+export const STAGE_NAMES = ['1 to 10', '11 to 20', '21 to 30', '31 to 40', '41 and later'] as const;
+const stageOf = (index: number): number => Math.min(STAGE_NAMES.length - 1, Math.floor(index / 20));
 
 export interface TrapNote {
   index: number;
@@ -31,6 +40,9 @@ export interface SideDigest {
   missed: Partial<Record<Theme, number>>;
   allowed: Partial<Record<Theme, number>>;
   habits: Partial<Record<Theme, number>>;
+  /** Moves and serious errors, by the piece that moved and by the part of the game. */
+  men: Partial<Record<Man, [moves: number, errors: number]>>;
+  stages: [moves: number, errors: number][];
   /** Errors made short of time. */
   rushed: number;
   traps: TrapNote[];
@@ -59,7 +71,7 @@ function sideDigest(review: GameReview, color: ColorChar): SideDigest {
   const out: SideDigest = {
     accuracy: round(side.accuracy), estimate: side.estimatedRating, moves: mine.length,
     counts: Object.fromEntries(Object.entries(side.counts).filter(([, n]) => n)) as SideDigest['counts'],
-    areas: {}, missed: {}, allowed: {}, habits: {},
+    areas: {}, missed: {}, allowed: {}, habits: {}, men: {}, stages: STAGE_NAMES.map(() => [0, 0]),
     rushed: mine.filter((m) => m.timePressure && ERROR_LABELS.has(m.label)).length,
     traps: mine.filter((m) => m.label === 'tricky' && m.trap).map((m) => ({ index: m.index, san: m.san, sprung: m.trap!.sprung })),
   };
@@ -67,7 +79,13 @@ function sideDigest(review: GameReview, color: ColorChar): SideDigest {
     if (moves.length) out.areas[area] = [round(accuracyOf(moves)), moves.length];
   }
   for (const m of mine) {
-    if (!SERIOUS_ERRORS.has(m.label)) continue;
+    const serious = SERIOUS_ERRORS.has(m.label);
+    const man = (out.men[manOf(m.san)] ??= [0, 0]);
+    for (const cell of [man, out.stages[stageOf(m.index)]]) {
+      cell[0]++;
+      cell[1] += Number(serious);
+    }
+    if (!serious) continue;
     const { theme, about } = diagnose(review, m.index);
     bump(about === 'missed' ? out.missed : about === 'allowed' ? out.allowed : out.habits, theme);
   }

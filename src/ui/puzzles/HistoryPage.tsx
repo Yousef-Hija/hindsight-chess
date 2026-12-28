@@ -27,21 +27,32 @@ const REST = 'var(--button)';
 const share = (a: number, b: number): string => (b ? `${Math.round((100 * a) / b)}%` : 'None');
 
 export function HistoryPage() {
-  const { log, rating } = usePractice();
-  const [now] = useState(() => Date.now());
+  const log = usePractice((s) => s.log);
   if (!log.length)
     return (
       <div className="mx-auto max-w-3xl px-4 py-4 md:py-7"><BackTo to={{ screen: 'puzzles' }}>All puzzles</BackTo>
         <Empty main title="No results yet" action={<button type="button" className="btn btn-solid btn-lg" onClick={() => navigate({ screen: 'puzzles' })}>Pick a puzzle</button>}>Solve a few puzzles. This page then shows your rating over time and which themes need work.</Empty></div>
     );
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-4 md:py-7">
+      <BackTo to={{ screen: 'puzzles' }}>All puzzles</BackTo>
+      <h1 className="mt-1 mb-4 text-3xl md:text-4xl">My results</h1>
+      <PuzzleStats />
+      <Latest log={log} />
+    </div>
+  );
+}
+
+/** The numbers and charts about puzzles. The statistics show them as well. */
+export function PuzzleStats() {
+  const { log, rating } = usePractice();
+  const [now] = useState(() => Date.now());
   const good = log.filter((s) => s.result === 'good').length;
   const act = activity(log, now);
   const hardest = Math.max(0, ...log.filter((s) => s.result === 'good').map((s) => s.rating));
   return (
-    <div className="mx-auto max-w-6xl px-4 py-4 md:py-7">
-      <BackTo to={{ screen: 'puzzles' }}>All puzzles</BackTo>
-      <h1 className="mt-1 text-3xl md:text-4xl">My results</h1>
-      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {([['Rating', String(Math.round(rating.value)), levelOf(rating.value).name], ['Solved', share(good, log.length), `${good.toLocaleString('en')} of ${log.length.toLocaleString('en')}`], ['Days in a row', String(act.streak), act.streak ? 'keep going' : 'start today'], ['This week', String(act.week), 'puzzles'], ['Hardest solved', hardest ? String(hardest) : 'None', hardest ? levelOf(hardest).name : '']] as const).map(([name, value, note]) => (
           <div key={name} className="panel px-4 py-3 last:max-lg:col-span-2"><dt className="text-sm font-semibold text-muted">{name}</dt><dd className="num mt-0.5 text-[1.9rem] leading-tight font-bold">{value}</dd><dd className="text-sm text-muted">{note}</dd></div>
         ))}
@@ -52,8 +63,7 @@ export function HistoryPage() {
         <LevelsCard log={log} />
         <ThemesCard log={log} own={rating.value} />
       </div>
-      <Latest log={log} />
-    </div>
+    </>
   );
 }
 
@@ -82,7 +92,8 @@ function Columns({ items }: { items: { key: string; label: string; n: number; so
             {x.n > x.solved && <span className="rounded-t-[4px]" style={{ height: `${((x.n - x.solved) / most) * 100}%`, background: REST }} />}
             {x.solved > 0 && <span className={x.n === x.solved ? 'rounded-t-[4px]' : ''} style={{ height: `${(x.solved / most) * 100}%`, background: GOOD }} />}
           </span>
-          <span className="num mt-1 h-5 text-sm whitespace-nowrap text-muted">{x.label}</span>
+          {/* Two words stand below each other on a phone. All labels are equally high, so the bars stay on one line. */}
+          <span className={`num mt-1 text-center text-sm text-muted ${items.length > 8 ? 'h-5 whitespace-nowrap' : 'h-10 sm:h-5'}`}>{x.label}</span>
           <span aria-hidden="true" className="pointer-events-none absolute bottom-full z-20 hidden rounded-lg border border-line bg-panel px-2.5 py-1.5 text-sm whitespace-nowrap shadow-panel group-first:left-0 group-last:right-0 group-hover:block group-focus:block">{x.detail}</span>
         </li>
       ))}

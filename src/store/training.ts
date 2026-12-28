@@ -6,6 +6,7 @@ import { buildSession, mergePuzzles, puzzlesFrom, type Puzzle, type PuzzleFilter
 import { isNew, schedule, type Grade } from '@/core/training/schedule';
 import type { GameRecord } from '@/core/types';
 import { getDb } from '@/db/db';
+import { redirect, type Route } from './route';
 
 export interface SessionItem {
   puzzle: Puzzle;
@@ -20,6 +21,8 @@ export interface TrainingSession {
   filter: PuzzleFilter;
   items: SessionItem[];
   at: number;
+  /** Where the end leads. Without it, to the page where sessions are chosen. */
+  back?: Route;
 }
 
 interface TrainingState {
@@ -33,7 +36,7 @@ interface TrainingState {
   forget: (gameIds: string[]) => void;
   /** Schedules a puzzle after an answer. Unknown ids are ignored, so Retry can call it for any mistake. */
   record: (puzzleId: string, grade: Grade) => void;
-  start: (title: string, filter: PuzzleFilter) => boolean;
+  start: (title: string, filter: PuzzleFilter, back?: Route) => boolean;
   /** Stores the first result of the current puzzle. */
   finish: (grade: Grade) => void;
   next: () => void;
@@ -81,10 +84,10 @@ export const useTraining = create<TrainingState>((set, get) => ({
       await db.put('attempts', answer.id, answer);
     });
   },
-  start: (title, filter) => {
+  start: (title, filter, back) => {
     const picked = buildSession(get().puzzles, Date.now(), filter);
     if (!picked.length) return false;
-    set({ session: { title, filter, at: 0, items: picked.map((puzzle) => ({ puzzle, result: null, repeat: false })) } });
+    set({ session: { title, filter, back, at: 0, items: picked.map((puzzle) => ({ puzzle, result: null, repeat: false })) } });
     return true;
   },
   finish: (grade) => {
@@ -98,5 +101,9 @@ export const useTraining = create<TrainingState>((set, get) => ({
     set({ session: { ...s, items } });
   },
   next: () => set((s) => (s.session ? { session: { ...s.session, at: s.session.at + 1 } } : s)),
-  quit: () => set({ session: null }),
+  quit: () => {
+    const back = get().session?.back;
+    set({ session: null });
+    if (back) redirect(back);
+  },
 }));

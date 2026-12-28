@@ -7,6 +7,8 @@ import { scoreOf } from './explorer';
 import { weakestPhase, type AreaRow, type BlunderRow, type Headline, type OpeningRow, type TacticRow, type TrapStats } from './insights';
 
 export const SPEED_NAMES: Record<SpeedClass, string> = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Classical', correspondence: 'Daily', unknown: 'No clock' };
+/** The same in the middle of a sentence. */
+export const IN_SPEED: Record<SpeedClass, string> = { bullet: 'in bullet', blitz: 'in blitz', rapid: 'in rapid', classical: 'in classical games', correspondence: 'in daily chess', unknown: 'in games without a clock' };
 export const AREA_NAMES: Record<SkillArea, string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame', tactics: 'Tactics', defense: 'Defense' };
 
 /** Smaller gaps than this between phases are noise. */
@@ -36,10 +38,10 @@ export function blunderFinding(rows: readonly BlunderRow[]): string {
   if (!rows.length) return 'Review some games to see your blunders here.';
   const most = rows.reduce((a, b) => (b.per100 > a.per100 ? b : a));
   const least = rows.reduce((a, b) => (b.per100 < a.per100 ? b : a));
-  const rush = most.rushed !== null && most.rushed >= 0.2 ? ` There, ${Math.round(most.rushed * 100)}% of your errors came with little time left.` : '';
+  const rush = most.rushed !== null && most.rushed >= 0.2 ? ` ${Math.round(most.rushed * 100)}% of your errors ${IN_SPEED[most.speed]} came with little time left.` : '';
   if (!most.blunders) return 'No blunders in these games.';
   if (rows.length === 1 || most.per100 - least.per100 < 0.3) return `About ${most.per100.toFixed(1)} blunders in every 100 moves.${rush}`;
-  return `You blunder most in ${SPEED_NAMES[most.speed].toLowerCase()} games: ${most.per100.toFixed(1)} in 100 moves, against ${least.per100.toFixed(1)} in ${SPEED_NAMES[least.speed].toLowerCase()}.${rush}`;
+  return `You blunder most ${IN_SPEED[most.speed]}: ${most.per100.toFixed(1)} in 100 moves, against ${least.per100.toFixed(1)} ${IN_SPEED[least.speed]}.${rush}`;
 }
 
 export function tacticFinding(rows: readonly TacticRow[]): string {

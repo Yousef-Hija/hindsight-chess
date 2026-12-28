@@ -13,7 +13,9 @@ import { evalCache } from '@/workers/services';
 import { ARRIVAL_KEY, MAX_NAME, useAccounts } from './accounts';
 import { mergeFeats, useFeats, type Feat } from './feats';
 import { useLibrary } from './library';
+import { MINUTES, PLAN_KEY, usePlan, type StoredPlan } from './plan';
 import { RATING_KEY, usePractice, type DrillRun, type Mix, type StoredRating } from './practice';
+import { useProfile, type Link } from './profile';
 import { useReviews } from './reviews';
 import { useSession } from './session';
 import { knownSettings, useSettings, type SettingsData } from './settings';
@@ -37,6 +39,9 @@ export interface Backup {
   rating: StoredRating | null;
   /** Results of problems and endgames. */
   feats: Feat[];
+  /** The linked account on Chess.com. Its games are read again from there. */
+  chesscom: Pick<Link, 'name' | 'add' | 'review'> | null;
+  plan: StoredPlan | null;
 }
 
 const all = <T>(list: unknown, ok: (x: T) => boolean): T[] => {
@@ -54,7 +59,7 @@ const isOutcome = (v: unknown): boolean => v === 'good' || v === 'help' || v ===
 const areNumbers = (...list: unknown[]): boolean => list.every((v) => typeof v === 'number' && Number.isFinite(v));
 
 export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: string }> {
-  await Promise.all([useLibrary.getState().load(), useTraining.getState().load(), usePractice.getState().load(), useFeats.getState().load()]);
+  await Promise.all([useLibrary, useTraining, usePractice, useFeats, useProfile, usePlan].map((s) => s.getState().load()));
   const { games } = useLibrary.getState();
   const { puzzles, log } = useTraining.getState();
   const db = await getDb();
@@ -81,7 +86,14 @@ export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: 
   }
   parts.push('],"feats":[');
   add([...useFeats.getState().feats.values()], true);
-  parts.push(`],"rating":${JSON.stringify(practice.placed ? { rating: practice.rating, placed: true } : null)}}`);
+  const { link } = useProfile.getState();
+  const { minutes, week, past, goal } = usePlan.getState();
+  const rest = {
+    rating: practice.placed ? { rating: practice.rating, placed: true } : null,
+    chesscom: link && { name: link.name, add: link.add, review: link.review },
+    plan: week || goal ? { minutes, week, past, goal } : null,
+  };
+  parts.push(`],${JSON.stringify(rest).slice(1)}`);
   const plain = new Blob(parts, { type: 'application/json' });
   const day = new Date(now);
   const name = `hindsight-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.json`;
@@ -93,6 +105,12 @@ export async function makeBackup(now = Date.now()): Promise<{ blob: Blob; name: 
 function ownerOf(raw: unknown): Backup['owner'] {
   const { name, face } = (raw ?? {}) as { name?: unknown; face?: unknown };
   return isText(name) && name.length <= MAX_NAME ? { name, face: knownFace(face) } : null;
+}
+
+function planOf(raw: unknown): StoredPlan | null {
+  const isWeek = (w: StoredPlan['week']): boolean => w === null || (areNumbers(w.from, w.minutes) && w.focus.every((f) => isText(f.id) && isText(f.title) && isText(f.text)) && w.tasks.every((t) => isText(t.id) && isText(t.kind) && areNumbers(t.goal)));
+  const isGoal = (g: StoredPlan['goal']): boolean => g === null || (isText(g.line) && areNumbers(g.rating, g.start, g.at));
+  return all<StoredPlan>([raw], (p) => (MINUTES as readonly number[]).includes(p.minutes) && isWeek(p.week) && isGoal(p.goal) && p.past.every((x) => areNumbers(x.from, x.to, x.done, x.of, x.share) && x.focus.every(isText)))[0] ?? null;
 }
 
 /** Reads a backup, leaving out anything damaged. Throws with a sentence for the reader. */
@@ -127,6 +145,8 @@ export async function readBackup(file: Blob): Promise<Backup> {
     mixes: all<Mix>(data.mixes, (m) => isText(m.id) && isText(m.name) && m.themes.every(isTheme) && areNumbers(m.at, m.from, m.to, m.count, m.seconds)),
     rating: all<StoredRating>([data.rating], (r) => areNumbers(r.rating.value, r.rating.deviation, r.rating.at, r.rating.n))[0] ?? null,
     feats: all<Feat>(data.feats, (f) => isText(f.id) && isOutcome(f.best) && isOutcome(f.last) && areNumbers(f.n, f.at, f.ms, f.solvedAt ?? 0)),
+    chesscom: all<NonNullable<Backup['chesscom']>>([data.chesscom], (c) => isText(c.name)).map((c) => ({ name: c.name, add: c.add !== false, review: c.review === true }))[0] ?? null,
+    plan: planOf(data.plan),
   };
 }
 
@@ -153,9 +173,15 @@ export async function restoreBackup(b: Backup, withSettings: boolean): Promise<{
   await db.putMany('attempts', answers.map((a) => [a.id, a]));
   if (withSettings) useSettings.getState().set({ ...b.settings, usernames: [...new Set([...useSettings.getState().usernames, ...(b.settings.usernames ?? [])])] });
   const solved = (await restorePractice(b)) + (await restoreFeats(b));
+  await usePlan.getState().load();
+  if (b.plan && !usePlan.getState().week) {
+    await db.put('meta', PLAN_KEY, b.plan);
+    await usePlan.getState().reload();
+  }
   useLibrary.setState({ loaded: false, games: [] });
   useTraining.setState({ loaded: false, puzzles: [], log: [] });
   await Promise.all([useLibrary.getState().load(), useTraining.getState().load()]);
+  if (b.chesscom) await useProfile.getState().adopt(b.chesscom);
   return { games: added, reviews: taken.length, puzzles: solved };
 }
 
@@ -206,12 +232,13 @@ export async function clearEvaluations(): Promise<void> {
 export async function deleteEverything(): Promise<void> {
   useReviews.getState().cancelAll();
   useSession.getState().close();
+  await useProfile.getState().disconnect();
   const db = await getDb();
   await clearEvaluations();
   for (const store of ['games', 'reviews', 'puzzles', 'attempts', 'solves', 'runs', 'mixes', 'feats', 'archives', 'meta'] as const) await db.clear(store);
   useLibrary.setState({ games: [] });
   useTraining.setState({ puzzles: [], log: [], session: null });
-  await Promise.all([usePractice.getState().reload(), useFeats.getState().reload()]);
+  await Promise.all([usePractice.getState().reload(), useFeats.getState().reload(), usePlan.getState().reload()]);
   useSettings.getState().set({ usernames: [], strangersUntil: 0 });
 }
 

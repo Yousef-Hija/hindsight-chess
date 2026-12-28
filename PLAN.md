@@ -29,7 +29,12 @@ src/
     review/    expected points, sacrifices, traps, classify, scores, phases, runner
     coach/     detectors, personalities, sentences, game story
     training/  puzzles, spaced repetition
-    stats/     dashboard numbers, opening tree
+    puzzles/   packed puzzles, themes, ratings, drills
+    problems/  composed problems: rules, pieces, solver
+    endgames/  endings, exact tables for small ones
+    profile/   what Chess.com tells about a player
+    stats/     a short account of every game, statistics, the sentences beside the charts, opening tree
+    plan/      what stands out, the week, the goal
   workers/     Stockfish, Maia and the GIF encoder off the main thread
   db/          IndexedDB
   store/       Zustand stores, backup
@@ -186,6 +191,38 @@ compared with the usual accuracy $U$ of players with the same overall accuracy $
 
 A summary of about 0.8 KB is stored with each reviewed game, so the dashboard never has to load whole reviews. The opening
 explorer finds games by position, so different move orders meet: 5,000 games take 0.8 s once and 13 ms per position after that.
+
+## Statistics from every game
+
+A review takes the engine a minute or more, so statistics that need one would rest on a handful of games. Most of what they tell doesn't
+need an engine: `briefOf` reads a game once and keeps about 0.45 KB of it, such as the result and how it came about, ratings, opening, the biggest
+lead in material that lasted for two moves, castling, the kind of endgame, and the clock. 1,000 games take about a second, two thirds of it for reading
+the PGN. Months that are over are never read again.
+
+- **What the ratings promise.** A score means little without the opponents. The expected share of the points against a rating $R_{\text{opp}}$ is
+  $E = \frac{1}{1 + 10^{(R_{\text{opp}} - R) / 400}}$, and openings, endgames and opponents are measured by the distance to it.
+- **What is usual.** Leads that are won, losses in checkmate, games lost on time, early castling and more were measured on 78,263 rated games of the
+  Lichess database (October 2026), in nine steps of rating, by the code that also reads the reader's games. Chess.com ratings are moved to that scale first:
+  $R' = R + \max(0, \min(350, 0.2 \cdot (2500 - R)))$.
+- **What is chance.** The points of one game spread by about $0.47$ around the mean. A difference $d$ between groups of $n_a$ and $n_b$ games weighs
+  $w = \frac{d}{0.47 \cdot \sqrt{1 / n_a + 1 / n_b}}$. For two groups a sentence calls it a difference from $w = 1.5$ on. The best and the worst of $g$ groups are further apart by chance
+  alone, so there it takes $w = 1.5 + 0.62 \cdot \ln(g - 1)$. A simulation gave the numbers: each lets chance through one time in eight.
+- **Errors by piece and by part of the game** come from reviews. For everybody, moves with the queen go wrong $1.31$ times as often as the average move, and
+  moves 11 to 20 even $1.5$ times. So each group is compared with its usual share of the errors, measured on the same 278 sides as above.
+
+## The plan
+
+Each finding compares one number of the reader with what is usual at this level, or with what the ratings promise, and says roughly how many points in
+100 games there are to gain: the gap, times how often it matters, times $\frac{n}{n + 20}$ for how much $n$ games can say. Differences smaller than what chance does
+are left out. One point more in 100 even games is worth about 7 Elo, which gives the estimate beside each point.
+
+- **Three points for a week**, the ones with the most to gain, each of another kind as long as there is one. What was the focus last week counts $0.7$ times
+  as much, so others get a turn. General advice, such as practising daily, only fills gaps.
+- **Tasks that count by themselves.** They are measured by the logs of puzzles, reviews, endings and games since the week began, so nothing has to be ticked off.
+- **A list for each day**, worked out from what was done before midnight. It stays the same all day, and starts with what is furthest behind.
+- **The goal** follows the straight line through the ratings of the last 90 days. With less than three weeks of games, or less than 3 points a month, no date is named.
+
+The findings of the day are shown next to the numbers of the start, so progress is visible while the week goes on.
 
 ## Puzzles
 

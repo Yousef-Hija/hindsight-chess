@@ -3,7 +3,7 @@ import { latest, type ThemeResult } from '@/core/puzzles/log';
 import type { RatedPuzzle } from '@/core/puzzles/pack';
 import { countIn, type PuzzleQuery } from '@/core/puzzles/shelf';
 import { usePractice } from '@/store/practice';
-import { navigate, type Route } from '@/store/route';
+import { navigate, useCameFrom, type Route } from '@/store/route';
 import { openPuzzle, useRun } from '@/store/run';
 import { shelf } from '@/workers/puzzles';
 import { Board } from '@/ui/board/Board';
@@ -14,9 +14,11 @@ import { timeText } from './words';
 
 const SAMPLES = 8;
 
-export const BackTo = ({ to, children }: { to: Route; children: ReactNode }) => (
-  <button type="button" className="btn btn-quiet -ml-3" onClick={() => navigate(to)}><Icon name="back" size={18} />{children}</button>
-);
+/** The way out of a page: to its usual place, or to where the reader came from. */
+export function BackTo({ to, children }: { to: Route; children: ReactNode }) {
+  const from = useCameFrom();
+  return <button type="button" className="btn btn-quiet -ml-3" onClick={() => navigate(from?.back ?? to)}><Icon name="back" size={18} />{from?.name ?? children}</button>;
+}
 
 interface Props {
   title: string;

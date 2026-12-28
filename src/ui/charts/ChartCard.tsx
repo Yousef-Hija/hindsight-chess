@@ -11,18 +11,18 @@ export function ChartCard({ title, finding, table, legend, className = '', child
   const [asTable, setAsTable] = useState(false);
   return (
     <section className={`panel flex flex-col p-4 sm:p-5 ${className}`} aria-label={title}>
-      <header className="flex items-start gap-3">
-        <div className="flex-1">
-          <h2 className="text-lg">{title}</h2>
-          <p className="mt-1 text-muted">{finding}</p>
+      <header>
+        <div className="flex items-start gap-3">
+          <h2 className="flex-1 text-lg">{title}</h2>
+          <button type="button" className="btn btn-quiet -my-1 min-h-9! px-2.5! text-sm" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}><Icon name={asTable ? 'insights' : 'list'} size={17} />{asTable ? 'Chart' : 'Table'}</button>
         </div>
-        <button type="button" className="btn btn-quiet min-h-9! px-2.5! text-sm" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}><Icon name={asTable ? 'insights' : 'list'} size={17} />{asTable ? 'Chart' : 'Table'}</button>
+        <p className="mt-1.5 max-w-prose text-muted">{finding}</p>
       </header>
       <div className="mt-4 flex-1">
         {asTable ? (
           <div className="thin-scroll max-h-80 overflow-auto">
             <table className="w-full text-sm">
-              <thead><tr>{table.head.map((h, i) => <th key={h} scope="col" className={`sticky top-0 border-b border-line bg-panel py-1.5 font-semibold ${i ? 'pl-3 text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+              <thead><tr>{table.head.map((h, i) => <th key={h} scope="col" className={`sticky top-0 border-b border-line bg-panel py-1.5 font-semibold ${i ? 'pl-3 text-right' : 'min-w-24 text-left'}`}>{h}</th>)}</tr></thead>
               <tbody>
                 {table.rows.map((r, i) => (
                   <tr key={i} className="border-b border-line last:border-0">

@@ -6,10 +6,10 @@ import { coachScript } from '@/core/coach/comment';
 import type { GameReview, Score } from '@/core/review/types';
 import { graphPoints, phaseStarts, scoreAt } from '@/core/review/view';
 import type { GameRecord } from '@/core/types';
-import { openReview } from '@/store/derived';
+import { markSeen, openReview } from '@/store/derived';
 import { useLibrary } from '@/store/library';
 import { useReviews } from '@/store/reviews';
-import { navigate } from '@/store/route';
+import { navigate, useCameFrom } from '@/store/route';
 import { boardView, useSession, type Mode } from '@/store/session';
 import { useSettings, type DepthPreset } from '@/store/settings';
 import { useSolver } from '@/store/solver';
@@ -80,12 +80,15 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
   const settings = useSettings();
   const solver = useSolver();
   const { review, ply, mode, orientation, variation, tour } = session;
+  const from = useCameFrom();
   const retrying = mode === 'retry' && solver.exercise !== null;
   const { fen, lastMove } = boardView(session);
   const live = useLive(fen, { enabled: variation !== null });
   const index = ply - 1;
   const move = review?.moves[index];
   const [sharing, setSharing] = useState(false);
+  const shown = review !== null;
+  useEffect(() => { if (shown) void markSeen(game.id); }, [shown, game.id]);
   useAutoplay();
   useKeys({
     ArrowLeft: () => !retrying && session.step(-1),
@@ -144,7 +147,7 @@ function OpenGame({ game, pending }: { game: GameRecord; pending: boolean }) {
       }
     >
       <PanelHead art={REVIEW_ART} title="Game Review"
-        left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Back to games" title="Back to games" onClick={() => navigate({ screen: 'games' })}><Icon name="back" size={22} /></button>}
+        left={<button type="button" className="btn btn-quiet btn-icon" aria-label={from ? `Back to: ${from.name}` : 'Back to games'} title={from?.name ?? 'Back to games'} onClick={() => navigate(from?.back ?? { screen: 'games' })}><Icon name="back" size={22} /></button>}
         right={<>{review && <SpeechButton />}<button type="button" className="btn btn-quiet btn-icon" aria-label="Share" title="Share" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={20} /></button></>} />
       {review && (
         <div role="tablist" aria-label="Review" className="flex shrink-0 bg-head">

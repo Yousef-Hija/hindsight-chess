@@ -6,7 +6,7 @@ import { pieceName } from '@/core/problems/pieces';
 import { openAnalysis } from '@/store/analysis';
 import { endgameBoard, useEndgame } from '@/store/endgame';
 import { useFeats } from '@/store/feats';
-import { navigate, redirect } from '@/store/route';
+import { navigate, redirect, useCameFrom } from '@/store/route';
 import { Board, type SquareMark } from '@/ui/board/Board';
 import { BoardLayout } from '@/ui/common/BoardLayout';
 import { Says } from '@/ui/common/Coach';
@@ -25,7 +25,6 @@ import { timeText } from '@/ui/puzzles/words';
 import { THREAT_COLOR } from '@/ui/training/solverBoard';
 
 const HINT_COLOR = '#ffd22e';
-export const toEndings = () => navigate({ screen: 'puzzles', id: 'endgames' });
 
 /** One ending, by its id. */
 export default function EndgameScreen({ id }: { id: string }) {
@@ -59,9 +58,11 @@ function Play({ ending: e }: { ending: Ending }) {
   const next = () => navigate({ screen: 'endgame', id: nextEnding(e) });
   const analyse = () => s.start && openAnalysis(s.start.fen, e.side, s.steps.map((x) => x.uci));
   const onward = e.random ? s.another : next;
+  const from = useCameFrom();
+  const leave = () => navigate(from?.back ?? { screen: 'puzzles', id: 'endgames' });
   useKeys({
     h: s.ask, b: s.back, s: s.show, r: s.again, n: () => done && next(), ' ': () => (done ? onward() : phase === 'slip' && s.retry()), a: () => done && analyse(),
-    ArrowLeft: () => (done ? s.go(s.at - 1) : s.back()), ArrowRight: () => s.go(s.at + 1), ArrowUp: () => s.go(0), ArrowDown: () => s.go(s.steps.length), Escape: toEndings,
+    ArrowLeft: () => (done ? s.go(s.at - 1) : s.back()), ArrowRight: () => s.go(s.at + 1), ArrowUp: () => s.go(0), ArrowDown: () => s.go(s.steps.length), Escape: leave,
   });
 
   const { hint, hints, slip } = s;
@@ -73,7 +74,7 @@ function Play({ ending: e }: { ending: Ending }) {
       <Board fen={view.fen} orientation={e.side} lastMove={view.lastMove} label={phase === 'slip' && !s.error ? 'mistake' : done && s.at === s.steps.length && s.outcome !== 'bad' ? 'best' : null} marks={marks}
         arrows={reply ? [{ from: reply.uci.slice(0, 2), to: reply.uci.slice(2, 4), color: THREAT_COLOR }] : []} movable={phase === 'think' ? e.side : 'none'} onMove={s.play} onIllegal={() => playMove('illegal')} />
     }>
-      <PanelHead art={ART.endgames} title={e.name} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={toEndings}><Icon name="close" /></button>} />
+      <PanelHead art={ART.endgames} title={e.name} left={<button type="button" className="btn btn-quiet btn-icon" aria-label="Close" title="Close" onClick={leave}><Icon name="close" /></button>} />
       <div className="thin-scroll grid min-h-0 flex-1 content-start gap-3.5 p-4 roomy:overflow-y-auto">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <LevelTag rating={rating} spread={ENDING_SPREAD} estimate />
@@ -96,7 +97,8 @@ function Play({ ending: e }: { ending: Ending }) {
       <div className="flex flex-wrap gap-2 border-t border-line bg-panel p-3 flat:sticky flat:bottom-0 flat:z-10">
         {done ? (
           <>
-            <button type="button" className="btn btn-solid flex-1" onClick={onward}>{e.random ? 'Another position' : 'Next ending'}</button>
+            {from && <button type="button" className="btn btn-solid flex-1" onClick={leave}>{from.name}</button>}
+            <button type="button" className={`btn flex-1 ${from ? '' : 'btn-solid'}`} onClick={onward}>{e.random ? 'Another position' : 'Next ending'}</button>
             <button type="button" className="btn" onClick={s.again}><Icon name="refresh" size={17} />Again</button>
             <button type="button" className="btn btn-icon" aria-label="Analyse" title="Analyse" onClick={analyse}><NavArt svg={NAV_ART.analysis!} size={20} /></button>
           </>

@@ -59,4 +59,5 @@ export interface GameRecord {
 export type ReviewStatus =
   | { state: 'none' }
   | { state: 'partial'; preset: string; done: number; total: number }
-  | { state: 'done'; preset: string; at: number; white: number; black: number; digest?: GameDigest };
+  /** `seen`: when the reader first looked at it. */
+  | { state: 'done'; preset: string; at: number; white: number; black: number; digest?: GameDigest; seen?: number };

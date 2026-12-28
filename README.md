@@ -1,8 +1,9 @@
 # Hindsight
 
 Hindsight reviews your chess games in the browser. Import a game or play one, and Stockfish looks at every move.
-You get a label for each move, a coach who explains it, and puzzles made from your own mistakes. Over a million more puzzles
-train every theme, each with its difficulty as an Elo range. There is no server: games, reviews and training stay on your device.
+You get a label for each move, a coach who explains it, and puzzles made from your own mistakes. Link your Chess.com account, and
+Hindsight sees what costs you points and makes a training plan from it. Over a million more puzzles train every theme, each with its
+difficulty as an Elo range. There is no server: games, reviews and training stay on your device.
 
 **[Open the app](https://yousef-hija.github.io/hindsight-chess/)**, or run it yourself as described below.
 
@@ -35,7 +36,10 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Chess problems** | Composed positions with one solution: mates in 2 to 5, helpmates, selfmates, proof games, fairy chess and more. See [below](#chess-problems). |
 | **Endgames** | 36 endings to play out against the best defence: basic mates, king and pawn, rook endings, famous studies. See [below](#endgames). |
 | **Your mistakes** | They come back as puzzles at growing intervals. "Spot the trap" uses the Tricky moves you faced. |
-| **Insights** | Accuracy over time, openings, weakest phase, blunders by time control, tactics you miss, traps set and sprung, and an explorer of the openings you play. |
+| **Chess.com link** | Give your username once, without a password. Your games, ratings and records come here, and new games follow by themselves. See [below](#your-chesscom-account). |
+| **Insights** | Statistics of all sorts from every game you played: ratings, results, openings, the clock, your play style, your moves and your puzzles. See [below](#insights). |
+| **My plan** | Three things to work on, the numbers behind them, and small tasks for each day of the week. See [below](#my-plan). |
+| **Openings** | An explorer of the openings you play, with your results after every move. |
 | **Share** | Annotated PGN, a review picture, and a GIF of the key moments. |
 | **Accounts** | Several people can share a browser, each with their own games, results and options. See [below](#accounts). |
 | **Customise** | 13 ready-made looks, or your own mix of boards, pieces, labels and colours. |
@@ -117,6 +121,48 @@ learn how many moves it took and how many it takes at best.
 
 Ten kinds of endings are known down to the last move: the app works out every possible position the first time you open one, which takes a second
 or three. In all others Stockfish is the opponent and the referee. The difficulty of an ending is an estimate.
+
+## Your Chess.com account
+
+Under **Account** or **Insights**, type your username on Chess.com, or paste the address of your profile. Hindsight shows who it found, and
+after a click on "Yes, that's me" it reads what anyone can see there: ratings, records and the games of the last year. Older years follow on request.
+
+- **Statistics** come from all of these games at once. They don't need a review.
+- **The library** gets your 30 newest games, and from then on every new one. The last ten are reviewed in the background, if you like.
+- **Later visits** look for new games by themselves, at most once an hour.
+- **Unlinking** removes the statistics from this browser. Games in your library stay.
+
+No password is needed, because nothing private is read.
+
+## Insights
+
+Every chart comes with one sentence that says what it shows, and with a table of the same numbers. Filters for period, speed, colour and
+place apply to all pages.
+
+| | |
+| --- | --- |
+| **Overview** | Games, score, rating and accuracy, what stands out, and the days on which you played. |
+| **Rating** | A line for each speed, your best and lowest rating, how strong you played, every month, best wins and surprise losses. |
+| **Results** | By colour, strength of the opponent and length of the game, how games end, streaks, and the people you met most. |
+| **Openings** | Your score with each opening against what the ratings promise, its variations, latest games, and puzzles from it. |
+| **Time** | How you use your clock, games lost on time, when you play, and how you do late in a session or right after a loss. |
+| **Play style** | What you make of a lead, what you save when behind, castling, trades of queens, and every kind of endgame. |
+| **Moves** | From your reviews: accuracy over time, the weakest phase, blunders by time control, errors by piece and by part of the game, tactics you miss, traps set and sprung. |
+| **Puzzles** | Your puzzle rating, your level in each theme, sprints, endgames and problems. |
+
+Where it says "usual at your level", the number was measured on 78,263 rated games of the open Lichess database, with the same code
+that reads your games. A difference that could well be chance is called that.
+
+## My plan
+
+The plan compares your games and puzzles with what is usual at your level, and works out where you have the most points to gain. It picks
+three of these points for the week and splits them into tasks that fit the time you have, from 10 to 60 minutes a day: puzzles of
+one theme or from one of your openings, endings to play out, lost games to look at, and things to mind in your next games.
+
+Tasks count by themselves as you go. Every day has its own short list, a task that doesn't suit you can be swapped, and after seven days a new
+week begins with a fresh look at your games. Set a rating as your goal, and a chart shows how far it is and when you might get there.
+
+It works without a Chess.com account as well: it then begins with puzzles and endings for your level.
 
 ## Accounts
 
@@ -215,13 +261,13 @@ npm run build
 - **A page that embeds the app and blocks downloads** can save files itself: cancel the `hindsight:save` event on `window`.
   Its `detail` holds the `blob` and the `name`.
 
-The app only contacts `api.chess.com` and `lichess.org`, and only when you import by username.
+The app only contacts `api.chess.com` and `lichess.org`, and only when you import by username or have linked your Chess.com account.
 
 ## Checks
 
 | Command | What it runs |
 | --- | --- |
-| `npm test` | Unit tests: rules, PGN, import, every label, scores, coach, training, storage, accounts, exports, backup |
+| `npm test` | Unit tests: rules, PGN, import, every label, scores, coach, training, statistics, the plan, storage, accounts, exports, backup |
 | `npm run test:engine` | The engine code against the real Stockfish: mates, order of lines, time caps, cancelling, strength |
 | `npm run test:e2e` | The app in a browser: every screen, accessibility, offline use, and what happens when things fail |
 | `npm run corpus -- games=20` | Reviews real games and lists every Brilliant, Great and Tricky move, to check for false positives |
@@ -270,6 +316,6 @@ npx tsx scripts/problems/compose.ts direct2 60 1
 
 GPL-3.0-or-later, because Stockfish and the Maia networks are. The opening names come from
 [lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0), and the rated puzzles from the
-[Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). The font Figtree is under the
-SIL Open Font License. Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
+[Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). What is usual at each rating was measured on games
+of the [Lichess open database](https://database.lichess.org/) (CC0). The font Figtree is under the SIL Open Font License. Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
 of theirs is used. Hindsight has no connection to Chess.com or Lichess.

@@ -16,7 +16,7 @@ export default async function () {
     const button = (name, exact = true) => page.getByRole('button', { name, exact });
 
     // ---- the reader says who they are ----
-    await page.goto(`${BASE}#insights`);
+    await page.goto(`${BASE}#insights-moves`);
     const games = await stored(page, 'games');
     if (games.some((g) => !g.userColor)) {
       await page.getByRole('heading', { name: 'Which player are you?' }).waitFor();
@@ -89,9 +89,9 @@ export default async function () {
     check((await page.locator('ol[aria-label=Moves] [aria-current=step] .sr-only').textContent()) === trap.move.split(' ')[1], 'the puzzle leads back to its place in the game');
 
     // ---- insights ----
-    await page.goto(`${BASE}#insights`);
+    await page.goto(`${BASE}#insights-moves`);
     await page.getByText('Traps set and sprung').waitFor();
-    const tile = async (name) => (await page.locator('.panel p', { hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::p[1]').innerText()).trim();
+    const tile = async (name) => (await page.locator('dt', { hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::dd[1]').innerText()).trim();
     const mine = (await stored(page, 'games')).map((g) => g.review.digest.sides[g.userColor]);
     const mean = mine.reduce((s, d) => s + d.accuracy, 0) / mine.length;
     check(Math.abs(Number(await tile('Accuracy')) - mean) < 0.06, `accuracy is the average of the games (${mean.toFixed(1)})`);
@@ -101,8 +101,9 @@ export default async function () {
     await phases.getByRole('button', { name: 'Table' }).click();
     check(await phases.getByRole('row').count() >= 3, 'each chart has a table with the same numbers');
     await page.getByLabel('Period').selectOption('30');
-    await page.waitForTimeout(100);
-    check(await page.getByText('No games match these filters.').isVisible() || await page.getByText('Accuracy over time').isVisible(), 'the period filter applies to the whole page');
+    // These games have no date.
+    await page.getByText('No games in your library match these filters.').waitFor();
+    check(!(await page.getByText('Accuracy over time').isVisible()), 'the period filter applies to the whole page');
     await page.getByLabel('Period').selectOption('');
     const tactics = page.getByRole('region', { name: 'Tactics you miss' });
     if (await tactics.getByRole('button', { name: /overlooked/ }).count()) {

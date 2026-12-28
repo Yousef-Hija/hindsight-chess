@@ -62,6 +62,13 @@
   --level-4: #f0a02b;
   --level-5: #e2574c;
   --level-6: #a565d8;
+  /* One colour for each speed, told apart by colour-blind readers as well, on light and dark panels. */
+  --speed-bullet: #cd8010;
+  --speed-blitz: #3f8fd8;
+  --speed-rapid: #5f9e35;
+  --speed-classical: #9a5bd2;
+  --speed-correspondence: #d4504a;
+  --speed-unknown: #8f8c88;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light'], [data-mode='light']) {

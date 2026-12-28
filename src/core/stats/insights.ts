@@ -1,12 +1,12 @@
 /** Everything the dashboard shows, worked out from games and their digests. */
-import { AREA_MIN_MOVES, USUAL } from '@/config/training';
+import { AREA_MIN_MOVES, USUAL, USUAL_BY_MAN, USUAL_BY_STAGE } from '@/config/training';
 import type { SkillArea } from '../review/types';
 import type { Theme } from '../coach/ideas';
 import { TACTICS } from '../coach/themes';
 import { outcomeFor } from '../import/online';
 import type { OpeningBook } from '../openings/book';
 import type { ColorChar, GameRecord, SpeedClass } from '../types';
-import type { SideDigest, TrapNote } from './digest';
+import { MEN, STAGE_NAMES, type Man, type SideDigest, type TrapNote } from './digest';
 import { familyOf, openingOf, type Outcome, type Tally } from './explorer';
 
 export interface InsightFilter {
@@ -205,6 +205,36 @@ const PHASES: readonly SkillArea[] = ['opening', 'middlegame', 'endgame'];
 export function weakestPhase(rows: readonly AreaRow[]): AreaRow | null {
   const phases = rows.filter((r) => PHASES.includes(r.area) && r.enough);
   return phases.length < 2 ? null : phases.reduce((a, b) => (b.accuracy - b.usual < a.accuracy - a.usual ? b : a));
+}
+
+// ---- errors by piece and by part of the game -----------------------------------------------------------------
+
+export interface ErrorRow<K> {
+  key: K;
+  moves: number;
+  errors: number;
+  /** Serious errors in 100 moves, and how many there would be if the reader's errors were spread like everybody's. */
+  per100: number;
+  usual: number;
+  enough: boolean;
+}
+
+/** Where the reader's serious errors happen. Only what they played is listed. */
+export function errorRows(list: readonly MyGame[]): { all: number | null; men: ErrorRow<Man>[]; stages: ErrorRow<(typeof STAGE_NAMES)[number]>[] } {
+  const reviewed = reviewedOf(list);
+  type Cell = readonly [moves: number, errors: number];
+  const sum = (cells: readonly (Cell | undefined)[]): Cell => cells.reduce<Cell>(([a, b], c) => [a + (c?.[0] ?? 0), b + (c?.[1] ?? 0)], [0, 0]);
+  const men = MEN.map((man) => sum(reviewed.map((g) => g.mine.men[man])));
+  const stages = STAGE_NAMES.map((_, i) => sum(reviewed.map((g) => g.mine.stages[i])));
+  const [moves, errors] = sum(stages);
+  if (!moves) return { all: null, men: [], stages: [] };
+  const rows = <K>(keys: readonly K[], cells: readonly Cell[], factors: readonly number[]): ErrorRow<K>[] => {
+    // Scaled so that the usual numbers add up to the reader's own errors: a game full of queen moves has more of them for everybody.
+    const spread = cells.reduce((s, [n], i) => s + n * factors[i], 0);
+    return keys.map((key, i) => ({ key, moves: cells[i][0], errors: cells[i][1], per100: (100 * cells[i][1]) / Math.max(1, cells[i][0]), usual: (100 * errors * factors[i]) / spread, enough: cells[i][0] >= AREA_MIN_MOVES }))
+      .filter((r) => r.moves > 0);
+  };
+  return { all: (100 * errors) / moves, men: rows(MEN, men, MEN.map((m) => USUAL_BY_MAN[m])), stages: rows(STAGE_NAMES, stages, USUAL_BY_STAGE) };
 }
 
 // ---- blunders ---------------------------------------------------------------------------------------------

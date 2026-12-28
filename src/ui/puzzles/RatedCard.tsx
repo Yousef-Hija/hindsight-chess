@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { levelOf, LEVELS, rangeText } from '@/core/puzzles/level';
 import { fromGames, isProvisional } from '@/core/puzzles/rating';
 import { usePractice } from '@/store/practice';
+import { mainSpeed, useProfile } from '@/store/profile';
 import { startRated } from '@/store/run';
 import { useSettings } from '@/store/settings';
 import { useLibrary } from '@/store/library';
@@ -14,14 +15,18 @@ const DAYS = 30;
 /** How unsure a level is that the reader picked. The first puzzles move it quickly, but not wildly. */
 const CHOSEN = 230;
 
-/** Rating of the reader's own latest games, to start from. */
+/** The rating of the linked account or of the reader's own latest games, to start from. */
 function useGameRating(): number | null {
   const games = useLibrary((s) => s.games);
+  const stats = useProfile((s) => s.link?.stats);
+  useEffect(() => void useProfile.getState().load(), []);
   return useMemo(() => {
+    const speed = stats && mainSpeed(stats);
+    if (speed) return stats.speeds[speed]!.rating;
     const mine = games.filter((g) => g.userColor && g.timeControl.speed !== 'correspondence').sort((a, b) => b.playedAt - a.playedAt).slice(0, 20);
     const ratings = mine.flatMap((g) => (g.userColor === 'w' ? g.white : g.black).rating ?? []);
     return ratings.length < 3 ? null : Math.round(ratings.reduce((a, b) => a + b, 0) / ratings.length);
-  }, [games]);
+  }, [games, stats]);
 }
 
 export function RatedCard() {

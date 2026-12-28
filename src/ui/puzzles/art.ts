@@ -24,5 +24,6 @@ export const ART = {
   problems: thick('M10 4.5h12l6 7.5L16 27.5L4 12z', '#8f7ae5', '#5642a8') + shape('M10 4.5l1.7 7.5h8.6L22 4.5zM4 12h7.7L16 27.5z', '#b3a4f3') + shape('M11.7 12h8.6L16 27.5z', '#a18ff0'),
   endgames: shape(KING, '#f4efe7', ' stroke="#a39a8d" stroke-width="1.2"') + shape('M8.6 23.4h14.8v2.2H8.6z', '#cdc5b9'),
   plan: thick('M7 3.5h18a2.5 2.5 0 0 1 2.5 2.5v19a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 25V6A2.5 2.5 0 0 1 7 3.5z', '#f6f3ee', '#a39a8d') + line('M8.5 10l1.7 1.7l3-3.2M8.5 17l1.7 1.7l3-3.2', '#7fb84c', 2.3) + line('M16.5 10.5h7M16.5 17.5h7M9 23.5h14.5', '#a39a8d', 2),
+  link: thick('M13 9.5h-3.5a6 6 0 0 0 0 12H13v-3.2H9.5a2.8 2.8 0 0 1 0-5.6H13z', '#4ba3dc', '#22699d', 1.4) + thick('M19 9.5h3.5a6 6 0 0 1 0 12H19v-3.2h3.5a2.8 2.8 0 0 0 0-5.6H19z', '#7fb84c', '#4a7a2c', 1.4) + thick('M11 13.9h10a1.6 1.6 0 0 1 0 3.2H11a1.6 1.6 0 0 1 0-3.2z', '#f6f3ee', '#a39a8d', 1.2),
 } as const;
 export type ArtId = keyof typeof ART;

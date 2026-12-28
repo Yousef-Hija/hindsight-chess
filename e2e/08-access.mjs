@@ -1,5 +1,6 @@
 // Every screen against the axe rules, dark and light, wide and narrow. Also checks that nothing is wider than the page.
 import { audit, BASE, check, launch, problemsOf, seed } from './lib.mjs';
+import { chesscom, linkAda } from './site.mjs';
 
 const problem = (type, wanted = () => true) => `#problem-${problemsOf(type).find(wanted).id}`;
 
@@ -14,7 +15,7 @@ async function typed(page, move) {
 const ACCOUNTS = [
   ['account, new', '#account', async (page) => { await page.getByRole('switch', { name: 'Password' }).check(); await page.getByRole('button', { name: 'Open the file' }).waitFor(); }],
   ['account', '#account', async (page) => {
-    await page.getByLabel('Name').fill('Sam');
+    await page.getByLabel('Name', { exact: true }).fill('Sam');
     await page.getByRole('switch', { name: 'Password' }).check();
     await page.getByRole('textbox', { name: 'Password' }).fill('knight7');
     await page.getByRole('switch', { name: 'Stay signed in' }).uncheck();
@@ -31,14 +32,29 @@ const ACCOUNTS = [
   }],
 ];
 
+/** What the link to Chess.com brings. */
+const LINKED = [
+  ['account, linked', '#account', (page) => page.getByText(/games are in your statistics/).waitFor()],
+  ['unlinking', '#account', async (page) => { await page.getByRole('button', { name: 'Unlink' }).click(); await page.getByRole('dialog').waitFor(); }],
+  ...['', '-rating', '-results', '-time', '-style', '-puzzles'].map((id) => [`insights${id}`, `#insights${id}`, (page) => page.locator('main dl').first().waitFor()]),
+  ['insights-openings', '#insights-openings', async (page) => { await page.getByRole('button', { name: /^Philidor Defense/ }).click(); await page.getByRole('heading', { name: 'Variations' }).waitFor(); }],
+  ['plan, new', '#plan', (page) => page.getByRole('button', { name: 'Make my plan' }).waitFor()],
+  ['plan', '#plan', async (page) => {
+    await page.getByRole('button', { name: 'Make my plan' }).click();
+    await page.getByRole('button', { name: 'Set goal' }).click();
+    await page.getByRole('region', { name: /^Rating goal: / }).waitFor();
+  }],
+  ['plan, change', '#plan', async (page) => { await page.getByRole('button', { name: 'Change', exact: true }).click(); await page.getByRole('dialog').waitFor(); }],
+];
+
 /** What a first visit shows, before there are any games. */
 const EMPTY = [
   ['puzzles, first visit', '#puzzles', (page) => page.getByText(/puzzles, each with/).waitFor()], ['puzzle results, empty', '#puzzles-history'],
-  ['welcome', '#games'], ['train, empty', '#train'], ['insights, empty', '#insights'], ['openings, empty', '#openings'], ['game not found', '#review-none'],
+  ['welcome', '#games'], ['train, empty', '#train'], ['insights, empty', '#insights'], ['insights-puzzles, empty', '#insights-puzzles'], ['plan, first visit', '#plan'], ['openings, empty', '#openings'], ['game not found', '#review-none'],
 ];
 
 const SCREENS = (id) => [
-  ['games', '#games'], ['import', '#import'], ['play', '#play'], ['train', '#train'], ['insights', '#insights'], ['openings', '#openings'], ['options', '#preferences'],
+  ['games', '#games'], ['import', '#import'], ['play', '#play'], ['train', '#train'], ['insights', '#insights'], ['insights-moves', '#insights-moves', (page) => page.getByRole('heading', { name: 'Traps set and sprung' }).waitFor()], ['openings', '#openings'], ['options', '#preferences'],
   ['analysis', '#analysis', (page) => page.getByText(/^Depth \d/).waitFor({ timeout: 15_000 })],
   ['report', `#review-${id}`, (page) => page.getByRole('tab', { name: 'Report' }).waitFor()],
   ...['Moves', 'Moments', 'Retry', 'Story'].map((t) => [t.toLowerCase(), `#review-${id}`, (page) => page.getByRole('tab', { name: t }).click()]),
@@ -85,7 +101,7 @@ export default async function () {
   const problems = [];
   let screens = 0;
   await Promise.all([[true, false], [false, false], [true, true]].map(async ([dark, mobile]) => {
-    const { browser, context, page } = await launch({ dark, mobile, bypassCSP: true, ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } });
+    const { browser, context, page } = await launch({ dark, mobile, bypassCSP: true, serviceWorkers: 'block', ...(mobile ? { width: 390, height: 844 } : {}), settings: { animation: 'off', usernames: ['Black'] } });
     const visit = async (page, list) => {
       for (const [name, hash, act] of list) {
         await page.goto('about:blank');
@@ -103,6 +119,9 @@ export default async function () {
       second.setDefaultTimeout(8000);
       await Promise.all([visit(page, all.slice(0, all.length / 2)), visit(second, all.slice(all.length / 2))]);
       await second.close();
+      await chesscom(context);
+      await linkAda(page, BASE);
+      await visit(page, LINKED);
       await visit(page, ACCOUNTS);
       // Back in, and then a tab that doesn't know the password yet.
       await page.getByLabel('Password').fill('knight7');

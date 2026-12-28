@@ -5,6 +5,7 @@ import {
   applyMove, capturedBy, captureValue, inCheck, KING, legalMoves, parseFen, PAWN, positionKey, rankOf, toFen, typeOf, uciToMove, winnablePieces, type Move, type Position,
 } from '../chess/position';
 import { mateFor } from '../engine/uci';
+import { percent } from '../plural';
 import type { ColorChar, GameMove } from '../types';
 import { expectedPoints, kFor, moveAccuracy } from './expected';
 import { findSacrifice } from './sacrifice';
@@ -163,7 +164,6 @@ export function moveFacts(g: GameFacts, index: number, fixed: StaticFacts, { pre
 
 const n = (v: number): string => String(Number(v.toFixed(3)));
 const E = (v: number): string => v.toFixed(2);
-const percent = (v: number): string => `${Math.round(v * 100)}%`;
 const part = (text: string, ok: boolean, any?: boolean): TracePart => (any ? { text, ok, any } : { text, ok });
 
 /** Every plain part must hold, and one of the alternatives if there are any. */

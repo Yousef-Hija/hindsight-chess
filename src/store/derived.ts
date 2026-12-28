@@ -12,6 +12,8 @@ import { useSettings } from './settings';
 import { useTraining } from './training';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** The first version of the digest that came with a note of when a review was looked at. */
+const SEEN_SINCE = 3;
 
 /** The stored review of a game under today's rules. When it is missing or damaged, the game counts as not reviewed again. */
 export async function openReview(game: GameRecord): Promise<GameReview | null> {
@@ -32,13 +34,22 @@ export async function openReview(game: GameRecord): Promise<GameReview | null> {
 
 /** Files a finished review: its summary goes on the game, its errors and traps become puzzles. */
 export async function absorb(game: GameRecord, review: GameReview): Promise<void> {
+  // A game that is reviewed again was still looked at. Before the app kept track, reviews were made for a look.
+  const old = game.review.state === 'done' ? game.review : null;
+  const seen = old?.seen ?? (old && (old.digest?.version ?? 0) < SEEN_SINCE ? old.at : undefined);
   await useLibrary.getState().update([{
     ...game,
     eco: game.eco ?? review.opening?.eco,
     opening: review.opening?.name ?? game.opening,
-    review: { state: 'done', preset: review.preset, at: review.at, white: review.sides.w.accuracy, black: review.sides.b.accuracy, digest: digestOf(review) },
+    review: { state: 'done', preset: review.preset, at: review.at, white: review.sides.w.accuracy, black: review.sides.b.accuracy, digest: digestOf(review), ...(seen ? { seen } : {}) },
   }]);
   await useTraining.getState().sync(game, review);
+}
+
+/** Remembers that the reader has opened a review. The plan counts these. */
+export async function markSeen(id: string, now = Date.now()): Promise<void> {
+  const game = useLibrary.getState().get(id);
+  if (game?.review.state === 'done' && !game.review.seen) await useLibrary.getState().update([{ ...game, review: { ...game.review, seen: now } }]);
 }
 
 let refreshing: Promise<void> | null = null;

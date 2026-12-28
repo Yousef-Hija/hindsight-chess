@@ -44,14 +44,14 @@ interface Props {
 export function PlayerBar({ name, rating, title, color, fen, clock, active, note }: Props) {
   const { taken, lead } = useMemo(() => captures(fen, color), [fen, color]);
   return (
-    <div className="flex h-11 items-center gap-2">
+    <div className="@container flex h-11 items-center gap-2">
       <Avatar color={color} />
       <div className="flex flex-1 flex-col justify-center leading-tight">
         <div className="flex items-baseline gap-1.5 truncate">
           {title && <span className="rounded-[3px] bg-[#7c2929] px-1 text-[0.72rem] font-bold text-white">{title}</span>}
           <span className="truncate text-[0.9rem] font-bold">{name}</span>
           {rating !== null && <span className="num text-[0.88rem] text-muted">({rating})</span>}
-          {note && <span className="text-xs text-muted">{note}</span>}
+          {note && <span className="text-xs text-muted @max-[18rem]:hidden">{note}</span>}
         </div>
         <div className="flex h-4 items-center" role={taken.length ? 'img' : undefined} aria-label={taken.length ? `Captured ${taken.map((t) => `${t.n} ${NAMES[t.type]}${t.n > 1 ? 's' : ''}`).join(', ')}${lead > 0 ? `, ahead by ${lead}` : ''}` : undefined}>
           {taken.map((t) => (
@@ -65,7 +65,7 @@ export function PlayerBar({ name, rating, title, color, fen, clock, active, note
         </div>
       </div>
       {clock !== undefined && clock !== null && (
-        <span className={`num flex h-[34px] min-w-28 items-center justify-end gap-3 rounded-[4px] px-2.5 text-[1.28rem] leading-none font-semibold ${CLOCK[color][active ? 0 : 1]}`}>
+        <span className={`num flex h-[34px] min-w-28 items-center justify-end gap-3 rounded-[4px] px-2.5 @max-[18rem]:min-w-24 @max-[18rem]:gap-2 text-[1.28rem] leading-none font-semibold ${CLOCK[color][active ? 0 : 1]}`}>
           <span className="sr-only">{color === 'w' ? 'White' : 'Black'} has </span>
           {active && <Icon name="clock" size={18} className="mr-auto" />}
           {formatClock(clock)}

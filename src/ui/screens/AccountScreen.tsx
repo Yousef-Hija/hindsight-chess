@@ -11,6 +11,7 @@ import { AccountForm } from '@/ui/account/AccountForm';
 import { Face } from '@/ui/account/Face';
 import { FacePicker } from '@/ui/account/FacePicker';
 import { AccountList, PasswordForm } from '@/ui/account/SignIn';
+import { LinkCard } from '@/ui/profile/LinkCard';
 import { Dialog, Toggle } from '@/ui/common/bits';
 import { fullDay } from '@/ui/common/dates';
 import { Icon } from '@/ui/common/Icon';
@@ -37,6 +38,7 @@ function Create() {
       <AccountForm onDone={home} />
       <p className="text-sm text-muted">Accounts are kept in this browser, not on a server. To use yours on another device as well, you take it along as a file.</p>
       {accounts.length > 0 && <button type="button" className="btn btn-quiet justify-self-center" onClick={home}>{me ? 'Back to your account' : 'Sign in to an account that is here already'}</button>}
+      {!me && !accounts.length && <LinkCard />}
     </Narrow>
   );
 }
@@ -97,6 +99,8 @@ function Mine({ me }: { me: Account }) {
           <button type="button" className="btn" onClick={signOut}><Icon name="leave" size={18} />Sign out</button>
         </div>
       </section>
+
+      <LinkCard />
 
       <section className="panel p-5">
         <h2 className="mb-3 text-xl">Safety</h2>

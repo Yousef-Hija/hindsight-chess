@@ -70,7 +70,7 @@ const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((done, fai
 });
 
 /** Runs a step that reads an answer. What breaks there is the connection, unless the reader stopped it. */
-async function reading<T>(site: Site, options: ImportOptions, step: () => Promise<T>): Promise<T> {
+export async function reading<T>(site: Site, options: ImportOptions, step: () => Promise<T>): Promise<T> {
   try {
     return await step();
   } catch (e) {
@@ -79,7 +79,7 @@ async function reading<T>(site: Site, options: ImportOptions, step: () => Promis
   }
 }
 
-async function request(url: string, site: Site, username: string, options: ImportOptions, headers?: Record<string, string>): Promise<Response> {
+export async function request(url: string, site: Site, username: string, options: ImportOptions, headers?: Record<string, string>): Promise<Response> {
   const call = options.fetch ?? fetch;
   for (let attempt = 0; ; attempt++) {
     options.signal?.throwIfAborted();
@@ -105,16 +105,32 @@ async function request(url: string, site: Site, username: string, options: Impor
   }
 }
 
-interface ChesscomGame {
+/** A game in the monthly lists of Chess.com. */
+export interface ChesscomGame {
   url: string;
   pgn?: string;
   rules: string;
   /** Seconds since 1970. */
   end_time?: number;
   time_class?: string;
+  rated?: boolean;
+  /** Only for games that someone reviewed there. */
+  accuracies?: { white: number; black: number };
 }
 
-const CHESSCOM_SPEEDS: Record<string, SpeedClass> = { bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', daily: 'correspondence' };
+export const CHESSCOM_SPEEDS: Record<string, SpeedClass> = { bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', daily: 'correspondence' };
+
+/** A listed game as a record. Null for variants and for games without moves. */
+export function chesscomRecord(g: ChesscomGame, username: string): GameRecord | null {
+  if (g.rules !== 'chess' || !g.pgn) return null;
+  const [parsed] = parsePgn(g.pgn);
+  return parsed ? toRecord(parsed, 'chesscom', { usernames: [username], url: g.url, endedAt: g.end_time && g.end_time * 1000 }) : null;
+}
+
+/** The months in a list of archives, newest first: "2026-12". The addresses end in /YYYY/MM. */
+export const archiveMonths = (archives: readonly string[]): { url: string; key: string }[] => archives
+  .flatMap((url) => { const m = /(\d{4})\/(\d{2})$/.exec(url); return m ? [{ url, key: `${m[1]}-${m[2]}` }] : []; })
+  .sort((a, b) => (a.key < b.key ? 1 : -1));
 
 const monthOf = (at: number): string => new Date(at).toISOString().slice(0, 7);
 
@@ -125,13 +141,7 @@ async function fromChesscom(username: string, f: ImportFilters, options: ImportO
     return reading('chesscom', options, () => res.json() as Promise<T>);
   };
   const { archives = [] } = await load<{ archives?: string[] }>(`${base}/archives`);
-  // Archive URLs end in /YYYY/MM. Skip months outside the range, newest first.
-  const months = archives
-    .map((url) => ({ url, key: /(\d{4})\/(\d{2})$/.exec(url) }))
-    .filter((m): m is { url: string; key: RegExpExecArray } => m.key !== null)
-    .map((m) => ({ url: m.url, key: `${m.key[1]}-${m.key[2]}` }))
-    .filter((m) => (!f.from || m.key >= monthOf(midnight(f.from))) && (!f.to || m.key <= monthOf(midnight(f.to, 1) - 1)))
-    .sort((a, b) => (a.key < b.key ? 1 : -1));
+  const months = archiveMonths(archives).filter((m) => (!f.from || m.key >= monthOf(midnight(f.from))) && (!f.to || m.key <= monthOf(midnight(f.to, 1) - 1)));
   const out: GameRecord[] = [];
   // A busy month has hundreds of games.
   const breathe = breather();
@@ -142,10 +152,8 @@ async function fromChesscom(username: string, f: ImportFilters, options: ImportO
     for (const g of games.reverse()) {
       await breathe();
       options.signal?.throwIfAborted();
-      if (g.rules !== 'chess' || !g.pgn) continue;
-      const [parsed] = parsePgn(g.pgn);
-      if (!parsed) continue;
-      const record = toRecord(parsed, 'chesscom', { usernames: [username], url: g.url, endedAt: g.end_time && g.end_time * 1000 });
+      const record = chesscomRecord(g, username);
+      if (!record) continue;
       // Chess.com has its own idea of speeds, but none of "classical".
       const speed = CHESSCOM_SPEEDS[g.time_class ?? ''];
       const wanted = !f.speeds.length || f.speeds.includes(speed ?? record.timeControl.speed) || (record.timeControl.speed === 'classical' && f.speeds.includes('classical'));

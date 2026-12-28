@@ -27,20 +27,20 @@ export function niceScale(values: readonly number[], least = 40): { low: number;
   let min = Math.min(...values);
   let max = Math.max(...values);
   if (max - min < least) [min, max] = [(min + max - least) / 2, (min + max + least) / 2];
-  const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => (max - min) / s <= 4) ?? 2000;
+  const step = [2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => (max - min) / s <= 4) ?? 2000;
   const low = Math.floor(min / step) * step;
   const high = Math.ceil(max / step) * step;
   return { low, high, ticks: Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) => low + i * step) };
 }
 
-/** Values over time, one line per series, all on one scale. */
-export function LineChart({ series, height = 240, label, unit = '', goal }: { series: readonly LineSeries[]; height?: number; label: string; unit?: string; goal?: { value: number; name: string } }) {
+/** Values over time, one line per series, all on one scale. `least` is the smallest stretch that the scale covers. */
+export function LineChart({ series, height = 240, label, unit = '', goal, least }: { series: readonly LineSeries[]; height?: number; label: string; unit?: string; goal?: { value: number; name: string }; least?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const { width } = useSize(box);
   const [hover, setHover] = useState<number | null>(null);
   const shown = useMemo(() => series.filter((s) => s.points.length), [series]);
   const times = useMemo(() => [...new Set(shown.flatMap((s) => s.points.map((p) => p.at)))].sort((a, b) => a - b), [shown]);
-  const { low, high, ticks } = useMemo(() => niceScale([...shown.flatMap((s) => s.points.map((p) => p.value)), ...(goal ? [goal.value] : [])]), [shown, goal]);
+  const { low, high, ticks } = useMemo(() => niceScale([...shown.flatMap((s) => s.points.map((p) => p.value)), ...(goal ? [goal.value] : [])], least), [shown, goal, least]);
   const first = times[0] ?? 0;
   const last = times.at(-1) ?? 1;
   const inner = Math.max(1, width - PAD.left - PAD.right);

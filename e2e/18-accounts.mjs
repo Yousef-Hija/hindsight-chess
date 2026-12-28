@@ -23,7 +23,7 @@ export default async function () {
     await heading(page, 'Create an account').waitFor();
     await page.getByText('What you have done here so far goes into the account: 1 game.').waitFor();
     check(await page.getByRole('button', { name: 'Create account' }).isDisabled(), 'an account needs a name');
-    await page.getByLabel('Name').fill('Sam');
+    await page.getByLabel('Name', { exact: true }).fill('Sam');
     await page.getByRole('group', { name: 'Piece' }).getByRole('button', { name: 'Rook' }).click();
     await page.getByRole('group', { name: 'Colour' }).getByRole('button', { name: 'Purple' }).click();
     await page.getByRole('switch', { name: 'Password' }).check();
@@ -60,11 +60,11 @@ export default async function () {
 
     // ---- a second person ----
     await page.getByRole('button', { name: 'New account' }).click();
-    await page.getByLabel('Name').fill('sam');
+    await page.getByLabel('Name', { exact: true }).fill('sam');
     await page.getByRole('button', { name: 'Create account' }).click();
     await page.getByRole('alert').filter({ hasText: 'There is already an account named sam.' }).waitFor();
     check(true, 'no two accounts have the same name');
-    await page.getByLabel('Name').fill('Kim');
+    await page.getByLabel('Name', { exact: true }).fill('Kim');
     await page.getByRole('button', { name: 'Create account' }).click();
     await heading(page, 'Kim').waitFor();
     await importPgn(page, PGN);
@@ -82,7 +82,7 @@ export default async function () {
     await go(page, 'account');
     await page.getByRole('button', { name: 'Edit' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Name').fill('Sam Lee');
+    await dialog.getByLabel('Name', { exact: true }).fill('Sam Lee');
     await dialog.locator('input[type=file]').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('no picture') });
     await dialog.getByRole('alert').filter({ hasText: 'not a picture' }).waitFor();
     await dialog.locator('input[type=file]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: DOT });
@@ -110,7 +110,7 @@ export default async function () {
       await heading(phone, 'Create an account').waitFor();
       await phone.locator('input[aria-label="Account file"]').setInputFiles(file);
       await phone.getByText('Sam Lee\'s file brings 1 game and 0 puzzle results.').waitFor();
-      check(await phone.getByLabel('Name').inputValue() === 'Sam Lee', 'on a phone, the file fills in name and picture');
+      check(await phone.getByLabel('Name', { exact: true }).inputValue() === 'Sam Lee', 'on a phone, the file fills in name and picture');
       await phone.getByRole('button', { name: 'Create account' }).click();
       await phone.getByRole('status').filter({ hasText: 'Your file is unpacked: 1 game, 1 review.' }).waitFor();
       await phone.screenshot({ path: `${SHOTS}/18-phone.png` });

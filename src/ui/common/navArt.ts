@@ -1,5 +1,6 @@
 /** Coloured pictures for the main menu, each on a 32 x 32 grid. Original drawings. */
 import type { ScreenName } from '@/store/route';
+import { ART } from '@/ui/puzzles/art';
 
 const shape = (d: string, fill: string, rest = ''): string => `<path d="${d}" fill="${fill}"${rest}/>`;
 /** The same shape a little lower and darker, for thickness. */
@@ -17,6 +18,7 @@ export const NAV_ART: Partial<Record<ScreenName, string>> = {
     + shape('M16 7.5a3.4 3.4 0 0 1 2.2 6c.3 3.1 1.4 5.2 3.3 7v2.5h-11v-2.5c1.9-1.8 3-3.9 3.3-7a3.4 3.4 0 0 1 2.2-6z', '#fff', ' stroke="#34492a" stroke-width="1.5"'),
   play: shape(PAWN, '#f4efe7', ' stroke="#a39a8d" stroke-width=".9"') + shape(PAWN_SHADE, '#cdc5b9') + thick('M22.5 14.5a7 7 0 1 1 0 14a7 7 0 0 1 0-14z', '#7fb84c', '#4a7a2c', 1.2) + shape('M20.5 17.9v7.2l6-3.6z', '#fff'),
   puzzles: `<g transform="rotate(-14 16 16)">${thick(PUZZLE, '#f58a3c', '#b9531c')}${shape('M9 12h5.2c.9-.9.6-1.7-.6-3.3', 'none', ' stroke="#ffc491" stroke-width="1.3" stroke-linecap="round"')}</g>`,
+  plan: ART.plan,
   insights: thick('M4.5 17H10v10H4.5z', '#5cb3e6', '#2d78a8', 1.4) + thick('M13.25 10.5h5.5V27h-5.5z', '#86bd52', '#4d7f2e', 1.4) + thick('M22 4h5.5v23H22z', '#f7b13c', '#b8741a', 1.4),
   openings: thick(COVER, '#c98c56', '#7d4a22', 2.6) + shape('M9 24h15.5v2.4H9a1.2 1.2 0 0 1 0-2.4z', '#f3e8d4') + shape('M9 3.5h1.8V24H9a3 3 0 0 0-3 3V6.5a3 3 0 0 1 3-3z', '#a3693a')
     + shape('M15 8h3.5v3.5H15zM18.5 11.5H22V15h-3.5z', '#f3dcbd') + shape('M18.5 8H22v3.5h-3.5zM15 11.5h3.5V15H15z', '#9a6032'),
