@@ -98,17 +98,17 @@ async function visits() {
   try {
     await listen(context);
     await context.clock.install();
-    const start = (url) => url.href.split(/[?#]/)[0] === BASE;
-    const plain = async (route) => {
+    // Whatever the host sends: the test decides whether there are threads. They need the headers on the page and on every worker.
+    let threads = false;
+    await context.route((url) => url.href.startsWith(BASE) && /(\/|\.m?js)$/.test(url.pathname), async (route) => {
       const response = await route.fetch();
       const { 'cross-origin-opener-policy': _opener, 'cross-origin-embedder-policy': _embedder, ...headers } = response.headers();
-      await route.fulfill({ response, headers });
-    };
-    await context.route(start, plain);
+      await route.fulfill({ response, headers: threads ? { ...headers, 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' } : headers });
+    });
     const asked = [];
     page.on('request', (r) => { if (/voices\/.*\.bin$/.test(r.url())) asked.push(r.url()); });
     const id = await seed(page, 'club');
-    const visit = async (threads) => {
+    const visit = async () => {
       asked.length = 0;
       await page.goto('about:blank');
       await page.goto(`${BASE}#review-${id}`);
@@ -116,10 +116,10 @@ async function visits() {
       await page.getByRole('button', { name: 'Start Review' }).click();
       return (await heard(page, 1))[0];
     };
-    await visit(false);
+    await visit();
     check(asked.length > 3 && !asked.some((url) => url.includes('studio')), 'a first visit without threads gets the light voices');
-    await context.unroute(start, plain);
-    await visit(true);
+    threads = true;
+    await visit();
     check(asked.length === 0, 'the next one begins with them at once');
     await context.clock.fastForward(15_000);
     const large = async () => page.evaluate(async () => (await (await caches.open('hindsight-voices')).keys()).filter((r) => r.url.includes('studio')).length);
@@ -127,7 +127,7 @@ async function visits() {
     const all = parts.model.parts.length + parts.styles.parts.length;
     for (let i = 0; i < 100 && (await large()) < all; i++) await page.waitForTimeout(200);
     check((await large()) === all && asked.every((url) => url.includes('studio')), 'while they speak, the studio voices are fetched');
-    await visit(true);
+    await visit();
     await page.goto(`${BASE}#preferences`);
     await page.getByText('You hear the studio voices.').waitFor();
     check(asked.length === 0, 'and speak from the next visit on');
