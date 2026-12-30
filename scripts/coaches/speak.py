@@ -26,7 +26,8 @@ BASE = 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'
 DESIGN = 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'
 RATE = 24000
 TAKES = 5
-SLOW, FAST = 2.2, 5.3  # words in a second
+SLOW, FAST = 1.4, 5.6  # words in a second: an old professor takes his time, a commentator doesn't
+GAP = 1100  # the longest silence inside a line, in ms
 LOUD = -17  # LUFS: every coach is as loud as the others
 # The model stops after about 20 seconds, and the sample counts. After a longer one, long lines would lose their end.
 LONGEST = 12
@@ -48,17 +49,47 @@ def lines_of(coach):
 SPOKEN = [(r"\b(could|should|would|might|must)'ve\b", r'\1 have'), (r"\b(that|it|there|what|who)'ll\b", r'\1 will'), (r'\bgonna\b', 'going to'),
           (r'\bwanna\b', 'want to'), (r'\bok\b', 'okay'), (r'\bpond(s?)\b', r'pawn\1'), (r'\bwind(s?)\b', r'win\1'), (r'\bone\b', 'won'),
           (r'\band(?= [aeiou])', 'an')]
-NUMBERS = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12 20'.split(), 'zero one two three four five six seven eight nine ten eleven twelve twenty'.split()))
+ONES = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen '
+        'nineteen').split()
+TENS = '- - twenty thirty forty fifty sixty seventy eighty ninety'.split()
+NTH = {'one': 'first', 'two': 'second', 'three': 'third', 'five': 'fifth', 'eight': 'eighth', 'nine': 'ninth', 'twelve': 'twelfth'}
+
+
+def number(n):
+    """A number as it is said. A year goes by its two halves."""
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + (f' {ONES[n % 10]}' if n % 10 else '')
+    if 1100 <= n < 2000 and n % 100:
+        return f'{number(n // 100)} {number(n % 100)}'
+    size, name = next((s, w) for s, w in ((10 ** 6, 'million'), (1000, 'thousand'), (100, 'hundred')) if n >= s)
+    rest = n % size
+    return f'{number(n // size)} {name}' + (f'{" and" if rest < 100 else ""} {number(rest)}' if rest else '')
+
+
+def nth(n):
+    *before, last = number(n).split()
+    return ' '.join([*before, NTH.get(last) or (f'{last[:-1]}ieth' if last[-1] == 'y' else f'{last}th')])
+
+
+def figures(text):
+    """The recogniser likes to write 41, 60,000, 1970, 3rd and 99%, where the line has words."""
+    text = re.sub(r'(?<=\d),(?=\d{3}\b)', '', text)
+    text = re.sub(r'(\d{1,9})(?:st|nd|rd|th)\b', lambda m: nth(int(m[1])), text)
+    text = re.sub(r'(?<!\d)\d{1,9}(?!\d)', lambda m: f' {number(int(m[0]))} ', text)
+    text = re.sub(r' {2,}', ' ', re.sub(r'\s*%| ?per ?cent\b', ' per cent', text))
+    return re.sub(r'\b(a|one) (?=hundred|thousand|million)', '', text)
 
 
 def sound(text):
     """How a line sounds, roughly. Spelling, commas and gaps between words make no difference."""
     import jellyfish
-    text = text.lower().replace('’', "'")
+    text = figures(text.lower().replace('’', "'"))
     for written, said in SPOKEN:
         text = re.sub(written, said, text)
-    words = re.sub(r"[^a-z0-9' ]+", ' ', text).split()
-    return ''.join(jellyfish.metaphone(NUMBERS.get(w, w).replace("'", '')) for w in words).replace(' ', '')
+    words = re.sub(r"[^a-z' ]+", ' ', text).split()
+    return ''.join(jellyfish.metaphone(w.replace("'", '')) for w in words).replace(' ', '')
 
 
 # ---- sound ------------------------------------------------------------------------------------------
@@ -236,7 +267,7 @@ def wrong(x, text, ears):
     if not SLOW <= pace <= FAST:
         return 'too slow' if pace < SLOW else 'too fast'
     heard = np.where(level(x) > level(x).max() - 38)[0]
-    if len(heard) > 1 and np.diff(heard).max() > 90:
+    if len(heard) > 1 and np.diff(heard).max() * 10 > GAP:
         return 'a long gap'
     stop = sudden(x)
     if stop and stop[1] > -16 and not closes(text):
