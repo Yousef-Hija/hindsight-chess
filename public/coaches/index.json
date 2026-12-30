@@ -3,14 +3,25 @@
  "coaches": [
   {
    "id": "2bc472c4",
-   "head": "a8c2c3ce127dedd0.bin",
+   "head": "d1a421f7db98f2ca.bin",
    "lock": {
     "version": 1,
     "salt": "T6+nLo76uaOCW+K2b/gzMg==",
     "rounds": 600000,
     "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
    },
-   "source": "048685c3deebdbbf.bin"
+   "source": "5fa5f846f0ba5bf2.bin"
+  },
+  {
+   "id": "18b00712",
+   "head": "3b3772e5bacced95.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "1b6762dfef1a7bb6.bin"
   }
  ]
 }

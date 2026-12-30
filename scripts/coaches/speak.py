@@ -48,7 +48,9 @@ def lines_of(coach):
 
 SPOKEN = [(r"\b(could|should|would|might|must)'ve\b", r'\1 have'), (r"\b(that|it|there|what|who)'ll\b", r'\1 will'), (r'\bgonna\b', 'going to'),
           (r'\bwanna\b', 'want to'), (r'\bok\b', 'okay'), (r'\bpond(s?)\b', r'pawn\1'), (r'\bwind(s?)\b', r'win\1'), (r'\bone\b', 'won'),
-          (r'\band(?= [aeiou])', 'an')]
+          (r'\band(?= [aeiou])', 'an'), (r'\b(two|too)\b', 'to'), (r'\bwhole\b', 'hole'), (r'\b(heir|ere)\b', 'air'), (r'\bour(s?)\b', r'hour\1'),
+          (r'\b(buy|bye)\b', 'by'), (r'\bate\b', 'eight'), (r'\bscene\b', 'seen'), (r'\b(cent|scent)\b', 'sent'), (r'\bwould\b', 'wood'),
+          (r'\bsource\b', 'sauce'), (r'\baloud\b', 'allowed'), (r"(?<![a-z])'em\b", 'them'), (r'\bmr\b', 'mister'), (r'\bmrs\b', 'missus')]
 ONES = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen '
         'nineteen').split()
 TENS = '- - twenty thirty forty fifty sixty seventy eighty ninety'.split()
