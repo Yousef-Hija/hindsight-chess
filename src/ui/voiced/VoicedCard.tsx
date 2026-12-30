@@ -65,10 +65,8 @@ export function VoicedCard({ coach, talk, game, review, ply, stops, onNext }: Pr
   const talking = said.talking;
   return (
     <MoveCard game={game} review={review} ply={ply} onNext={onNext} face={<VoicedFaceButton coach={coach} />}
-      below={<>
-        <ClipStatus coach={coach} said={said} />
-        {why && <p className="mt-2.5 text-sm text-muted"><CoachText text={why} /></p>}
-      </>}
+      below={<ClipStatus coach={coach} said={said} />}
+      about={why && <CoachText text={why} />}
       more={remark && <button type="button" className="btn btn-icon" aria-label={`Hear ${coach.name} again`} title="Hear it again" aria-disabled={talking} onClick={() => !talking && said.again()}><Icon name="sound" size={20} /></button>}
     >
       {remark?.comment.line.text ?? 'Nothing to say about this one.'}

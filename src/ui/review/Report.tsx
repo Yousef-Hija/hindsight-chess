@@ -90,7 +90,7 @@ function SidePrompt({ game }: { game: GameRecord }) {
   );
 }
 
-export function Report({ game, review, intro, about }: { game: GameRecord; review: GameReview; intro: ReactNode; about: ReactNode }) {
+export function Report({ game, review, onPick, intro, about }: { game: GameRecord; review: GameReview; onPick: (ply: number) => void; intro: ReactNode; about: ReactNode }) {
   const points = useMemo(() => graphPoints(review), [review]);
   const phases = useMemo(() => phaseStarts(review), [review]);
   const pressed = useMemo(() => pressureErrors(game, review), [game, review]);
@@ -103,7 +103,7 @@ export function Report({ game, review, intro, about }: { game: GameRecord; revie
     <>
       <div className="thin-scroll min-h-0 flex-1 roomy:overflow-y-auto">
         <div className="px-4 pt-3 pb-3">{intro}</div>
-        <div className="px-5 pb-1"><EvalGraph points={points} ply={ply} onPick={(p) => goto(p)} height={76} phases={phases} /></div>
+        <div className="px-5 pb-1"><EvalGraph points={points} ply={ply} onPick={onPick} height={76} phases={phases} /></div>
         <SidePrompt game={game} />
         <Table name="Players">
           <Row name="Players" {...both((c) => <Player game={game} color={c} />)} />
@@ -129,7 +129,7 @@ export function Report({ game, review, intro, about }: { game: GameRecord; revie
           <h3 className="mt-3 mb-1.5 text-[0.95rem]">Time</h3>
           {timed ? (
             <>
-              <TimeGraph game={game} review={review} ply={ply} onPick={(p) => goto(p)} />
+              <TimeGraph game={game} review={review} ply={ply} onPick={onPick} />
               {pressed.length > 0 ? (
                 <>
                   <h3 className="mt-3 text-[0.95rem]">Errors with little time left</h3>

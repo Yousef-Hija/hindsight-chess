@@ -14,11 +14,11 @@ const MOVE_MS = 300;
  * Tells a story from top to bottom and shows every move it mentions on the board. It starts by itself when the coach
  * may talk, and stops as soon as the reader goes to a move of their own choice.
  */
-export function useNarration(told: readonly Told[], coach: CoachId): { place: string | null; wanted: boolean; toggle: () => void } {
+export function useNarration(told: readonly Told[], coach: CoachId): { place: string | null; saying: string | null; wanted: boolean; toggle: () => void } {
   const on = useSettings((s) => s.speech);
   const way = useWay();
   const [asked, setAsked] = useState(false);
-  const [place, setPlace] = useState<string | null>(null);
+  const [now, setNow] = useState<Told | null>(null);
   const run = useRef(0);
   const shown = useRef<number | null>(null);
   const hushed = useHushed();
@@ -27,7 +27,7 @@ export function useNarration(told: readonly Told[], coach: CoachId): { place: st
   const stop = useCallback(() => {
     run.current++;
     shown.current = null;
-    setPlace(null);
+    setNow(null);
     stopSpeaking();
   }, []);
 
@@ -36,7 +36,7 @@ export function useNarration(told: readonly Told[], coach: CoachId): { place: st
     const going = () => mine === run.current;
     prepare(told.slice(0, 2).map((t) => t.text), coach);
     for (const [i, t] of told.entries()) {
-      setPlace(t.place);
+      setNow(t);
       if (t.ply !== undefined && t.ply !== useSession.getState().ply) {
         shown.current = t.ply;
         useSession.getState().goto(t.ply);
@@ -48,7 +48,7 @@ export function useNarration(told: readonly Told[], coach: CoachId): { place: st
       if (!(await whole) || !going()) break;
     }
     if (going()) {
-      setPlace(null);
+      setNow(null);
       setAsked(false);
     }
   }, [told, coach]);
@@ -67,11 +67,11 @@ export function useNarration(told: readonly Told[], coach: CoachId): { place: st
   }), [stop]);
 
   const toggle = () => {
-    if (place !== null) {
+    if (now) {
       stop();
       setAsked(false);
     } else if (wanted) void start();
     else setAsked(true);
   };
-  return { place, wanted, toggle };
+  return { place: now?.place ?? null, saying: now?.text ?? null, wanted, toggle };
 }

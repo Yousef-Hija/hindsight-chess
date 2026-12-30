@@ -38,13 +38,15 @@ export const ButtonRow = ({ label, buttons, className = '' }: { label: string; b
   </div>
 );
 
-export function Controls() {
+/** `onReport` adds a way back to the report, for screens on which its tab may be out of sight. */
+export function Controls({ onReport }: { onReport?: () => void }) {
   const { autoplay, setAutoplay, goto, step, flip } = useSession();
   const last = useSession((s) => s.fens.length - 1);
   const atStart = useSession((s) => s.ply === 0 && !s.variation);
   const atEnd = useSession((s) => (s.variation ? s.variation.at >= s.variation.moves.length : s.ply >= last));
   return (
     <ButtonRow label="Move through the game" buttons={[
+      ...(onReport ? [['report', 'Back to the report', onReport] satisfies RowButton] : []),
       ['first', 'Start of game', () => goto(0), atStart],
       ['prev', 'Previous move', () => step(-1), atStart],
       [autoplay ? 'pause' : 'play', autoplay ? 'Pause' : 'Play moves', () => setAutoplay(!autoplay), atEnd && !autoplay],

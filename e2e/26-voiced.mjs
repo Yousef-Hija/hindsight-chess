@@ -394,25 +394,39 @@ async function trouble() {
   }
 }
 
-/** The same on a phone, by touch. */
+/** The same on a phone, by touch. The window is what Safari leaves for the page on an iPhone. */
 async function phone() {
-  const { page, close, errors, review } = await open('club', { width: 390, height: 780, mobile: true, bypassCSP: true });
+  const { page, close, errors, review } = await open('club', { width: 390, height: 664, mobile: true, bypassCSP: true });
+  /** Whether the words that are heard can be read, above the buttons. */
+  const readable = () => page.evaluate(() => {
+    const [words, row] = ['.bubble', '[aria-label="Move through the game"]'].map((q) => document.querySelector(q).getBoundingClientRect());
+    return words.top >= 0 && words.bottom <= row.top && row.bottom <= innerHeight;
+  });
   try {
     await review();
     const late = [];
+    const seen = [];
     for (let i = 0; i < 6; i++) {
       const n = (await clips(page)).length;
-      await page.getByRole('button', { name: 'Next', exact: true }).tap();
+      await page.getByRole('button', { name: 'Next move' }).tap();
       const c = await next(page, n);
       late.push(c.started - (await page.evaluate(() => window.__keys.at(-1))) + c.wait);
+      seen.push(await readable());
       await page.waitForTimeout(400);
     }
     sane((await clips(page)).slice(1), 'on a phone');
+    check(seen.every(Boolean), 'every comment can be read while it is heard');
     check(Math.max(...late) < AT_ONCE * 2, `from the finger to the voice: ${Math.max(...late).toFixed(0)} ms at most`);
     let found = await audit(page);
     check(found.length === 0, `the move passes the audit on a phone ${found.join(' | ')}`);
     await page.getByRole('tab', { name: 'Story' }).tap();
-    await page.waitForTimeout(500);
+    const told = new Set();
+    for (let i = 0; i < 40 && told.size < 3; i++) {
+      await page.waitForTimeout(150);
+      if (!(await readable())) told.add(null);
+      if (await page.getByRole('button', { name: 'Stop' }).count()) told.add(await page.locator('.dock .bubble p.leading-snug').textContent());
+    }
+    check(told.size === 3 && !told.has(null), 'the words of the summary change in front of the reader as they are said');
     found = await audit(page);
     check(found.length === 0, `and so does the summary ${found.join(' | ')}`);
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);

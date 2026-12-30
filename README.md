@@ -100,6 +100,7 @@ move, and tell the summary at the end. You choose one under Options, or by click
 - **At once.** The clip starts with the move. Those for the moves around it are ready before you get there, and the next move cuts the old one off.
 - **True.** A coach only names what the analysis has proved for that very position. When nothing special is certain, a general remark takes its place.
 - **Never the same.** A line comes back only after all others of its kind were heard, also in the next games.
+- **In view on a phone.** The coach and the words stay at the bottom of the screen, below the board and right above the buttons.
 - **Jokes as you like them.** Off, Friendly (a clean joke about the move now and then) or Savage (a roast in about every third comment, with
   swearing). Friendly is the default, so nobody is roasted without asking for it.
 - **For friends.** A coach with somebody's real voice can have a lock. Its files on the website are encrypted, and a code opens them, once on each device.

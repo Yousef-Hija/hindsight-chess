@@ -5,6 +5,7 @@ import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
 import { useSession } from '@/store/session';
 import { useSettings } from '@/store/settings';
+import { Words } from '@/ui/common/BoardLayout';
 import { CoachText, Says } from '@/ui/common/Coach';
 import { Icon, type IconName } from '@/ui/common/Icon';
 import { VoiceStatus } from '@/ui/common/Voice';
@@ -50,6 +51,8 @@ interface MoveCardProps {
   face?: ReactNode;
   /** Under the bubble. */
   below: ReactNode;
+  /** More about the move, which the coach doesn't say. */
+  about?: ReactNode;
   /** More buttons. */
   more?: ReactNode;
   /** What the coach says. */
@@ -57,7 +60,7 @@ interface MoveCardProps {
 }
 
 /** The move on the board with a coach's words about it, and what can be done about it. */
-export function MoveCard({ game, review, ply, onNext, face, below, more, children }: MoveCardProps) {
+export function MoveCard({ game, review, ply, onNext, face, below, about, more, children }: MoveCardProps) {
   const debug = useSettings((s) => s.debug);
   const index = ply - 1;
   const m = review.moves[index];
@@ -65,17 +68,20 @@ export function MoveCard({ game, review, ply, onNext, face, below, more, childre
   const last = index === review.moves.length - 1;
   return (
     <div className="px-4 py-3">
-      <Says live face={face} below={below}>
-        {m ? (
-          <h2 className="flex items-center gap-2 font-sans text-[1.05rem] font-bold">
-            <LabelIcon id={m.label} size={26} />
-            <span className="flex flex-1 flex-wrap items-center gap-x-1.5"><San san={m.san} size={18} /><span>{LABELS[m.label].phrase}</span></span>
-            <span title="Evaluation after the move"><ScoreChip line={m} /></span>
-          </h2>
-        ) : <h2 className="text-[1.05rem]">{game.opening ?? 'The starting position'}</h2>}
-        <p className="mt-1 leading-snug">{children}</p>
-      </Says>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <Words>
+        <Says live face={face} below={below}>
+          {m ? (
+            <h2 className="flex items-center gap-2 font-sans text-[1.05rem] font-bold">
+              <LabelIcon id={m.label} size={26} />
+              <span className="flex flex-1 flex-wrap items-center gap-x-1.5"><San san={m.san} size={18} /><span>{LABELS[m.label].phrase}</span></span>
+              <span title="Evaluation after the move"><ScoreChip line={m} /></span>
+            </h2>
+          ) : <h2 className="text-[1.05rem]">{game.opening ?? 'The starting position'}</h2>}
+          <p className="mt-1 leading-snug">{children}</p>
+        </Says>
+      </Words>
+      {about && <p className="mt-2.5 text-sm text-muted first:mt-0">{about}</p>}
+      <div className="mt-3 flex flex-wrap gap-2 first:mt-0">
         {better && <Action icon="play" onClick={() => showBestLine(review, index)}>Show best line</Action>}
         {m?.label === 'tricky' && <Action icon="eye" onClick={() => showTrap(review, index)}>Show the trap</Action>}
         {m?.label === 'brilliant' && m.sacrifice?.line && <Action icon="play" onClick={() => showAccepted(review, index)}>If it is taken</Action>}

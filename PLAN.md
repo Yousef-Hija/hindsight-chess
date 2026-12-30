@@ -436,6 +436,9 @@ with a deeper search.
 - **Content policy.** Scripts, workers and fonts only from the site itself, connections only to Chess.com, Lichess and the server of the online accounts.
 - **Three board layouts:** panel below the board, panel beside it, and a compact one for phones held sideways. A test checks that the
   board, both clocks and the buttons are in view together on eight window sizes.
+- **A review on a phone held upright.** Safari and Chrome keep about a fifth of the screen for themselves, so words below the board would be heard
+  but not seen. The coach talks at the bottom of the window instead, right above the buttons, and the board stays where it is. The report is a page
+  without a board, and the tabs are just above the board. A test reads every comment of a game on seven sizes of phones and tablets.
 - **Without a mouse or without seeing the board.** Every screen passes the axe rules (WCAG 2.2 AA) in dark, light and on a phone. Moves can be
   typed, the position is available as text, and each move is announced.
 

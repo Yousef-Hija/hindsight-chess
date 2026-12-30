@@ -8,6 +8,8 @@ import { moveName, studentSide } from '@/core/review/view';
 import type { ColorChar, GameRecord } from '@/core/types';
 import { useSession } from '@/store/session';
 import { useSettings } from '@/store/settings';
+import { useDocked, Words } from '@/ui/common/BoardLayout';
+import { calm } from '@/ui/common/calm';
 import { CoachText, Says } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { VoiceStatus } from '@/ui/common/Voice';
@@ -40,19 +42,21 @@ export function StoryPanel({ game, review }: { game: GameRecord; review: GameRev
       ...tell('work', story.workIntro), ...story.work.flatMap((w, i) => [{ place: `work${i}`, text: `${w.title}.` }, ...tell(`work${i}`, w.text)]),
     ];
   }, [story, names]);
-  const { place, wanted, toggle } = useNarration(told, coach);
-  // Follows the words down the page, where the page is a panel of its own beside the board.
+  const { place, saying, wanted, toggle } = useNarration(told, coach);
+  const docked = useDocked();
+  // Follows the words down the page, unless they are in view at the bottom of the window.
   useEffect(() => {
-    const el = page.current;
-    if (place && el && el.scrollHeight > el.clientHeight + 1) el.querySelector(`[data-place="${place}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [place]);
+    if (place && !docked) page.current?.querySelector(`[data-place="${place}"]`)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }, [place, docked]);
   const now = (id: string) => ({ 'data-place': id, 'data-now': place === id || undefined });
   return (
     <div ref={page} className="thin-scroll min-h-0 flex-1 roomy:overflow-y-auto">
-      <div className="flex items-start gap-1 px-4 py-4">
-        <div className="flex-1" {...now('intro')}><Says below={<VoiceStatus place="review" wanted={wanted} />}><p className="text-sm text-muted">{VOICES[coach].name}</p><p className="leading-snug">{story.intro}</p></Says></div>
-        {way !== 'none' && <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={place ? 'Stop reading' : 'Read the story aloud'} title={place ? 'Stop reading' : 'Read aloud'} onClick={toggle}><Icon name={place ? 'pause' : 'play'} /></button>}
-      </div>
+      <Words>
+        <div className={`flex items-start gap-1 ${docked ? '' : 'px-4 py-4'}`}>
+          <div className="min-w-0 flex-1" {...now('intro')}><Says below={<VoiceStatus place="review" wanted={wanted} />}><p className="text-sm text-muted">{VOICES[coach].name}</p><p className="leading-snug">{docked && saying ? <CoachText text={saying} /> : story.intro}</p></Says></div>
+          {way !== 'none' && <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={place ? 'Stop reading' : 'Read the story aloud'} title={place ? 'Stop reading' : 'Read aloud'} onClick={toggle}><Icon name={place ? 'pause' : 'play'} /></button>}
+        </div>
+      </Words>
       <ol className="grid gap-2 px-2 pb-4">
         {story.parts.map((p, i) => (
           <li key={p.title} className="rounded-lg px-2 py-1 data-now:bg-raised" {...now(`part${i}`)}>

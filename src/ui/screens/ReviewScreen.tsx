@@ -33,6 +33,7 @@ import { REVIEW_ART } from '@/ui/common/navArt';
 import { later } from '@/ui/common/later';
 import { useKeys } from '@/ui/common/useKeys';
 import { useLive, type LiveState } from '@/ui/common/useLive';
+import { useUpright } from '@/ui/common/useUpright';
 import { Controls, useAutoplay } from '@/ui/panels/Controls';
 import { MoveList } from '@/ui/panels/MoveList';
 import { AwayPanel } from '@/ui/review/AwayPanel';
@@ -108,16 +109,24 @@ function OpenGame({ game, pending, away }: { game: GameRecord; pending: boolean;
   const index = ply - 1;
   const move = review?.moves[index];
   const [sharing, setSharing] = useState(false);
+  const upright = useUpright();
+  /** On a phone held upright the report is a page of its own. */
+  const boardless = upright && mode === 'summary' && !variation && (review !== null || (pending && !reviewing));
   const shown = review !== null;
   useEffect(() => { if (shown) void markSeen(game.id); }, [shown, game.id]);
   useAutoplay();
+  const walk = (go: () => void) => () => {
+    if (retrying) return;
+    if (boardless) session.setMode('moves');
+    go();
+  };
   useKeys({
-    ArrowLeft: () => !retrying && session.step(-1),
-    ArrowRight: () => !retrying && session.step(1),
-    ArrowUp: () => !retrying && session.goto(0),
-    ArrowDown: () => !retrying && session.goto(session.fens.length - 1),
+    ArrowLeft: walk(() => session.step(-1)),
+    ArrowRight: walk(() => session.step(1)),
+    ArrowUp: walk(() => session.goto(0)),
+    ArrowDown: walk(() => session.goto(session.fens.length - 1)),
     f: session.flip,
-    ' ': () => !retrying && session.setAutoplay(!session.autoplay),
+    ' ': walk(() => session.setAutoplay(!session.autoplay)),
     Escape: () => (variation ? session.leaveVariation() : tour ? session.setTour(null) : undefined),
     n: () => (tour ? session.tourStep(1) : review && session.setMode('moments')),
     p: () => tour && session.tourStep(-1),
@@ -156,31 +165,40 @@ function OpenGame({ game, pending, away }: { game: GameRecord; pending: boolean;
         active={board.fen.split(' ')[1] === color} note={game.userColor === color ? 'You' : undefined} />
     );
   };
+  const start = away && !reviewing ? away : pending && !reviewing ? null : <ProgressPanel game={game} />;
   return (
     <BoardLayout
       orientation={orientation}
       score={settings.evalBar && !retrying && (review || variation) ? score : undefined}
       top={bar(orientation === 'w' ? 'b' : 'w')}
       bottom={bar(orientation)}
-      board={
+      view={review ? mode : undefined}
+      shows={`${board.fen} ${variation?.title}`}
+      dock={review && mode !== 'retry' && !boardless ? { bar: <TourBar />, buttons: <Controls onReport={() => session.setMode('summary')} /> } : undefined}
+      head={
+        <>
+          <PanelHead art={REVIEW_ART} title="Game Review"
+            left={<button type="button" className="btn btn-quiet btn-icon" aria-label={from ? `Back to: ${from.name}` : 'Back to games'} title={from?.name ?? 'Back to games'} onClick={() => navigate(from?.back ?? { screen: 'games' })}><Icon name="back" size={22} /></button>}
+            right={<>{review && <SpeechButton place="review" />}<button type="button" className="btn btn-quiet btn-icon" aria-label="Share" title="Share" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={20} /></button></>} />
+          {review && (
+            <div role="tablist" aria-label="Review" className="flex shrink-0 bg-head">
+              {TABS.map(([m, label, icon]) => (
+                <button key={m} type="button" role="tab" aria-selected={mode === m} className="tab" onClick={(e) => { session.setMode(m); if (e.detail) e.currentTarget.blur(); }}><Icon name={icon} size={20} />{label}</button>
+              ))}
+            </div>
+          )}
+          {upright && !review && start}
+        </>
+      }
+      board={!boardless &&
         <Board fen={board.fen} orientation={orientation} lastMove={board.lastMove} label={board.label} arrows={board.arrows} marks={board.marks} movable={board.movable}
           onMove={(uci) => (retrying ? void solver.answer(uci) : session.play(uci))} onIllegal={() => playMove('illegal')} />
       }
     >
-      <PanelHead art={REVIEW_ART} title="Game Review"
-        left={<button type="button" className="btn btn-quiet btn-icon" aria-label={from ? `Back to: ${from.name}` : 'Back to games'} title={from?.name ?? 'Back to games'} onClick={() => navigate(from?.back ?? { screen: 'games' })}><Icon name="back" size={22} /></button>}
-        right={<>{review && <SpeechButton place="review" />}<button type="button" className="btn btn-quiet btn-icon" aria-label="Share" title="Share" aria-haspopup="dialog" onClick={() => setSharing(true)}><Icon name="share" size={20} /></button></>} />
-      {review && (
-        <div role="tablist" aria-label="Review" className="flex shrink-0 bg-head">
-          {TABS.map(([m, label, icon]) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} className="tab" onClick={(e) => { session.setMode(m); if (e.detail) e.currentTarget.blur(); }}><Icon name={icon} size={20} />{label}</button>
-          ))}
-        </div>
-      )}
       {sharing && <ShareDialog game={game} review={review} ply={variation?.basePly ?? ply} orientation={orientation} onClose={() => setSharing(false)} />}
-      {review ? <Reviewed game={game} review={review} fen={fen} live={live} /> : pending && !reviewing ? <p className="p-4 text-muted">Opening the review</p> : (
+      {review ? <Reviewed game={game} review={review} fen={fen} live={live} upright={upright} /> : pending && !reviewing ? <p className="p-4 text-muted">Opening the review</p> : (
         <>
-          {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : away && !reviewing ? away : <ProgressPanel game={game} />}
+          {variation ? <LinePanel variation={variation} fen={fen} live={live} /> : !upright && start}
           <div className="min-h-40 flex-1 overflow-hidden border-t border-line *:h-full flat:*:max-h-72"><MoveList game={game} review={null} ply={ply} onPick={session.goto} /></div>
           <Controls />
         </>
@@ -189,9 +207,26 @@ function OpenGame({ game, pending, away }: { game: GameRecord; pending: boolean;
   );
 }
 
-function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameReview; fen: string; live: LiveState }) {
+/** Where the reader is in a tour of some moves, such as the key moments. */
+function TourBar() {
+  const { tour, ply, mode, variation, setTour, tourStep } = useSession();
+  if (!tour || variation) return null;
+  const stop = tour.plies.indexOf(ply);
+  return (
+    <div className="flex items-center gap-1 border-b border-line bg-raised px-3 py-1">
+      {tour.label && <LabelIcon id={tour.label} size={18} />}
+      <p className="flex-1 pl-1 text-sm font-semibold">{tour.title}{stop >= 0 ? <span className="num font-normal text-muted">, {stop + 1} of {tour.plies.length}</span> : ''}</p>
+      <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Previous stop" disabled={!tour.plies.some((p) => p < ply)} onClick={() => tourStep(-1)}><Icon name="prev" size={18} /></button>
+      <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Next stop" disabled={!tour.plies.some((p) => p > ply)} onClick={() => tourStep(1)}><Icon name="next" size={18} /></button>
+      {mode !== 'moments' && <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="End this tour" onClick={() => setTour(null)}><Icon name="close" size={18} /></button>}
+    </div>
+  );
+}
+
+/** `upright`: the buttons and the bar of a tour are at the bottom of the window. */
+function Reviewed({ game, review, fen, live, upright }: { game: GameRecord; review: GameReview; fen: string; live: LiveState; upright: boolean }) {
   const { mode, ply, variation, tour, orientation } = useSession();
-  const { goto, setTour, step, tourStep } = useSession.getState();
+  const { goto, setMode, step, tourStep } = useSession.getState();
   const debug = useSettings((s) => s.debug);
   const points = useMemo(() => graphPoints(review), [review]);
   const phases = useMemo(() => phaseStarts(review), [review]);
@@ -215,10 +250,14 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
   }
   if (mode === 'summary' && !variation) {
     const intro = voiced && talk ? <VoicedGreeting coach={voiced} talk={talk} review={review} /> : waiting ? <Says face={<Nobody />}>…</Says> : <Greeting text={script[0]} next={script.slice(1, 3)} />;
-    return <>{job}<Report game={game} review={review} intro={intro} about={<AboutReview game={game} review={review} />} /></>;
+    const show = (p: number) => {
+      if (upright) setMode('moves');
+      goto(p);
+    };
+    return <>{job}<Report game={game} review={review} onPick={show} intro={intro} about={<AboutReview game={game} review={review} />} /></>;
   }
-  if (mode === 'story' && !variation) return <>{job}{voiced && talk ? <VoicedStory coach={voiced} talk={talk} game={game} review={review} you={you} /> : !waiting && <StoryPanel game={game} review={review} />}<Controls /></>;
-  const stop = tour ? tour.plies.indexOf(ply) : -1;
+  const controls = !upright && <Controls />;
+  if (mode === 'story' && !variation) return <>{job}{voiced && talk ? <VoicedStory coach={voiced} talk={talk} game={game} review={review} you={you} /> : !waiting && <StoryPanel game={game} review={review} />}{controls}</>;
   const onNext = () => (tour?.plies.some((p) => p > ply) ? tourStep(1) : step(1));
   const card = voiced && talk ? <VoicedCard coach={voiced} talk={talk} game={game} review={review} ply={ply} stops={tour?.plies} onNext={onNext} />
     : waiting ? <MoveCard game={game} review={review} ply={ply} onNext={onNext} face={<Nobody />} below={null}>…</MoveCard>
@@ -226,15 +265,7 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
   return (
     <>
       {job}
-      {tour && !variation && (
-        <div className="flex items-center gap-1 border-b border-line bg-raised px-3 py-1">
-          {tour.label && <LabelIcon id={tour.label} size={18} />}
-          <p className="flex-1 pl-1 text-sm font-semibold">{tour.title}{stop >= 0 ? <span className="num font-normal text-muted">, {stop + 1} of {tour.plies.length}</span> : ''}</p>
-          <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Previous stop" disabled={!tour.plies.some((p) => p < ply)} onClick={() => tourStep(-1)}><Icon name="prev" size={18} /></button>
-          <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="Next stop" disabled={!tour.plies.some((p) => p > ply)} onClick={() => tourStep(1)}><Icon name="next" size={18} /></button>
-          {mode !== 'moments' && <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="End this tour" onClick={() => setTour(null)}><Icon name="close" size={18} /></button>}
-        </div>
-      )}
+      {!upright && <TourBar />}
       {line ?? card}
       <div className="thin-scroll flex min-h-0 flex-1 flex-col border-t border-line roomy:overflow-y-auto">
         {debug && ply > 0 && !variation && <div className="border-b border-line"><DebugPanel game={game} review={review} index={ply - 1} /></div>}
@@ -242,7 +273,7 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
         <div className="min-h-44 flex-1 overflow-hidden *:h-full flat:*:max-h-72"><MoveList game={game} review={review} ply={variation?.basePly ?? ply} onPick={goto} highlight={tour?.plies} /></div>
       </div>
       <div className="px-3 pt-2"><EvalGraph points={points} ply={variation?.basePly ?? ply} onPick={(p) => goto(p)} height={58} phases={phases} /></div>
-      <Controls />
+      {controls}
     </>
   );
 }

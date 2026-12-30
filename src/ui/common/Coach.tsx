@@ -6,6 +6,7 @@ import { useSettings } from '@/store/settings';
 import { showCoaches } from '@/store/ui';
 import { San } from '@/ui/panels/San';
 import { useBubbleAloud } from './aloud';
+import { calm } from './calm';
 import { COACH_ART } from './coachArt';
 import { VoiceStatus } from './Voice';
 
@@ -17,7 +18,7 @@ export function useMouth(talking: boolean): RefObject<SVGSVGElement | null> {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const svg = ref.current;
-    if (!talking || !svg || matchMedia('(prefers-reduced-motion: reduce)').matches || 'still' in document.documentElement.dataset) return;
+    if (!talking || !svg || calm()) return;
     let open = 0;
     let frame = 0;
     const move = () => {

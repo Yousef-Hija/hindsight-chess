@@ -142,6 +142,70 @@ async function sizes() {
   }
 }
 
+/** On phones and tablets held upright, with what their browsers leave for the page, the coach's words are in view together with the board and the buttons. */
+async function upright() {
+  const { browser, page, errors } = await launch({ width: 390, height: 664, mobile: true, settings: { animation: 'off', evalBar: true } });
+  try {
+    const id = await seed(page, 'trap');
+    const bad = [];
+    for (const [width, height] of [[390, 664], [375, 553], [360, 640], [412, 740], [430, 932], [768, 954], [820, 1106]]) {
+      const wrong = (why) => bad.push(`${width}x${height}: ${why}`);
+      /** Whether the bubble with the coach's words, and a button, are where they can be read and tapped. */
+      const look = (name) => page.evaluate((button) => {
+        const box = (e) => e?.getBoundingClientRect();
+        const main = box(document.querySelector('main'));
+        const [words, foot, board] = [box(document.querySelector('.bubble')), box([...document.querySelectorAll('button')].find((b) => (b.ariaLabel ?? b.textContent) === button)), box(document.querySelector('.board'))];
+        const dock = box(document.querySelector('.dock'));
+        return { readable: Boolean(words && foot) && words.top >= main.top && words.bottom <= foot.top && foot.bottom <= main.bottom, board: board && board.top >= main.top, covered: board && dock ? Math.max(0, board.bottom - dock.top) / (board.height / 8) : 0 };
+      }, name);
+      await page.setViewportSize({ width, height });
+      await page.goto('about:blank');
+      await page.goto(`${BASE}#review-${id}`);
+      await page.getByRole('button', { name: 'Start Review' }).waitFor();
+      let seen = await look('Start Review');
+      if (!seen.readable || seen.board !== undefined) wrong('the report doesn\'t begin with the coach');
+      await page.getByRole('button', { name: 'Start Review' }).tap();
+      const moves = await page.evaluate(() => document.querySelectorAll('ol[aria-label="Moves"] button').length);
+      let [unread, hidden, most] = [0, 0, 0];
+      for (let i = 1; i <= moves; i++) {
+        seen = await look('Next move');
+        if (!seen.readable) unread++;
+        if (!seen.board) hidden++;
+        most = Math.max(most, seen.covered);
+        if (i < moves) await page.keyboard.press('ArrowRight');
+      }
+      if (unread || hidden) wrong(`of ${moves} comments ${unread} can't be read, and the board begins out of view at ${hidden}`);
+      if (most > 2.5) wrong(`the words cover ${most.toFixed(1)} rows of the board`);
+      // Moves are chosen below the board as well. Then it comes back into view.
+      const atBoard = () => page.waitForFunction(() => document.querySelector('.board').getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().top, null, { timeout: 2000 }).then(() => true, () => false);
+      await page.evaluate(() => document.querySelector('main').scrollTo(0, 9999));
+      await page.locator('ol[aria-label="Moves"] button').nth(21).tap();
+      if (!(await atBoard())) wrong('a move picked in the list is out of view');
+      const best = page.getByRole('button', { name: 'Show best line' });
+      for (let i = 0; i < 30 && !(await best.count()); i++) await page.keyboard.press('ArrowRight');
+      await best.tap();
+      if (!(await atBoard())) wrong('the best line plays out of view');
+      await page.getByRole('button', { name: 'Return to game' }).tap();
+      await page.getByRole('button', { name: 'Back to the report' }).tap();
+      if (!(await look('Start Review')).readable) wrong('the way back to the report doesn\'t show its beginning');
+      for (const tab of ['Moments', 'Story']) {
+        await page.getByRole('tab', { name: tab, exact: true }).tap();
+        if (!(await look('Next move')).readable) wrong(`${tab}: the words are out of view`);
+      }
+      await page.getByRole('tab', { name: 'Report', exact: true }).tap();
+      await page.getByRole('img', { name: /Evaluation graph/ }).tap();
+      if (!(await look('Next move')).readable || !(await page.getByRole('tab', { name: 'Moves', exact: true }).getAttribute('aria-selected')).includes('true')) wrong('a tap on the graph doesn\'t show the move');
+    }
+    check(!bad.length, `on seven phones and tablets held upright, every comment is in view with the board and the buttons ${bad.join('; ')}`);
+    // With so little height that words at the bottom would hide everything else, they stay in the panel.
+    await page.setViewportSize({ width: 390, height: 420 });
+    check((await page.locator('.dock').count()) === 0 && (await page.locator('section .bubble').count()) === 1, 'in a very low window nothing sticks to the bottom but the buttons');
+    check(!errors.length, `no page errors ${errors.join(' | ')}`);
+  } finally {
+    await browser.close();
+  }
+}
+
 export default async function () {
-  await Promise.all([themes(), boards(), phone(), sizes()]);
+  await Promise.all([themes(), boards(), phone(), sizes(), upright()]);
 }

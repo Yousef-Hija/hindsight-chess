@@ -8,6 +8,8 @@ import type { ColorChar, GameRecord } from '@/core/types';
 import { useSession } from '@/store/session';
 import { useSettings } from '@/store/settings';
 import type { VoicedCoach } from '@/store/voiced';
+import { useDocked, Words } from '@/ui/common/BoardLayout';
+import { calm } from '@/ui/common/calm';
 import { CoachText, Says } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { LabelIcon } from '@/ui/common/bits';
@@ -106,11 +108,11 @@ export function VoicedStory({ coach, talk, game, review, you }: { coach: VoicedC
   const { goto } = useSession.getState();
   const page = useRef<HTMLDivElement>(null);
   const { at, toggle, broken } = useTelling(coach, steps);
-  // Follows the words down the page, where the page is a panel of its own beside the board.
+  const docked = useDocked();
+  // Follows the words down the page, unless they are in view at the bottom of the window.
   useEffect(() => {
-    const el = page.current;
-    if (at !== null && el && el.scrollHeight > el.clientHeight + 1) el.querySelector(`[data-step="${at}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [at]);
+    if (at !== null && !docked) page.current?.querySelector(`[data-step="${at}"]`)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }, [at, docked]);
   const names = useMemo(() => new Map(review.moves.map((m) => [moveName(review, m.index), m.index + 1])), [review]);
   const open = (san: string) => {
     const to = names.get(san);
@@ -124,12 +126,15 @@ export function VoicedStory({ coach, talk, game, review, you }: { coach: VoicedC
   const numbered = steps.map((s, i) => ({ ...s, i }));
   const [middle, work] = [numbered.filter((s) => s.title && !s.work), numbered.filter((s) => s.work)];
   const last = steps.length - 1;
+  const told = docked ? (at ?? 0) : 0;
   return (
     <div ref={page} className="thin-scroll min-h-0 flex-1 roomy:overflow-y-auto">
-      <div className="flex items-start gap-1 px-4 py-4">
-        <div className="flex-1" {...now(0)}><Says face={<VoicedFaceButton coach={coach} />} below={<ClipStatus coach={coach} said={{ broken, again: toggle }} />}><p className="text-sm text-muted">{coach.name}</p>{words(0)}</Says></div>
-        <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={at === null ? 'Hear the summary' : 'Stop'} title={at === null ? 'Hear it' : 'Stop'} onClick={toggle}><Icon name={at === null ? 'play' : 'pause'} /></button>
-      </div>
+      <Words>
+        <div className={`flex items-start gap-1 ${docked ? '' : 'px-4 py-4'}`}>
+          <div className="min-w-0 flex-1" {...now(told)}><Says face={<VoicedFaceButton coach={coach} />} below={<ClipStatus coach={coach} said={{ broken, again: toggle }} />}><p className="text-sm text-muted">{steps[told].title ?? coach.name}</p>{words(told)}</Says></div>
+          <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={at === null ? 'Hear the summary' : 'Stop'} title={at === null ? 'Hear it' : 'Stop'} onClick={toggle}><Icon name={at === null ? 'play' : 'pause'} /></button>
+        </div>
+      </Words>
       <ol className="grid gap-2 px-2 pb-4">
         {middle.map(({ i, title, note, ply: p }) => (
           <li key={i} className="rounded-lg px-2 py-1 data-now:bg-raised" {...now(i)}>
