@@ -11,7 +11,7 @@ import { useSettings } from './settings';
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-export interface VoicedCoach extends Pick<CoachHead, 'id' | 'name' | 'role' | 'personality'> {
+export interface VoicedCoach extends Pick<CoachHead, 'id' | 'name' | 'role'> {
   pack: string;
   locked: boolean;
   /** The picture as a link that works on this page. */
@@ -202,7 +202,7 @@ async function fetchCoach(pack: string): Promise<VoicedCoach> {
   const files = await filesOf(pack, key);
   const raw = await files.get(entry.head);
   const head = JSON.parse(new TextDecoder().decode(key ? await unzip(raw) : raw)) as CoachHead;
-  const { id, name, role, personality, picture } = head;
+  const { id, name, role, picture } = head;
   const lines = headLines(head);
   let face: VoicedCoach['face'] = null;
   if (picture) {
@@ -210,7 +210,7 @@ async function fetchCoach(pack: string): Promise<VoicedCoach> {
     face = { ...rest, url: URL.createObjectURL(new Blob([await files.get(file)], { type: TYPES[kind] })) };
   }
   void files.tidy(new Set([entry.head, ...(picture ? [picture.file] : []), ...lines.map((l) => l.file)])).catch(() => {});
-  return { pack, id, name, role, personality, face, locked: key !== null, book: new LineBook(lines), heard: heardOf(id), clips: new Clips(files) };
+  return { pack, id, name, role, face, locked: key !== null, book: new LineBook(lines), heard: heardOf(id), clips: new Clips(files) };
 }
 
 /** Loads a coach, unless they are here. */

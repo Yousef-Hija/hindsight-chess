@@ -11,3 +11,6 @@ public/voices
 # Coaches with a lock: only their encrypted files under public/coaches go into the repository
 coaches/yousef
 coaches/*/code.txt
+# The voice of a coach stays on the computer that makes the clips
+coaches/*/voice.*
+coaches/*/takes.json

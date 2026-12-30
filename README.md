@@ -104,7 +104,8 @@ move, and tell the summary at the end. You choose one under Options, or by click
   swearing). Friendly is the default, so nobody is roasted without asking for it.
 - **For friends.** A coach with somebody's real voice can have a lock. Its files on the website are encrypted, and a code opens them, once on each device.
 
-A coach is a folder of data, so new ones need no new code: see [`coaches`](coaches/README.md), which also has drafts of three more.
+A coach is a folder of data, so new ones need no new code. [`coaches`](coaches/README.md) says how to add one, has drafts of three more, and a
+script that records their lines on your own computer.
 
 ## Puzzles
 
@@ -457,6 +458,7 @@ The studio voices are [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by
 KittenML, packed by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The models are under the Apache License 2.0.
 [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) runs them, and [phonemizer](https://github.com/xenova/phonemizer.js)
 (Apache 2.0) with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0) tells them how words sound.
+The clips of the voiced coaches were spoken beforehand by [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0), which isn't part of the app.
 
 Boards, pieces, labels, icons, coaches and sounds were made for this project: the style is that of Chess.com, but no file
 of theirs is used. The coaches are characters of its own, not real players or anybody else's bots. Hindsight has no connection to Chess.com or Lichess.

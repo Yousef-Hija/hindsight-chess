@@ -17,15 +17,46 @@ coaches/
 
 1. **Make the folder.** Its name is the coach's `id`: small letters, digits and dashes.
 2. **Write `coach.json`.** Copy a draft and change it. As long as it says `"draft": true`, the app leaves it out.
-3. **Give every line a recording.** `npm run coaches -- --list mort` prints what is missing, with the name for each file. Any voice will do: your own with a microphone, or a voice model on your computer. Use only voices you may use.
+3. **Give every line a recording.** See [below](#recording-the-lines).
 4. **Take out `"draft"` and run `npm run coaches`.** It checks the file, says what is wrong, and puts the coach into `public/coaches`. A line without a recording is left out.
+
+## Recording the lines
+
+[`scripts/coaches/speak.py`](../scripts/coaches/speak.py) does it with a voice model on your own computer. It is free, and nothing is sent anywhere. It needs [ffmpeg](https://ffmpeg.org) and Python 3.10 or newer with these packages:
+
+```bash
+pip install qwen-tts faster-whisper jellyfish pyloudnorm scipy
+```
+
+Try it on five lines first. The voice is made up from the words under `voice` in `coach.json`, and kept as `voice.wav`. If you don't like it, delete that file and the clips, and run this again:
+
+```bash
+python scripts/coaches/speak.py mort --most 5
+```
+
+Or copy a voice from a clean recording of 10 to 30 seconds. Take only your own, or one whose owner said yes:
+
+```bash
+python scripts/coaches/speak.py mort --sample me.wav --said "What is said in the recording, word for word." --most 5
+```
+
+Then do the rest. This can be stopped at any time, and goes on where it was:
+
+```bash
+python scripts/coaches/speak.py mort
+```
+
+A speech recogniser writes down every take, so a line with a wrong word doesn't get through. Without a graphics card it needs 16 GB of memory and 15 to 20 seconds for a line, so the lines of a draft take about a quarter of an hour. A graphics card should be many times faster, but that is not tested.
+
+Recordings from a microphone work too. `npm run coaches -- --list mort` prints every line that has none, with the name for its file.
 
 ## `coach.json`
 
 | Field | What it is |
 |---|---|
 | `id`, `name`, `role` | `role` is a few words, such as "Your funny friend" |
-| `personality`, `voice` | How the coach thinks and sounds. For whoever writes and records the lines |
+| `personality` | How the coach thinks and talks. For whoever writes the lines |
+| `voice` | How the coach sounds. A made-up voice is made from these words |
 | `picture` | `file`, `viewBox` (the part to show) and `place` (x, y, width, height). `lids` and `mouth` are shapes laid over it, so that the face blinks and talks |
 | `lines` | By situation, and then by tone: `talk`, `friendly` and `savage` |
 | `locked` | The files go into the app encrypted, and a code opens them |
