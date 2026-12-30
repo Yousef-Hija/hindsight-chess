@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "coaches": [
+  {
+   "id": "2bc472c4",
+   "head": "973b984773755ebb.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "8170d80434c07665.bin"
+  }
+ ]
+}

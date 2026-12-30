@@ -1,0 +1,273 @@
+/**
+ * Deals the lines of a voiced coach over a game. A line comes back only after its whole group has been said, also across games.
+ * Jokes come at the chosen rate, at the moments that ask for one, and never one after another.
+ */
+import { DEFAULT_STYLE, type JokeLevel, type Line, type Tone } from './pack';
+import { situationInfo, type Situation } from './situations';
+
+/** One comment in so many is a joke. */
+export const JOKE_EVERY: Record<JokeLevel, number> = { off: 0, friendly: 8, savage: 3 };
+/** Comments that go by before a group that is through starts again, as long as there is anything else to say. */
+const PAUSE = 200;
+/** How often the most telling remark is made, and how often the next best when that one isn't. */
+const TELLING = 0.72;
+/** Within so many half-moves the same kind of remark is made only when there is no other. */
+const NEAR = 4;
+
+const groupOf = (l: Pick<Line, 'when' | 'tone'>): string => `${l.when}|${l.tone}`;
+
+/** All lines of one coach by situation and tone. */
+export class LineBook {
+  private readonly groups = new Map<string, Line[]>();
+  constructor(readonly lines: readonly Line[]) {
+    for (const l of lines) this.groups.set(groupOf(l), [...(this.groups.get(groupOf(l)) ?? []), l]);
+  }
+  group(when: Situation, tone: Tone): readonly Line[] {
+    return this.groups.get(`${when}|${tone}`) ?? [];
+  }
+}
+
+/** What was said so far, by group. Kept between games. */
+export interface HeardData {
+  /** Comments in all. */
+  count: number;
+  groups: Record<string, { ids: string[]; late?: string[]; done?: number }>;
+}
+export const NOTHING_HEARD: HeardData = { count: 0, groups: {} };
+
+/** Remembers which lines were said in the present round of each group. */
+export class Heard {
+  private readonly sets = new Map<string, Set<string>>();
+  constructor(private data: HeardData, private readonly save: (d: HeardData) => void = () => {}) {}
+
+  private round(group: string): Set<string> {
+    let set = this.sets.get(group);
+    if (!set) this.sets.set(group, (set = new Set(this.data.groups[group]?.ids)));
+    return set;
+  }
+  has(l: Line): boolean {
+    return this.round(groupOf(l)).has(l.id);
+  }
+  /** Said near the end of the last round, so it had better wait a little in this one. */
+  late(l: Line): boolean {
+    return this.data.groups[groupOf(l)]?.late?.includes(l.id) ?? false;
+  }
+  /** The group is through, and not long ago. */
+  resting(when: Situation, tone: Tone): boolean {
+    const done = this.data.groups[`${when}|${tone}`]?.done;
+    return done !== undefined && this.data.count - done < PAUSE;
+  }
+  /** With the last line of a group its next round begins. */
+  add(l: Line, book: LineBook): void {
+    const group = groupOf(l);
+    const id = l.id;
+    const round = this.round(group);
+    const count = this.data.count + 1;
+    const was = this.data.groups[group];
+    if (round.has(id)) return;
+    round.add(id);
+    let entry: HeardData['groups'][string] = { ...was, ids: [...(was?.ids ?? []), id] };
+    if (book.group(l.when, l.tone).every((x) => round.has(x.id))) {
+      entry = { ids: [], late: entry.ids.slice(-Math.ceil(entry.ids.length / 3)), done: count };
+      round.clear();
+    }
+    this.data = { count, groups: { ...this.data.groups, [group]: entry } };
+    this.save(this.data);
+  }
+}
+
+export interface Comment {
+  line: Line;
+  joke: boolean;
+}
+
+interface Slot {
+  joke: boolean;
+  plain?: Line;
+  fun?: Line;
+}
+
+export interface TalkOptions {
+  /** What is true at each position. */
+  truths: readonly (readonly Situation[])[];
+  book: LineBook;
+  heard: Heard;
+  jokes: JokeLevel;
+  /** From 0 up to 1. Tests hand in one that can be repeated. */
+  random?: () => number;
+}
+
+const BAD: ReadonlySet<string> = new Set(['blunder', 'mistake', 'gift.missed', 'win.missed', 'mate.missed', 'mate1.missed', 'mate.allowed', 'their.blunder', 'their.miss']);
+
+/** What a coach says during one game. */
+export class Talk {
+  private readonly slots: Slot[];
+  private readonly random: () => number;
+  private readonly fun: Tone | null;
+  /** Where each line that was handed out stands. */
+  private readonly out = new Map<string, number>();
+  /** What was said in this game. When a group starts again halfway through, these lines still wait. */
+  private readonly before = new Set<string>();
+  private here = -1;
+  private now: Comment | null = null;
+  private counted = false;
+  /** The last comment that was really said, and how many were, of which jokes. */
+  private last: Comment | null = null;
+  private said_ = 0;
+  private jokes = 0;
+
+  constructor(private readonly o: TalkOptions) {
+    this.random = o.random ?? Math.random;
+    this.fun = o.jokes === 'off' ? null : o.jokes;
+    const at = this.placeJokes();
+    this.slots = o.truths.map((_, ply) => ({ joke: at.has(ply) }));
+  }
+
+  /** Spreads the jokes over the game: one in every stretch, at its best moment, with a plain comment on either side. */
+  private placeJokes(): Set<number> {
+    const { truths, jokes } = this.o;
+    const at = new Set<number>();
+    if (!this.fun) return at;
+    const first = 1;
+    const n = truths.length - first;
+    const many = Math.round(n / JOKE_EVERY[jokes]);
+    const asks = truths.map((names) => {
+      const good = names.filter((s) => this.o.book.group(s, this.fun!).length);
+      if (!good.length) return -1;
+      const weight = Math.max(...good.map((s) => situationInfo(s).weight));
+      return (weight > 50 ? 3 : weight >= 6 ? 2 : weight >= 3 ? 1 : 0) + (names.some((s) => BAD.has(s)) ? 1.5 : 0) + this.random() * 3;
+    });
+    for (let k = 0; k < many; k++) {
+      const [from, to] = [first + Math.round((k * n) / many), first + Math.round(((k + 1) * n) / many)];
+      let best = -1;
+      for (let ply = from; ply < to; ply++) if (asks[ply] >= 0 && !at.has(ply - 1) && (best < 0 || asks[ply] > asks[best])) best = ply;
+      if (best >= 0) at.add(best);
+    }
+    return at;
+  }
+
+  /** What is said at a position from now on. Asked again for the same one, it is the same comment. */
+  enter(ply: number): Comment | null {
+    if (ply === this.here) return this.now;
+    if (!this.slots[ply]) return null;
+    const before = this.now;
+    this.here = ply;
+    this.counted = false;
+    this.now = this.choose(ply, before);
+    return this.now;
+  }
+
+  private choose(ply: number, before: Comment | null): Comment | null {
+    const slot = this.slots[ply];
+    // Coming back to a move, a joke has to be due again.
+    const due = slot.fun !== undefined && !this.o.heard.has(slot.fun) ? true : this.jokes <= this.said_ / (JOKE_EVERY[this.o.jokes] || 1);
+    if (slot.joke && due && !before?.joke && !this.last?.joke) {
+      const line = this.line(ply, 'fun');
+      if (line) return { line, joke: true };
+    }
+    const line = this.line(ply, 'plain');
+    return line ? { line, joke: false } : null;
+  }
+
+  /** The comment on the screen was said, or stood there long enough to be read. */
+  said(): void {
+    if (!this.now || this.counted) return;
+    this.counted = true;
+    this.last = this.now;
+    this.before.add(this.now.line.id);
+    this.said_++;
+    if (this.now.joke) this.jokes++;
+    this.o.heard.add(this.now.line, this.o.book);
+  }
+
+  /** Everything that may be said when a position is shown next: two lines where a joke is planned, as it gives way after another. */
+  upcoming(ply: number): Line[] {
+    const slot = this.slots[ply];
+    if (!slot) return [];
+    if (ply === this.here) return this.now ? [this.now.line] : [];
+    return [slot.joke ? this.line(ply, 'fun') : undefined, this.line(ply, 'plain')].filter((l) => l !== undefined);
+  }
+
+  /** The line in a slot. One that has been said in the meantime makes room for another. */
+  private line(ply: number, kind: 'plain' | 'fun'): Line | undefined {
+    const slot = this.slots[ply];
+    const held = slot[kind];
+    if (held && !this.o.heard.has(held)) return held;
+    if (held) this.out.delete(held.id);
+    const line = this.pick(ply, kind === 'fun' ? this.fun! : 'talk');
+    slot[kind] = line;
+    if (line) this.out.set(line.id, ply);
+    return line;
+  }
+
+  private pick(ply: number, tone: Tone): Line | undefined {
+    const { book, heard, truths } = this.o;
+    const near = this.nearby(ply);
+    const groups = truths[ply].flatMap((when) => {
+      const open = book.group(when, tone).filter((l) => !heard.has(l));
+      const all = open.filter((l) => !this.before.has(l.id));
+      const { weight, rest = 0 } = situationInfo(when);
+      const gap = near.get(when);
+      if (!all.length || (gap !== undefined && gap < rest)) return [];
+      return [{ when, weight, all, free: all.filter((l) => !this.out.has(l.id)), again: gap !== undefined && gap <= NEAR && weight > 1, resting: heard.resting(when, tone) }];
+    });
+    const ready = groups.filter((g) => g.free.length);
+    const fresh = ready.filter((g) => !g.resting);
+    const pool = fresh.some((g) => !g.again) ? fresh.filter((g) => !g.again) : fresh.length ? fresh : ready;
+    if (pool.length) return this.draw(this.among(pool).free, ply, tone);
+    // Everything left is planned for another move of this game. That one will find something else.
+    const taken = groups.length ? this.among(groups).all : [];
+    // A short plain group can be through within one game. A joke is never told twice in it.
+    if (!taken.length && tone === 'talk') return this.oldest(ply);
+    const far = [...taken].sort((a, b) => Math.abs((this.out.get(b.id) ?? ply) - ply) - Math.abs((this.out.get(a.id) ?? ply) - ply))[0];
+    if (far) this.release(far);
+    return far;
+  }
+
+  /** Everything that fits was said in this game: the one that was said longest ago. */
+  private oldest(ply: number): Line | undefined {
+    const { book, truths } = this.o;
+    const said = [...this.before];
+    const all = truths[ply].flatMap((when) => (situationInfo(when).rest ? [] : book.group(when, 'talk')));
+    return all.sort((a, b) => said.indexOf(a.id) - said.indexOf(b.id))[0];
+  }
+
+  private release(l: Line): void {
+    const slot = this.slots[this.out.get(l.id) ?? -1];
+    if (slot?.plain === l) slot.plain = undefined;
+    if (slot?.fun === l) slot.fun = undefined;
+    this.out.delete(l.id);
+  }
+
+  /** How far away the next remark of each kind is. */
+  private nearby(ply: number): Map<Situation, number> {
+    const out = new Map<Situation, number>();
+    for (let d = 12; d > 0; d--) for (const at of [ply - d, ply + d]) {
+      const slot = this.slots?.[at];
+      const l = slot && (slot.joke ? slot.fun : slot.plain);
+      if (l) out.set(l.when, d);
+    }
+    return out;
+  }
+
+  /** The most telling kind most of the time. Among equals, the one with more left to say. */
+  private among<G extends { weight: number; all: readonly Line[] }>(groups: readonly G[]): G {
+    const weights = [...new Set(groups.map((g) => g.weight))].sort((a, b) => b - a);
+    const level = weights.find((_, i) => i === weights.length - 1 || this.random() < TELLING)!;
+    const pool = groups.filter((g) => g.weight === level);
+    let left = this.random() * pool.reduce((n, g) => n + Math.sqrt(g.all.length), 0);
+    return pool.find((g) => (left -= Math.sqrt(g.all.length)) < 0) ?? pool[pool.length - 1];
+  }
+
+  /** Any line of a group, but not one from the end of the last round, and not the style of the joke next to it. */
+  private draw(lines: readonly Line[], ply: number, tone: Tone): Line {
+    const some = (from: readonly Line[], ok: (l: Line) => boolean) => (from.some(ok) ? from.filter(ok) : from);
+    let from = some(lines, (l) => !this.o.heard.late(l));
+    if (tone === 'savage') {
+      const styles = new Set([-6, -5, -4, -3, -2, 2, 3, 4, 5, 6].map((d) => this.slots[ply + d]?.fun?.style).filter((x) => x !== undefined && x !== DEFAULT_STYLE));
+      const enough = [-4, -3, -2, 2, 3, 4].some((d) => this.slots[ply + d]?.fun?.style === DEFAULT_STYLE) && this.random() < 0.5;
+      from = some(from, (l) => !styles.has(l.style) && !(enough && l.style === DEFAULT_STYLE));
+    }
+    return from[Math.floor(this.random() * from.length)];
+  }
+}

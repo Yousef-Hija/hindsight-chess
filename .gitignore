@@ -8,3 +8,6 @@ e2e/shots
 # Voice models fetched by "npm run voices"
 .voices
 public/voices
+# Coaches with a lock: only their encrypted files under public/coaches go into the repository
+coaches/yousef
+coaches/*/code.txt

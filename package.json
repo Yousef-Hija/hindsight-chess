@@ -15,6 +15,8 @@
     "icons": "tsx scripts/make-icons.ts",
     "voices": "node scripts/voices/build.mjs",
     "samples": "tsx scripts/voices/samples.ts",
+    "coaches": "tsx scripts/coaches/pack.ts",
+    "coaches:open": "tsx scripts/coaches/open.ts",
     "predev": "npm run assets",
     "dev": "vite",
     "prebuild": "npm run assets",
