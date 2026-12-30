@@ -14,7 +14,7 @@
   },
   {
    "id": "18b00712",
-   "head": "3b3772e5bacced95.bin",
+   "head": "3e5e982989c8229c.bin",
    "lock": {
     "version": 1,
     "salt": "T6+nLo76uaOCW+K2b/gzMg==",
@@ -22,6 +22,17 @@
     "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
    },
    "source": "1b6762dfef1a7bb6.bin"
+  },
+  {
+   "id": "f14fb308",
+   "head": "9af40bcdb811872f.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "72d12db413229174.bin"
   }
  ]
 }
