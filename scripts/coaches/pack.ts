@@ -5,6 +5,7 @@
  * A coach with "locked": true is encrypted, and its code is kept in coaches/<id>/code.txt, which never goes into the repository.
  * Coaches whose folder isn't on this computer stay in the app as they are.
  *
+ *   npm run coaches -- --situations     what a coach can have lines for, with the ones that every coach needs
  *   npm run coaches -- --list <id>      what is still to be recorded, with the name for each file
  *   npm run coaches -- --new-code <id>  another code and another key, for when the old code got around
  *   npm run coaches -- --remove <pack>  takes a coach out of the app
@@ -13,9 +14,15 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { extname, join } from 'node:path';
 import { fileKey, isCode, makeLock, newCode, openLock, randomBytes, seal, unseal, unzip, WrongCode, zip } from '@/core/coach/voiced/lock';
 import { ID_DIGITS, type CoachHead, type HeadLine, type LockInfo, type PackEntry, type PackIndex, type Tone } from '@/core/coach/voiced/pack';
+import { NEEDED, situationInfo, SITUATIONS, type Situation } from '@/core/coach/voiced/situations';
 import { clipsOf, hiddenName, INDEX, PUBLIC, read, readCoaches, readIndex, type Bytes, type CoachFolder } from './files';
 
 const [flag, name] = process.argv.slice(2);
+if (flag === '--situations') {
+  for (const s of Object.keys(SITUATIONS) as Situation[]) console.log(`${NEEDED.includes(s) ? '*' : ' '} ${s.padEnd(24)} ${situationInfo(s).when}`);
+  console.log(`${Object.keys(SITUATIONS).length} situations. Every coach needs plain lines for the ${NEEDED.length} with a star.`);
+  process.exit(0);
+}
 const coaches = readCoaches();
 const index = readIndex();
 const known = (id: string) => coaches.find((c) => c.coach.id === id) ?? (console.error(`There is no coach "${id}" under coaches/.`), process.exit(1));

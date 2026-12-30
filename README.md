@@ -34,7 +34,7 @@ Then open http://localhost:5173. No game at hand? The start page has three famou
 | **Play** | Play one of ten coaches, who talk during the game, or the silent engine. Any strength from 400 to full power, with or without a clock, and a review afterwards. Below 2000 they play like people of that rating do. |
 | **Review** | Accuracy, estimated ratings, every label counted, grades by phase, evaluation and time graphs, key moments, best lines you can play out, and your own variations with the engine running. |
 | **Retry** | Go back to your mistakes and find the better move, with hints. |
-| **Coaches** | Ten characters with natural voices, and a story of the game with three things to work on. See [below](#coaches). |
+| **Coaches** | Ten characters with natural voices, coaches with recorded voices for Game Review, and a story of the game with three things to work on. See [below](#coaches). |
 | **Puzzles** | 1,090,218 rated puzzles in 86 themes and 77 openings, for beginners and experts. See [below](#puzzles). |
 | **Chess problems** | Composed positions with one solution: mates in 2 to 5, helpmates, selfmates, proof games, fairy chess and more. See [below](#chess-problems). |
 | **Endgames** | 36 endings to play out against the best defence: basic mates, king and pawn, rook endings, famous studies. See [below](#endgames). |
@@ -91,6 +91,20 @@ Click the portrait next to a comment to change your coach. In a game you can set
 **The voices are made on your device,** by a small speech model that runs in the browser, so nothing you read or play is sent anywhere. A
 computer fetches the studio voices (68 MB) once, a phone asks first and then takes the light ones (26 MB). After that they work without a
 network. You can also use the voices your device brings along, or turn speech off in reviews, games or puzzles.
+
+### Voiced coaches for Game Review
+
+These coaches talk with recordings: thousands of lines, each spoken in advance, which ship with the app. They greet you, have a word about every
+move, and tell the summary at the end. You choose one under Options, or by clicking the portrait.
+
+- **At once.** The clip starts with the move. Those for the moves around it are ready before you get there, and the next move cuts the old one off.
+- **True.** A coach only names what the analysis has proved for that very position. When nothing special is certain, a general remark takes its place.
+- **Never the same.** A line comes back only after all others of its kind were heard, also in the next games.
+- **Jokes as you like them.** Off, Friendly (a clean joke about the move now and then) or Savage (a roast in about every third comment, with
+  swearing). Friendly is the default, so nobody is roasted without asking for it.
+- **For friends.** A coach with somebody's real voice can have a lock. Its files on the website are encrypted, and a code opens them, once on each device.
+
+A coach is a folder of data, so new ones need no new code: see [`coaches`](coaches/README.md), which also has drafts of three more.
 
 ## Puzzles
 
@@ -389,6 +403,7 @@ The browser tests need a browser once (`npx playwright install chromium`) and a 
 ## Where things are
 
 ```
+coaches        the voiced coaches: a folder of data for each, and how to add one
 src/config     thresholds, labels, engine depths, training intervals
 src/core       everything that thinks, without React or the browser: also runs in Node
 src/audio      sounds and speech
@@ -407,6 +422,8 @@ The looks are in [`src/config/look.ts`](src/config/look.ts), boards in [`src/ui/
 
 The words of the coaches are in [`src/core/coach/cast`](src/core/coach/cast), one file each, and their portraits in
 [`src/ui/common/coachArt.ts`](src/ui/common/coachArt.ts). `npm run samples` records anew how each of them says hello.
+`npm run coaches` checks the voiced coaches and puts them into `public/coaches`. What they may say about a move is decided in
+[`src/core/coach/voiced/facts.ts`](src/core/coach/voiced/facts.ts).
 
 `npm run openings` rebuilds the opening book from the files in `data/openings`: a copy of the lichess dataset, and two lists that say which
 of its moves are not sound enough to count as book.

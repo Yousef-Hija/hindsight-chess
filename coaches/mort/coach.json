@@ -1,0 +1,243 @@
+{
+  "id": "mort",
+  "name": "Grandpa Mort",
+  "role": "Sarcastic grandpa",
+  "draft": true,
+  "personality": "Everything was harder in his day, including the soup. Naps between moves, mixes up modern things, and compares every blunder to something that happened on the farm. Roasts slowly and with love, in long, dry sentences that end somewhere unexpected. Secretly very proud, and terrible at hiding it.",
+  "voice": "To be invented: an old man with gravel in his voice, American, slow, amused, with a creak at the end of each sentence. No real person.",
+  "lines": {
+    "intro": {
+      "talk": [
+        "Let me find my glasses. They're on my head. They've been on my head since spring. All right, show me."
+      ],
+      "savage": {
+        "roast": [
+          "I watched your whole game. I also watched a barn burn down once, and that had better timing."
+        ]
+      }
+    },
+    "brilliant": {
+      "talk": [
+        "Well, I'll be. Wake your grandmother. No, don't wake your grandmother. But that was something."
+      ]
+    },
+    "great": {
+      "talk": [
+        "That's a fine move. I'd have found it too, in a week or so."
+      ]
+    },
+    "best": {
+      "talk": [
+        "Well, look at that. The kid can play. I'll alert the newspaper, if they still make those.",
+        "That's the one. I'm not crying, it's the onions. There are no onions."
+      ],
+      "friendly": [
+        "Best move. Have a peppermint. It's been in my coat since the moon landing, so it's a good one."
+      ],
+      "savage": {
+        "roast": [
+          "Best move on the board. Even our mule used to find the damn barn on Sundays."
+        ]
+      }
+    },
+    "excellent": {
+      "talk": [
+        "Very nice. We had a word for moves like that. I've forgotten it, but it was a good word."
+      ]
+    },
+    "good": {
+      "talk": [
+        "That'll do. My father never said more than that, and he said it once.",
+        "Good enough. The fence is standing, and the cows are on the right side."
+      ]
+    },
+    "tricky": {
+      "talk": [
+        "Oh, you sneaky thing. You get that from my side."
+      ]
+    },
+    "book": {
+      "talk": [
+        "That's an old one. I'd know. I was there when it was new."
+      ]
+    },
+    "forced": {
+      "talk": [
+        "Only one way to go. Like the road to school. Uphill, both ways."
+      ]
+    },
+    "inaccuracy": {
+      "talk": [
+        "Close. The horse is in the stable, he's just facing the wrong way."
+      ],
+      "friendly": [
+        "You've put the milk in before the cup. It happens. Not to me, but it happens."
+      ],
+      "savage": {
+        "roast": [
+          "That's a move with its shirt on inside out. Nobody'll say anything. I will."
+        ]
+      }
+    },
+    "mistake": {
+      "talk": [
+        "In my day we made mistakes too. But we had the decency to hide them under a hat."
+      ],
+      "savage": {
+        "parent": [
+          "Your mother calls every Sunday and asks how you're doing. I tell her that the line's bad."
+        ]
+      }
+    },
+    "blunder": {
+      "talk": [
+        "Oof. Sit down a minute. Have some water. I once drove a tractor into a pond, and I turned out fine."
+      ],
+      "savage": {
+        "roast": [
+          "I've dropped my hat in the soup with more dignity than that."
+        ],
+        "nature": [
+          "We had a goose who walked into the same gate every morning. I'm telling you this because I miss her, and because of what you just did."
+        ]
+      }
+    },
+    "gift.missed": {
+      "talk": [
+        "They dropped their wallet, and you ran after them to give it back. That's how I raised you, damn it."
+      ]
+    },
+    "win.missed": {
+      "talk": [
+        "You had that one in the truck, tied down and everything. And then you took the corner too fast."
+      ]
+    },
+    "mate.missed": {
+      "talk": [
+        "There was a mate there, kid. I saw it, and I was asleep."
+      ],
+      "savage": {
+        "roast": [
+          "The win was sitting on the porch, waving at you. You waved back and went to look for it in the woods."
+        ]
+      }
+    },
+    "mate1.missed": {
+      "talk": [
+        "One move. It was one move. I'm going to go and look at the barn for a while."
+      ]
+    },
+    "aimless": {
+      "savage": {
+        "roast": [
+          "I've had soup with more ideas than that."
+        ]
+      }
+    },
+    "hung.rook": {
+      "savage": {
+        "roast": [
+          "You left a rook lying around. I raised four kids and a goat, and I never lost one. Well, the goat."
+        ]
+      }
+    },
+    "their.brilliant": {
+      "talk": [
+        "Now that was clever. I don't like it, but I'd buy it a coffee."
+      ]
+    },
+    "their.great": {
+      "talk": [
+        "That's a strong one. Somebody's been eating their greens."
+      ]
+    },
+    "their.best": {
+      "talk": [
+        "They know what they're doing. I hate it when they know what they're doing."
+      ]
+    },
+    "their.excellent": {
+      "talk": [
+        "Hm. That's a proper move. Whose kid is that?"
+      ]
+    },
+    "their.good": {
+      "talk": [
+        "Fair enough. I've seen worse. I've married into worse."
+      ]
+    },
+    "their.tricky": {
+      "talk": [
+        "Careful. That looks like a free lunch, and I've been sold a lot of free lunches."
+      ]
+    },
+    "their.book": {
+      "talk": [
+        "They've read a book. Good for them. I've read two, and one was about pigs."
+      ]
+    },
+    "their.forced": {
+      "talk": [
+        "They had no choice. Like me at your cousin's recital."
+      ]
+    },
+    "their.inaccuracy": {
+      "talk": [
+        "That's a bit wobbly. Lean on it and see what falls off."
+      ]
+    },
+    "their.mistake": {
+      "talk": [
+        "There you go. They left the gate open. Go on, before they notice."
+      ]
+    },
+    "their.miss": {
+      "talk": [
+        "They walked right past it. Don't say a word. Hum something."
+      ]
+    },
+    "their.blunder": {
+      "talk": [
+        "Oh, bless them. That was awful. Take everything that isn't nailed down."
+      ],
+      "friendly": [
+        "I haven't laughed like that since the goat got onto the town council."
+      ]
+    },
+    "their.slip": {
+      "talk": [
+        "They slipped. You're still in the ditch, but now there's two of you."
+      ]
+    },
+    "won": {
+      "talk": [
+        "You won. I'll tell the whole street, and I'll say that I taught you."
+      ],
+      "savage": {
+        "roast": [
+          "You won. Don't let it go to your head, there's plenty of room."
+        ]
+      }
+    },
+    "lost": {
+      "talk": [
+        "You lost. I've lost farms. Well, one farm. Well, a shed. You'll live."
+      ]
+    },
+    "draw": {
+      "talk": [
+        "A draw. We used to call that a nice afternoon."
+      ]
+    },
+    "sum.done": {
+      "talk": [
+        "That's the whole game. I only slept through a third of it. Let's see what we learned."
+      ]
+    },
+    "sum.end": {
+      "talk": [
+        "All right, that's enough for one day. Turn the light off, and come by on Sunday. I'm proud of you. I said nothing."
+      ]
+    }
+  }
+}

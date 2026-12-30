@@ -406,6 +406,26 @@ with a deeper search.
 - **At the board.** Every coach plays at a strength of their own, which can be changed. A remark needs a reason: a piece taken, a chance
   missed, a check, a long think. They keep quiet for a few moves after each one.
 
+## Coaches with recorded voices
+
+- **Fixed lines, spoken in advance.** Nothing is written or spoken while the app runs. A coach is a file with lines by situation and tone, a clip
+  for each line, and a portrait. The code knows no coach by name.
+- **Truth first.** 228 situations, from a fork to a stalemate thrown away, and for each of them a test on the board and the engine's lines. A
+  line may say no more than its situation. What isn't certain is left out, and there is a general remark for every label. The unit tests check
+  the claims against another library for the rules, and look at positions with and without each pattern.
+- **Which remark.** Every situation has a weight. The most telling one is said about three times in four, the same kind is not repeated
+  within a few moves, and what stays true for a while ("winning by a mile") rests before it is said again.
+- **No repeats.** The app remembers what was heard, by situation and tone. A group starts again when it is through, and the lines from its end
+  wait a little longer. A line counts after 0.7 s, so whoever flicks through a game loses none.
+- **Jokes** are spread over the game before it starts: one in every stretch of eight or three comments, at the moment that asks for it most, with a plain
+  comment on either side. Styles take turns. A simulation of 194 games came to 1 in 8.2 and 1 in 3.1, and never two in a row.
+- **Timing.** The clips of the moves around the present one are decoded in memory, and those of the whole game are fetched in the background.
+  In a browser the sound starts about 20 ms after the key. A clip that is cut off fades within 10 ms, and the next one begins after that. While
+  somebody skips, the coach waits 0.12 s, and isn't cut off at every move.
+- **The lock.** The website is public, but a friend's voice is not for everybody. Clips, lines and portrait are encrypted with AES-256 under names
+  that say nothing. The key is wrapped with another one that is made from the code (PBKDF2, 600,000 rounds), and the browser keeps it in a form
+  that can't be read out.
+
 ## Sharing, offline use and access
 
 - **GIF.** Every frame keeps only the squares that changed, with a palette of its own. Seven key moments take 0.4 s and 350 KB at 640 px.
@@ -472,6 +492,13 @@ Phases, each with its tests and a look at the running app:
 20. **Keeping in step.** Documents, marks, rounds, rules for changes on both sides, tests in random order.
 21. **Screens.** Make an account, sign in, recovery code, state of the account, signing out, deleting.
 22. **For real.** A browser test with three devices, then the same checks against the real project, and the public site.
+
+## Fifth stage: coaches with recorded voices
+
+23. **Lines.** Situations, thousands of lines for the first coach, and checks for near copies and claims that go too far.
+24. **Clips.** A voice model on the computer that makes them, a recogniser that listens to every take, and a way to go on after a stop.
+25. **Player.** What is true, which line, the sound with the move, the summary, jokes in three levels, and the lock.
+26. **Tests.** An invented coach whose clips can be told apart by their length, so that a browser test can compare what is heard with what is read.
 
 ## Design direction
 

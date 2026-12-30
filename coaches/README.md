@@ -1,0 +1,56 @@
+# Voiced coaches
+
+A voiced coach talks during a Game Review with recorded clips. Everything about one is data in a folder here, and the app knows none of them by name: a new coach needs no new code.
+
+```
+coaches/
+  mort/
+    coach.json     who the coach is, and every line
+    picture.webp   the portrait, if there is one
+    clips/         one MP3 for each line
+    code.txt       only for a coach with a lock. Never in the repository
+```
+
+`quill`, `volume` and `mort` are drafts: a personality and a first set of lines, without a voice.
+
+## Adding one
+
+1. **Make the folder.** Its name is the coach's `id`: small letters, digits and dashes.
+2. **Write `coach.json`.** Copy a draft and change it. As long as it says `"draft": true`, the app leaves it out.
+3. **Give every line a recording.** `npm run coaches -- --list mort` prints what is missing, with the name for each file. Any voice will do: your own with a microphone, or a voice model on your computer. Use only voices you may use.
+4. **Take out `"draft"` and run `npm run coaches`.** It checks the file, says what is wrong, and puts the coach into `public/coaches`. A line without a recording is left out.
+
+## `coach.json`
+
+| Field | What it is |
+|---|---|
+| `id`, `name`, `role` | `role` is a few words, such as "Your funny friend" |
+| `personality`, `voice` | How the coach thinks and sounds. For whoever writes and records the lines |
+| `picture` | `file`, `viewBox` (the part to show) and `place` (x, y, width, height). `lids` and `mouth` are shapes laid over it, so that the face blinks and talks |
+| `lines` | By situation, and then by tone: `talk`, `friendly` and `savage` |
+| `locked` | The files go into the app encrypted, and a code opens them |
+| `draft` | Not ready: left out of the app |
+
+```json
+"fork.found": {
+  "talk": ["Two at once! They can only save one."],
+  "friendly": ["Dinner is served, and there is a fork."],
+  "savage": { "roast": ["..."], "news": ["..."] }
+}
+```
+
+- `npm run coaches -- --situations` lists all situations, with the ones that every coach needs. A line may claim no more than its situation says, because that is all the app has proved.
+- `talk` is said in every mode, so it never makes fun of the player. `friendly` teases the move. `savage` goes for the player, and only comes up when somebody chose it.
+- Savage lines may be sorted by style. Two of the same style don't follow each other.
+- Write the words exactly as they are spoken: the text on the screen and the clip are the same line.
+- No two coaches share a line. The check compares them all.
+- The more lines a situation has, the later one comes back: a line returns only after its whole group was heard, also across games.
+
+## The lock
+
+The website is public, so a coach with somebody's real voice or face gets `"locked": true`. `npm run coaches` then makes a code, keeps it in `code.txt`, and writes only encrypted files with names that say nothing. Friends type the code once in the options, under "Coach with a code".
+
+- The code can't be recovered. Keep `code.txt` safe.
+- `npm run coaches:open -- <code>` gets the folder of a locked coach back out of the app, on another computer.
+- `npm run coaches -- --new-code <id>` makes a new code and a new key, for when the old code got around. Whatever somebody has already downloaded stays with them.
+- Put the folder of a locked coach into `.gitignore`, as it is done for the one that is there.

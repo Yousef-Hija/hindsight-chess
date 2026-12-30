@@ -204,6 +204,17 @@ describe('the file of a coach', () => {
   });
 });
 
+describe('the coaches in this repository', () => {
+  const folder = new URL('../coaches/', import.meta.url).pathname;
+  // One with a lock is only on the computer of whoever made it.
+  const all = readdirSync(folder).filter((name) => existsSync(join(folder, name, 'coach.json'))).map((name) => JSON.parse(readFileSync(join(folder, name, 'coach.json'), 'utf8')) as CoachFile);
+  it('have a line for all that is needed, and none in common', () => {
+    expect(all.map((c) => c.id)).toEqual(expect.arrayContaining(['quill', 'volume', 'mort']));
+    for (const c of all) expect(problemsOf({ ...c, draft: false }), c.id).toEqual([]);
+    expect(sharedLines(all)).toEqual([]);
+  });
+});
+
 describe('the lock', () => {
   const text = (b: Uint8Array) => new TextDecoder().decode(b);
   const bytes = (t: string) => new TextEncoder().encode(t);
