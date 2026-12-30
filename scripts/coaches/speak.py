@@ -3,11 +3,11 @@
     python scripts/coaches/speak.py mort
     python scripts/coaches/speak.py mort --sample me.wav --said "What is said in the recording, word for word."
 
-The first makes up a voice from the words under "voice" in coach.json. The second copies the voice in a clean recording of 10 to 30 seconds:
+The first makes up a voice from the words under "voice" in coach.json. The second copies the voice in a clean recording of 5 to 12 seconds:
 only your own, or one whose owner said yes. The voice stays in the folder of the coach as voice.wav, so later runs need no more than the name.
 
 Stop it whenever you like: it goes on where it was. A speech recogniser on this computer writes down every take. One with a wrong word is
-thrown away, and a line gets up to five. At the end it says which lines are still without a clip.
+thrown away, and so is one that stops in the middle of a sound. A line gets up to five. At the end it says which lines are still without a clip.
 
 Needs ffmpeg, and:  pip install qwen-tts faster-whisper jellyfish pyloudnorm scipy
 """
@@ -28,9 +28,10 @@ RATE = 24000
 TAKES = 5
 SLOW, FAST = 2.2, 5.3  # words in a second
 LOUD = -17  # LUFS: every coach is as loud as the others
+# The model stops after about 20 seconds, and the sample counts. After a longer one, long lines would lose their end.
+LONGEST = 12
 # What an invented voice reads, to be copied from then on.
-SAMPLE = ("Good evening. Let's have a look at your game, move by move, and see what we can learn from it. Some of it was lovely, and one or two "
-          "moves will need a quiet word. Are you ready?")
+SAMPLE = "Good evening. Let's have a look at your game, move by move. Are you ready?"
 
 
 # ---- lines ------------------------------------------------------------------------------------------
@@ -100,10 +101,29 @@ def edges(x):
     return first, last
 
 
-def save_clip(x, file):
+def sudden(x):
+    """Where the voice stops from one moment to the next, and how loud it still was. Nothing if it fades by itself."""
+    db = level(x) - level(x).max()
+    last = int(np.where(db > -24)[0][-1])
+    return None if len(db) > last + 2 and db[last + 2:].max() > -45 else (last, db[last])
+
+
+def closes(text):
+    """Whether the last sound shuts the mouth. A p, t or k may stop at once, a vowel may not."""
+    return bool(re.search(r'(p|t|k|b|d|c|x|pe|te|ke|be|de|que|gue|(?<!n)g)$', re.findall(r"[a-z']+", text.lower())[-1]))
+
+
+def save_clip(x, text, file):
     """Cuts off the silence, sets the loudness, and writes an MP3."""
     import pyloudnorm
     first, last = edges(x)
+    stop = sudden(x)
+    if stop:
+        # It fades over its last sound instead.
+        end, long = min(len(x), (stop[0] + 2) * 240), 600 if closes(text) else 1440
+        x = x.copy()
+        x[end - long:end] *= np.cos(np.linspace(0, np.pi / 2, long)) ** 2
+        x[end:] = 0
     x = x[max(0, first * 240 - 480):(last + 1) * 240 + 3360].copy()
     x[:96] *= np.linspace(0, 1, 96)
     x[-2160:] *= np.linspace(1, 0, 2160) ** 2
@@ -132,7 +152,7 @@ def invent(name, description, device):
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument('coach', help='the folder under coaches/, or a path')
-    ask.add_argument('--sample', type=Path, help='a recording of the voice to copy, 10 to 30 seconds')
+    ask.add_argument('--sample', type=Path, help=f'a recording of the voice to copy, 5 to {LONGEST} seconds')
     ask.add_argument('--said', help='what is said in it, word for word')
     ask.add_argument('--group', type=int, help='lines at a time: 8 with a graphics card, otherwise 2')
     ask.add_argument('--most', type=int, help='stops after so many lines, to try a voice first')
@@ -165,6 +185,9 @@ def main():
         with ProcessPoolExecutor(1, mp_context=get_context('spawn')) as alone:
             soundfile.write(voice, alone.submit(invent, DESIGN, coach['voice'], a.device).result(), RATE)
         words.write_text(SAMPLE, 'utf-8')
+    seconds = soundfile.info(voice).duration
+    if seconds > LONGEST:
+        ask.error(f'the voice in {voice} is {seconds:.0f} seconds long, and long lines would lose their end. Delete it and run this again, or give a --sample of 5 to {LONGEST} seconds')
 
     count = folder / 'takes.json'
     tried = json.loads(count.read_text()) if count.exists() and not a.more else {}
@@ -193,7 +216,7 @@ def record(a, lines, todo, clips, tried, count, voice, words):
             tried[i] = tried.get(i, 0) + 1
             why = wrong(x, lines[i], ears)
             if not why:
-                save_clip(x, clips / f'{i}.mp3')
+                save_clip(x, lines[i], clips / f'{i}.mp3')
                 done += 1
             if not why or tried[i] >= TAKES:
                 todo.remove(i)
@@ -215,6 +238,9 @@ def wrong(x, text, ears):
     heard = np.where(level(x) > level(x).max() - 38)[0]
     if len(heard) > 1 and np.diff(heard).max() > 90:
         return 'a long gap'
+    stop = sudden(x)
+    if stop and stop[1] > -16 and not closes(text):
+        return 'stops too soon'
     import librosa
     said = ' '.join(s.text for s in ears.transcribe(librosa.resample(x.astype('float32'), orig_sr=RATE, target_sr=16000), language='en', beam_size=5)[0]).strip()
     return '' if sound(said) == sound(text) else f'heard: {said}'

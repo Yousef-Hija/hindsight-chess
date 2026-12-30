@@ -34,7 +34,7 @@ Try it on five lines first. The voice is made up from the words under `voice` in
 python scripts/coaches/speak.py mort --most 5
 ```
 
-Or copy a voice from a clean recording of 10 to 30 seconds. Take only your own, or one whose owner said yes:
+Or copy a voice from a clean recording of 5 to 12 seconds. After a longer one, long lines would lose their end. Take only your own, or one whose owner said yes:
 
 ```bash
 python scripts/coaches/speak.py mort --sample me.wav --said "What is said in the recording, word for word." --most 5
