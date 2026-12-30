@@ -30,7 +30,7 @@ let took = 0;
 for (const { game, review } of games) {
   const facts = truths(game, review, game.userColor ?? 'w');
   const t0 = performance.now();
-  const talk = new Talk({ truths: facts, book, heard, jokes: level as JokeLevel, random });
+  const talk = new Talk({ truths: facts, book, heard, jokes: level as JokeLevel, jokesFrom: 1, random });
   let before: Comment | null = null;
   const inGame = new Set<string>();
   for (let ply = 0; ply < facts.length; ply++) {

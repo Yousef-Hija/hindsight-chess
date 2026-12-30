@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { mouth, useSpeaking, type Place } from '@/audio/speech';
 import { splitMoves } from '@/core/coach/say';
 import { VOICES, type CoachId } from '@/core/coach/voices';
@@ -12,11 +12,8 @@ import { VoiceStatus } from './Voice';
 /** How quickly the mouth follows the voice, per frame. */
 const FOLLOW = 0.45;
 
-/** A portrait that blinks, and moves its mouth while its owner talks. */
-export function CoachFace({ id, size = 48, label, className = '' }: { id?: CoachId; size?: number; label?: string; className?: string }) {
-  const chosen = useSettings((s) => s.coach);
-  const coach = id ?? chosen;
-  const talking = useSpeaking((s) => s.sounding && s.coach === coach);
+/** Moves the mouth of a portrait with whatever can be heard. */
+export function useMouth(talking: boolean): RefObject<SVGSVGElement | null> {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const svg = ref.current;
@@ -34,6 +31,14 @@ export function CoachFace({ id, size = 48, label, className = '' }: { id?: Coach
       svg.style.removeProperty('--mouth');
     };
   }, [talking]);
+  return ref;
+}
+
+/** A portrait that blinks, and moves its mouth while its owner talks. */
+export function CoachFace({ id, size = 48, label, className = '' }: { id?: CoachId; size?: number; label?: string; className?: string }) {
+  const chosen = useSettings((s) => s.coach);
+  const coach = id ?? chosen;
+  const ref = useMouth(useSpeaking((s) => s.sounding && s.coach === coach));
   return (
     <svg ref={ref} width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={label ?? VOICES[coach].name} className={`coach-face shrink-0 rounded-lg ${className}`}
       dangerouslySetInnerHTML={{ __html: COACH_ART[coach] }} />
@@ -52,6 +57,8 @@ function OwnCoach({ size, className }: { size: number; className: string }) {
 
 interface SaysProps {
   id?: CoachId;
+  /** The portrait of somebody else, instead of one of the ten. */
+  face?: ReactNode;
   size?: number;
   live?: boolean;
   /** Reads the bubble aloud where the coach may talk in this place. `data-say` in the bubble holds words to be said instead of its own. */
@@ -62,13 +69,13 @@ interface SaysProps {
 }
 
 /** A coach's portrait and a speech bubble. Without an `id` it is the reader's own coach. */
-export function Says({ id, size = 60, live, aloud, faceClass = '', below, children }: SaysProps) {
+export function Says({ id, face, size = 60, live, aloud, faceClass = '', below, children }: SaysProps) {
   const bubble = useRef<HTMLDivElement>(null);
   useBubbleAloud(bubble, aloud);
   return (
     <div>
       <div className="flex items-start gap-3.5">
-        {id ? <CoachFace id={id} size={size} className={`mt-0.5 ${faceClass}`} /> : <OwnCoach size={size} className={`mt-0.5 ${faceClass}`} />}
+        {face ?? (id ? <CoachFace id={id} size={size} className={`mt-0.5 ${faceClass}`} /> : <OwnCoach size={size} className={`mt-0.5 ${faceClass}`} />)}
         <div ref={bubble} className="bubble min-w-0 flex-1" aria-live={live ? 'polite' : undefined}>{children}</div>
       </div>
       {aloud && <VoiceStatus place={aloud} />}

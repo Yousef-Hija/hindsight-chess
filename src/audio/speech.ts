@@ -1,4 +1,7 @@
-/** Reads the coach aloud: with a natural voice that runs on this device, or with the voices the device brings along. Nothing is sent anywhere. */
+/**
+ * Lets the coach talk: with a natural voice that runs on this device, with the voices the device brings along, or with
+ * recordings. Nothing is sent anywhere.
+ */
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { spokenText } from '@/core/coach/say';
@@ -14,7 +17,8 @@ export interface Speaking {
   speaking: boolean;
   /** Words can be heard right now. */
   sounding: boolean;
-  coach: CoachId | null;
+  /** Who talks: one of the ten, or the id of a voiced coach. */
+  coach: string | null;
   /** Browsers don't let a page make sound before the first tap or key. */
   blocked: boolean;
 }
@@ -70,8 +74,13 @@ let turn = 0;
 /** Tells whoever asked for the text how it ended. */
 let settle: ((whole: boolean) => void) | null = null;
 /** Said as soon as the browser allows sound. */
-let held: { text: string; coach: CoachId; turn: number } | null = null;
-const sources = new Set<AudioBufferSourceNode>();
+let held: { begin: () => void; turn: number } | null = null;
+/** What is sounding, each with a loudness of its own to fade it out. */
+const sources = new Map<AudioBufferSourceNode, GainNode>();
+/** Cut off in the middle of a wave, a voice would click. This is too short to hear. */
+const FADE = 0.01;
+/** When the last one that was cut off is silent, on the clock of the audio context. */
+let silentAt = 0;
 /** Browsers forget an utterance that nobody holds, and with it the news that it is over. */
 let utterance: SpeechSynthesisUtterance | null = null;
 let silencedAt = -Infinity;
@@ -80,7 +89,13 @@ export function stopSpeaking(): void {
   turn++;
   held = null;
   dropWaiting();
-  for (const s of sources) s.stop();
+  for (const [source, gain] of sources) {
+    const now = source.context.currentTime;
+    gain.gain.setValueAtTime(1, now);
+    gain.gain.linearRampToValueAtTime(0, now + FADE);
+    source.stop(now + FADE);
+    silentAt = now + FADE;
+  }
   sources.clear();
   if (utterance) {
     utterance = null;
@@ -164,7 +179,34 @@ function voiceOutput(ac: AudioContext): GainNode {
 /** True once sound can be heard. */
 async function awake(ac: AudioContext): Promise<boolean> {
   if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), wait(300)]);
-  return (ac.state as string) === 'running';
+  if ((ac.state as string) !== 'running') return false;
+  // An iPhone's silent switch mutes pages, unless they say that sound is the point.
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session && session.type !== 'playback') session.type = 'playback';
+  return true;
+}
+
+/** Waits for a tap or a key, and then says it. */
+function hold(begin: () => void, mine: number): void {
+  if (mine !== turn) return;
+  held = { begin, turn: mine };
+  useSpeaking.setState({ speaking: false, sounding: false, coach: null, blocked: true });
+}
+
+/** Lets a sound begin, never before the last one is silent. */
+function sound(ac: AudioContext, buffer: AudioBuffer, { at = 0, rate = 1, ended }: { at?: number; rate?: number; ended?: () => void } = {}): void {
+  const source = ac.createBufferSource();
+  const gain = ac.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  source.connect(gain).connect(voiceOutput(ac));
+  source.onended = () => {
+    sources.delete(source);
+    ended?.();
+  };
+  source.start(Math.max(at, silentAt));
+  sources.set(source, gain);
+  if (!useSpeaking.getState().sounding) useSpeaking.setState({ sounding: true });
 }
 
 async function playNatural(text: string, parts: string[], coach: CoachId, mine: number): Promise<void> {
@@ -175,14 +217,7 @@ async function playNatural(text: string, parts: string[], coach: CoachId, mine: 
   const sounds = parts.map((p, i) => soundOf(lineOf(p, coach, pack), i));
   for (const s of sounds) s.catch(() => {});
   try {
-    if (!(await awake(ac))) {
-      if (mine !== turn) return;
-      held = { text, coach, turn: mine };
-      return useSpeaking.setState({ speaking: false, sounding: false, coach: null, blocked: true });
-    }
-    // An iPhone's silent switch mutes pages, unless they say that sound is the point.
-    const session = (navigator as { audioSession?: { type: string } }).audioSession;
-    if (session && session.type !== 'playback') session.type = 'playback';
+    if (!(await awake(ac))) return hold(() => begin(text, coach, turn), mine);
     const rate = playRate(VOICES[coach].speech[pack]);
     let free = 0;
     for (let i = 0; i < parts.length; i++) {
@@ -191,16 +226,9 @@ async function playNatural(text: string, parts: string[], coach: CoachId, mine: 
       if (!samples.length) continue;
       const buffer = ac.createBuffer(1, samples.length, SAMPLE_RATE);
       buffer.copyToChannel(samples, 0);
-      const source = ac.createBufferSource();
-      source.buffer = buffer;
-      source.playbackRate.value = rate;
-      source.connect(voiceOutput(ac));
       const at = Math.max(ac.currentTime + 0.03, free);
-      source.onended = () => sources.delete(source);
-      source.start(at);
-      sources.add(source);
+      sound(ac, buffer, { at, rate });
       free = at + buffer.duration / rate + pauseAfter(parts[i]);
-      if (!useSpeaking.getState().sounding) useSpeaking.setState({ sounding: true });
     }
     await wait(Math.max(0, free - ac.currentTime) * 1000);
     over(mine);
@@ -303,28 +331,55 @@ export async function introduce(coach: CoachId): Promise<void> {
   useSpeaking.setState({ speaking: true, sounding: false, coach });
   try {
     const file = `samples/${pack}/${coach}.mp3`;
-    let sound = samples.get(file);
-    if (!sound) {
-      sound = fetch(new URL(file, document.baseURI)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))));
-      samples.set(file, sound);
-      sound.catch(() => samples.delete(file));
+    let sample = samples.get(file);
+    if (!sample) {
+      sample = fetch(new URL(file, document.baseURI)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))));
+      samples.set(file, sample);
+      sample.catch(() => samples.delete(file));
     }
     const heard = await awake(ac);
-    const buffer = await ac.decodeAudioData((await sound).slice(0));
+    const buffer = await ac.decodeAudioData((await sample).slice(0));
     if (mine !== turn || !heard) return over(mine);
-    const source = ac.createBufferSource();
-    source.buffer = buffer;
-    source.connect(voiceOutput(ac));
-    source.onended = () => {
-      sources.delete(source);
-      over(mine);
-    };
-    source.start();
-    sources.add(source);
-    useSpeaking.setState({ sounding: true });
+    sound(ac, buffer, { ended: () => over(mine) });
   } catch {
     over(mine);
   }
+}
+
+// ---- recordings ----
+
+/**
+ * Plays a recording instead of whatever is being said. `rest`: while somebody skips through a game, the words wait this many
+ * milliseconds for them to stop. `started` is called once it can be heard. Resolves to true when it was heard to the end.
+ */
+export function playClip(clip: () => Promise<AudioBuffer>, coach: string, { rest = 0, started }: { rest?: number; started?: () => void } = {}): Promise<boolean> {
+  stopSpeaking();
+  const mine = turn;
+  const play = async (): Promise<void> => {
+    if (mine !== turn) return;
+    const ac = audioContext();
+    if (!ac) return over(mine, false);
+    useSpeaking.setState({ speaking: true, coach, blocked: false });
+    try {
+      const coming = clip();
+      if (!(await awake(ac))) {
+        coming.catch(() => {});
+        return hold(() => void play(), mine);
+      }
+      const buffer = await coming;
+      if (mine !== turn) return;
+      sound(ac, buffer, { ended: () => over(mine) });
+      started?.();
+    } catch {
+      over(mine, false);
+    }
+  };
+  useSpeaking.setState({ speaking: true, sounding: false, coach });
+  return new Promise((resolve) => {
+    settle = resolve;
+    if (rest) setTimeout(() => void play(), rest);
+    else void play();
+  });
 }
 
 // ---- for the screens ----
@@ -380,10 +435,10 @@ function unlock(): void {
   if (!ac || ac.state === 'running') return;
   void ac.resume().then(() => {
     if (held?.turn !== turn) return;
-    const { text, coach } = held;
+    const { begin: again } = held;
     held = null;
     useSpeaking.setState({ blocked: false });
-    begin(text, coach, turn);
+    again();
   }).catch(() => {});
 }
 if (typeof document !== 'undefined') for (const event of ['pointerup', 'touchend', 'keydown']) document.addEventListener(event, unlock, { capture: true, passive: true });

@@ -134,6 +134,15 @@ const MOTIFS: Record<LabelId, Tone[]> = {
   blunder: [{ f: 294, len: 0.18, gain: 0.14, type: 'sawtooth' }, { f: 208, at: 0.13, len: 0.42, gain: 0.14, type: 'sawtooth', to: 139 }],
 };
 
+/** Loudness of the label sounds under a voice that starts together with them. */
+const UNDER_WORDS = 0.4;
+let under = 1;
+/** While a voiced coach talks about every move, the label sounds stay in the background. Returns how to end that. */
+export function giveWay(): () => void {
+  under = UNDER_WORDS;
+  return () => void (under = 1);
+}
+
 export function playLabel(id: LabelId, delay = 0.12): void {
   const a = audio();
   if (!a) return;
@@ -144,7 +153,7 @@ export function playLabel(id: LabelId, delay = 0.12): void {
   soft.connect(a.out);
   const target = id === 'blunder' ? soft : a.out;
   const t = a.ac.currentTime + delay;
-  for (const n of MOTIFS[id]) tone(a.ac, target, t, n);
+  for (const n of MOTIFS[id]) tone(a.ac, target, t, { ...n, gain: n.gain! * under });
 }
 
 /** Picks the move sound from SAN. */

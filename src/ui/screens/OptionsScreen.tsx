@@ -8,6 +8,7 @@ import { Slider, Toggle } from '@/ui/common/bits';
 import { CoachPicker } from '@/ui/coach/CoachPicker';
 import { VoiceOptions } from '@/ui/coach/VoiceOptions';
 import { LookOptions } from '@/ui/look/LookOptions';
+import { VoicedCoaches } from '@/ui/voiced/VoicedCoaches';
 import { About } from './options/About';
 import { DataOptions } from './options/DataOptions';
 import { ReviewOptions } from './options/ReviewOptions';
@@ -29,7 +30,7 @@ export default function OptionsScreen() {
     <div className="mx-auto grid max-w-4xl gap-4 px-4 py-6 md:py-10">
       <h1 className="text-3xl md:text-4xl">Options</h1>
       <Section title="Board, pieces and labels"><LookOptions /></Section>
-      <Section title="Coach and voice"><CoachPicker /><VoiceOptions /></Section>
+      <Section title="Coach and voice"><CoachPicker /><VoicedCoaches /><VoiceOptions /></Section>
       <Section title="Review"><ReviewOptions /></Section>
       <Section title="Sound">
         <Toggle id="sound" label="Move and label sounds" checked={s.sound} onChange={(sound) => s.set({ sound })} />

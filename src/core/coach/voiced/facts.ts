@@ -274,7 +274,7 @@ function yourHabits(s: Step, d: Diagnosis, add: (...names: Situation[]) => void)
   const best = m.bestUci ? uciToMove(m.bestUci) : null;
   const p = d.principle?.kind;
   const quiet = !taken && !isCheck(m.san);
-  if (m.phase === 'opening' && type === QUEEN && !taken && squareName(move.from) === (side === 0 ? 'd1' : 'd8') && minorsHome(before, side) >= 3) add('queen.early', ...(minorsHome(before, side) === 4 ? (['queen.first'] as const) : []));
+  if (m.phase === 'opening' && type === QUEEN && !taken && squareName(move.from) === (side === 0 ? 'd1' : 'd8') && rankFor(move.to, side) >= 3 && minorsHome(before, side) >= 3) add('queen.early', ...(minorsHome(before, side) === 4 ? (['queen.first'] as const) : []));
   if (p === 'sameTwice' && (type === KNIGHT || type === BISHOP) && best && best.from !== move.from) add('same.piece');
   if (p === 'develop' && minorsHome(before, side) >= 2) add('undeveloped');
   if (best && best.from !== move.from && isCastling(before, best) && m.loss >= 0.02 && mayCastle(after, side)) add('castle.late');

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { ACCENTS, BACKDROPS, LABEL_PALETTES, type BackdropId, type LabelColors, type LabelPaletteId } from '@/config/look';
 import { VOICES, type CoachId } from '@/core/coach/voices';
+import { JOKE_LEVELS, type JokeLevel } from '@/core/coach/voiced/pack';
 import { isHex } from '@/core/color';
 import { LEVELS, type LevelId } from '@/core/puzzles/level';
 import { FULL_PGN, type PgnOptions } from '@/core/pgn/write';
@@ -65,6 +66,10 @@ export interface SettingsData {
   sound: boolean;
   volume: number;
   coach: CoachId;
+  /** A voiced coach who takes over in Game Review. Empty: the coach above does that as well. */
+  reviewCoach: string;
+  /** How far the jokes of a voiced coach go. */
+  jokes: JokeLevel;
   /** The coach talks: in reviews, while playing against you, and with puzzles. */
   speech: boolean;
   speechPlay: boolean;
@@ -119,6 +124,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
   sound: true,
   volume: 0.6,
   coach: 'marlow',
+  reviewCoach: '',
+  jokes: 'friendly',
   speech: true,
   speechPlay: true,
   speechPuzzles: true,
@@ -145,7 +152,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
 const CHOICES: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'dark', 'light'], backdrop: Object.keys(BACKDROPS), board: [...Object.keys(BOARD_THEMES), 'custom'], pieces: Object.keys(PIECE_SETS), pieceSize: ['small', 'normal', 'large'],
   coordinates: ['inside', 'outside', 'off'], animation: Object.keys(ANIMATION_MS), labelStyle: Object.keys(LABEL_STYLES), labelPalette: Object.keys(LABEL_PALETTES), badges: ['all', 'key', 'off'],
-  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), voicePack: ['auto', 'studio', 'light', 'device'], preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
+  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), jokes: JOKE_LEVELS, voicePack: ['auto', 'studio', 'light', 'device'], preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
 };
 
 /** Options with a shape of their own. What can't be used comes back as undefined, and the usual value stays. */

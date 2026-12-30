@@ -133,7 +133,8 @@ export interface CoachHead {
   role: string;
   personality: string;
   voice: string;
-  picture?: Omit<CoachPicture, 'file'> & { file: string };
+  /** `kind` is the ending the picture had: its name doesn't tell. */
+  picture?: CoachPicture & { kind: string };
   /** By situation and tone. */
   lines: Record<string, Partial<Record<Tone, HeadLine[]>>>;
 }

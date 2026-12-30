@@ -20,6 +20,7 @@ import { useReviews } from './reviews';
 import { useSession } from './session';
 import { knownSettings, useSettings, type SettingsData } from './settings';
 import { useTraining } from './training';
+import { forgetHeard } from './voiced';
 
 /** 1 had no puzzles but the reader's own mistakes. */
 const FORMAT = 2;
@@ -220,6 +221,7 @@ export async function deleteEverything(): Promise<void> {
   useTraining.setState({ puzzles: [], log: [], session: null });
   await Promise.all([usePractice.getState().reload(), useFeats.getState().reload(), usePlan.getState().reload()]);
   useSettings.getState().set({ usernames: [], strangersUntil: 0 });
+  forgetHeard();
 }
 
 /** Every game as plain PGN, oldest first. */

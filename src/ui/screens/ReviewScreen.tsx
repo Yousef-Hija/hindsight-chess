@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { playMove } from '@/audio/sound';
+import { giveWay, playMove } from '@/audio/sound';
 import { useReadAloud } from '@/audio/speech';
 import { PRESETS } from '@/config/engine';
 import type { ColorChar } from '@/core/chess/position';
 import { coachScript } from '@/core/coach/comment';
 import { mark } from '@/core/coach/say';
+import { ReviewTalk, youIn } from '@/core/coach/voiced/review';
 import { rivalIn } from '@/core/play/opponent';
 import type { GameReview, Score } from '@/core/review/types';
 import { graphPoints, phaseStarts, scoreAt } from '@/core/review/view';
@@ -16,6 +17,7 @@ import { navigate, useCameFrom } from '@/store/route';
 import { boardView, useSession, type Mode } from '@/store/session';
 import { useSettings, type DepthPreset } from '@/store/settings';
 import { useSolver } from '@/store/solver';
+import { useReviewCoach } from '@/store/voiced';
 import type { Arrow } from '@/ui/board/Arrows';
 import { LINE_COLOR, lineArrows } from '@/ui/board/lineArrows';
 import { Board, type SquareMark } from '@/ui/board/Board';
@@ -34,7 +36,7 @@ import { useLive, type LiveState } from '@/ui/common/useLive';
 import { Controls, useAutoplay } from '@/ui/panels/Controls';
 import { MoveList } from '@/ui/panels/MoveList';
 import { AwayPanel } from '@/ui/review/AwayPanel';
-import { CoachCard, showBestLine, showTrap } from '@/ui/review/CoachCard';
+import { CoachCard, MoveCard, showBestLine, showTrap } from '@/ui/review/CoachCard';
 import { DebugPanel } from '@/ui/review/DebugPanel';
 import { LinePanel } from '@/ui/review/LinePanel';
 import { ProgressPanel } from '@/ui/review/ProgressPanel';
@@ -42,6 +44,8 @@ import { Report } from '@/ui/review/Report';
 import { RetryPanel } from '@/ui/review/RetryPanel';
 import { StoryPanel } from '@/ui/review/StoryPanel';
 import { solverBoard, THREAT_COLOR } from '@/ui/training/solverBoard';
+import { CoachMissing, Nobody, VoicedCard, VoicedGreeting } from '@/ui/voiced/VoicedCard';
+import { VoicedStory } from '@/ui/voiced/VoicedStory';
 
 const ShareDialog = later(() => import('@/ui/share/ShareDialog'));
 
@@ -186,15 +190,22 @@ function OpenGame({ game, pending, away }: { game: GameRecord; pending: boolean;
 }
 
 function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameReview; fen: string; live: LiveState }) {
-  const { mode, ply, variation, tour } = useSession();
+  const { mode, ply, variation, tour, orientation } = useSession();
   const { goto, setTour, step, tourStep } = useSession.getState();
   const debug = useSettings((s) => s.debug);
   const points = useMemo(() => graphPoints(review), [review]);
   const phases = useMemo(() => phaseStarts(review), [review]);
   const coach = useSettings((s) => s.coach);
-  const script = useMemo(() => coachScript(game, review, coach), [game, review, coach]);
+  const { pack, coach: voiced, waiting, failed } = useReviewCoach();
+  const jokes = useSettings((s) => s.jokes);
+  const aloud = useSettings((s) => s.speech);
+  const you = youIn(game, orientation);
+  // The record of the game changes while it is open, for example when it is marked as seen. What was going to be said stays.
+  const talk = useMemo(() => voiced && new ReviewTalk({ game, review, you, book: voiced.book, heard: voiced.heard, jokes }), [review, game.userColor, you, voiced, jokes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const script = useMemo(() => (voiced || waiting ? [] : coachScript(game, review, coach)), [game, review, coach, voiced, waiting]);
+  useEffect(() => (voiced && aloud ? giveWay() : undefined), [voiced, aloud]);
   if (mode === 'retry') return <RetryPanel game={game} review={review} />;
-  const job = <RunningJob gameId={game.id} />;
+  const job = <><RunningJob gameId={game.id} />{failed && <CoachMissing pack={pack} failure={failed} />}</>;
   let line: ReactNode = null;
   if (variation) {
     const m = review.moves[variation.basePly - 1];
@@ -202,9 +213,16 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
     const note = reply && m.trap ? `${mark(reply.san)} ${reply.why}, so it is easy to play. It gives up ${reply.loss.toFixed(2)} expected points.${m.trap.sprung === null ? '' : m.trap.sprung ? ' In the game the opponent went wrong here.' : ' In the game the opponent saw through it.'}` : null;
     line = <LinePanel variation={variation} fen={fen} live={live} note={note} />;
   }
-  if (mode === 'summary' && !variation) return <>{job}<Report game={game} review={review} intro={<Greeting text={script[0]} next={script.slice(1, 3)} />} about={<AboutReview game={game} review={review} />} /></>;
-  if (mode === 'story' && !variation) return <>{job}<StoryPanel game={game} review={review} /><Controls /></>;
+  if (mode === 'summary' && !variation) {
+    const intro = voiced && talk ? <VoicedGreeting coach={voiced} talk={talk} review={review} /> : waiting ? <Says face={<Nobody />}>…</Says> : <Greeting text={script[0]} next={script.slice(1, 3)} />;
+    return <>{job}<Report game={game} review={review} intro={intro} about={<AboutReview game={game} review={review} />} /></>;
+  }
+  if (mode === 'story' && !variation) return <>{job}{voiced && talk ? <VoicedStory coach={voiced} talk={talk} game={game} review={review} you={you} /> : !waiting && <StoryPanel game={game} review={review} />}<Controls /></>;
   const stop = tour ? tour.plies.indexOf(ply) : -1;
+  const onNext = () => (tour?.plies.some((p) => p > ply) ? tourStep(1) : step(1));
+  const card = voiced && talk ? <VoicedCard coach={voiced} talk={talk} game={game} review={review} ply={ply} stops={tour?.plies} onNext={onNext} />
+    : waiting ? <MoveCard game={game} review={review} ply={ply} onNext={onNext} face={<Nobody />} below={null}>…</MoveCard>
+    : <CoachCard game={game} review={review} ply={ply} text={script[ply]} upcoming={(tour?.plies.filter((p) => p > ply) ?? [ply + 1, ply + 2]).slice(0, 2).map((p) => script[p])} onNext={onNext} />;
   return (
     <>
       {job}
@@ -217,7 +235,7 @@ function Reviewed({ game, review, fen, live }: { game: GameRecord; review: GameR
           {mode !== 'moments' && <button type="button" className="btn btn-quiet btn-icon min-h-9!" aria-label="End this tour" onClick={() => setTour(null)}><Icon name="close" size={18} /></button>}
         </div>
       )}
-      {line ?? <CoachCard game={game} review={review} ply={ply} text={script[ply]} upcoming={(tour?.plies.filter((p) => p > ply) ?? [ply + 1, ply + 2]).slice(0, 2).map((p) => script[p])} onNext={() => (tour?.plies.some((p) => p > ply) ? tourStep(1) : step(1))} />}
+      {line ?? card}
       <div className="thin-scroll flex min-h-0 flex-1 flex-col border-t border-line roomy:overflow-y-auto">
         {debug && ply > 0 && !variation && <div className="border-b border-line"><DebugPanel game={game} review={review} index={ply - 1} /></div>}
         {game.opening && <p className="flex items-center gap-2 px-4 pt-2.5 pb-1 text-sm font-semibold text-muted"><Icon name="book" size={17} /><span className="truncate">{game.opening}</span></p>}

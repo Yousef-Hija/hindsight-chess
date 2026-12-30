@@ -41,17 +41,31 @@ const Action = ({ icon, children, onClick }: { icon: IconName; children: ReactNo
   <button type="button" className="btn px-3!" onClick={onClick}><Icon name={icon} size={17} />{children}</button>
 );
 
-/** What the coach says about the move on the board, with what can be done about it. `upcoming` is what they will say next. */
-export function CoachCard({ game, review, ply, text, upcoming, onNext }: { game: GameRecord; review: GameReview; ply: number; text: string; upcoming: readonly (string | undefined)[]; onNext: () => void }) {
+interface MoveCardProps {
+  game: GameRecord;
+  review: GameReview;
+  ply: number;
+  onNext: () => void;
+  /** Who talks, if it isn't the reader's usual coach. */
+  face?: ReactNode;
+  /** Under the bubble. */
+  below: ReactNode;
+  /** More buttons. */
+  more?: ReactNode;
+  /** What the coach says. */
+  children: ReactNode;
+}
+
+/** The move on the board with a coach's words about it, and what can be done about it. */
+export function MoveCard({ game, review, ply, onNext, face, below, more, children }: MoveCardProps) {
   const debug = useSettings((s) => s.debug);
-  useReadAloud(text, 'review', { key: ply, next: upcoming });
   const index = ply - 1;
   const m = review.moves[index];
   const better = m?.bestUci && m.bestUci !== m.uci && !['best', 'brilliant', 'great', 'book', 'forced'].includes(m.label);
   const last = index === review.moves.length - 1;
   return (
     <div className="px-4 py-3">
-      <Says live below={<VoiceStatus place="review" />}>
+      <Says live face={face} below={below}>
         {m ? (
           <h2 className="flex items-center gap-2 font-sans text-[1.05rem] font-bold">
             <LabelIcon id={m.label} size={26} />
@@ -59,17 +73,24 @@ export function CoachCard({ game, review, ply, text, upcoming, onNext }: { game:
             <span title="Evaluation after the move"><ScoreChip line={m} /></span>
           </h2>
         ) : <h2 className="text-[1.05rem]">{game.opening ?? 'The starting position'}</h2>}
-        <p className="mt-1 leading-snug"><CoachText text={text} /></p>
+        <p className="mt-1 leading-snug">{children}</p>
       </Says>
       <div className="mt-3 flex flex-wrap gap-2">
         {better && <Action icon="play" onClick={() => showBestLine(review, index)}>Show best line</Action>}
         {m?.label === 'tricky' && <Action icon="eye" onClick={() => showTrap(review, index)}>Show the trap</Action>}
         {m?.label === 'brilliant' && m.sacrifice?.line && <Action icon="play" onClick={() => showAccepted(review, index)}>If it is taken</Action>}
         {m && ERROR_LABELS.has(m.label) && m.bestUci && <Action icon="refresh" onClick={() => useSession.getState().startRetry(index)}>Retry</Action>}
+        {more}
         {m && <button type="button" className="btn btn-icon" aria-label="Why this label?" title="Why this label?" aria-pressed={debug} onClick={() => useSettings.getState().set({ debug: !debug })}><Icon name="help" size={20} /></button>}
         {last ? <button type="button" className="btn btn-solid flex-1" onClick={() => useSession.getState().setMode('story')}>Read the game story</button>
           : <button type="button" className="btn btn-solid flex-1" onClick={onNext}>Next</button>}
       </div>
     </div>
   );
+}
+
+/** What the reader's usual coach says about the move on the board. `upcoming` is what they will say next. */
+export function CoachCard({ text, upcoming, ...card }: Pick<MoveCardProps, 'game' | 'review' | 'ply' | 'onNext'> & { text: string; upcoming: readonly (string | undefined)[] }) {
+  useReadAloud(text, 'review', { key: card.ply, next: upcoming });
+  return <MoveCard {...card} below={<VoiceStatus place="review" />}><CoachText text={text} /></MoveCard>;
 }

@@ -194,7 +194,7 @@ const PHASE_WORK: Record<Phase, { id: WorkId; title: string; text: (name: string
   endgame: { id: 'endgame', title: 'Sharpen the endgame', text: (_, a) => `The endgame was the least accurate part of the game, at ${a}. Bring the king up early and count pawn races move by move.` },
 };
 
-function workItems(game: GameRecord, review: GameReview, side: ColorChar): WorkItem[] {
+export function workItems(game: GameRecord, review: GameReview, side: ColorChar): WorkItem[] {
   const errors = review.moves.filter((m) => m.color === side && ERROR_LABELS.has(m.label));
   const found = new Map<WorkId, { item: WorkItem; weight: number }>();
   const add = (id: WorkId, title: string, moves: MoveReview[], text: string, boost = 1) => {

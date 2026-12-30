@@ -180,8 +180,8 @@ export function signOut(): void {
   reload('account');
 }
 
-/** What an account keeps outside its storage: its options, a game against the computer, and what lets it in at the server. */
-const LOOSE = ['hindsight-settings', 'hindsight-play', 'hindsight-session'];
+/** What an account keeps outside its storage: its options, a game against the computer, what lets it in at the server, and which lines it has heard. */
+const LOOSE = ['hindsight-settings', 'hindsight-play', 'hindsight-session', 'hindsight-heard'];
 
 /** Deletes an account from this browser, with everything in it. A locked one needs its password, unless it is the one that is open. */
 export async function deleteAccount(id: string, password = ''): Promise<void> {

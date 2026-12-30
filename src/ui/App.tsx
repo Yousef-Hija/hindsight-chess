@@ -8,6 +8,7 @@ import { navigate, useRoute, type ScreenName } from '@/store/route';
 import { useSettings } from '@/store/settings';
 import { useTraining } from '@/store/training';
 import { showCoaches, showShortcuts, useUi } from '@/store/ui';
+import { loadReviewCoach } from '@/store/voiced';
 import { Face, NoFace } from './account/Face';
 import { LockScreen } from './account/SignIn';
 import { PieceSprites } from './board/PieceSprites';
@@ -125,6 +126,7 @@ function Frame() {
     void load();
     void useTraining.getState().load();
     startOnline();
+    loadReviewCoach();
     // New games of the linked account, unless the last look was just now. Another device may have fetched them already.
     void unpack().then(firstLook).then(() => useProfile.getState().refresh());
   }, [load]);

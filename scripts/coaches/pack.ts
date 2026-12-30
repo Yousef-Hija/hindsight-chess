@@ -105,7 +105,7 @@ async function pack(from: CoachFolder, fresh: boolean): Promise<void> {
     const group: Partial<Record<Tone, HeadLine[]>> = (lines[l.when] ??= {});
     (group[l.tone] ??= []).push(line);
   }
-  const picture = coach.picture && { ...coach.picture, file: await put('picture', read(join(folder, coach.picture.file)), extname(coach.picture.file)) };
+  const picture = coach.picture && { ...coach.picture, file: await put('picture', read(join(folder, coach.picture.file)), extname(coach.picture.file)), kind: extname(coach.picture.file).slice(1).toLowerCase() };
   const head: CoachHead = { id: coach.id, name: coach.name, role: coach.role, personality: coach.personality, voice: coach.voice, picture, lines };
   const text = new TextEncoder().encode(JSON.stringify(head));
   entry.head = await put('head', key ? await zip(text) : text, '.json');

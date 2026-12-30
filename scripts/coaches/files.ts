@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { CLIP_DIGITS, lineKey, linesOf, problemsOf, sharedLines, type CoachFile, type PackIndex } from '@/core/coach/voiced/pack';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-/** What people write: a folder for each coach. */
-export const COACHES = join(root, 'coaches');
+/** What people write: a folder for each coach. Tests have one of their own. */
+export const COACHES = process.env.COACHES_FROM ?? join(root, 'coaches');
 /** What the app loads. */
-export const PUBLIC = join(root, 'public/coaches');
+export const PUBLIC = process.env.COACHES_TO ?? join(root, 'public/coaches');
 export const INDEX = join(PUBLIC, 'index.json');
 
 export type Bytes = Uint8Array<ArrayBuffer>;

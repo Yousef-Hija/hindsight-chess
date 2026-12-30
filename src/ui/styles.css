@@ -296,9 +296,12 @@
 .coach-mouth { transform: scaleY(var(--mouth, 0)); }
 .coach-eyes { animation: blink 5.6s infinite; }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.06); } }
+/* A painted portrait has lids that are laid over its eyes instead. */
+.coach-lids { opacity: 0; animation: lids 5.2s infinite; }
+@keyframes lids { 0%, 96%, 99.4%, 100% { opacity: 0; } 96.8%, 98.6% { opacity: 1; } }
 
 /* Animation switched off in Options, or by the device. */
-:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition: none !important; }
+:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
