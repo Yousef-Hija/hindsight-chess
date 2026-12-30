@@ -10,9 +10,8 @@ const AT_ONCE = 120;
 const clips = (page) => page.evaluate(() => window.__clips());
 const bubble = (page) => page.locator('.bubble p.leading-snug').first().textContent();
 const press = (page, key) => page.keyboard.press(key);
-/** The switch of a coach in the options. */
-const card = (page, name) => page.locator('.bg-raised').filter({ has: page.getByRole('heading', { name }) });
-const talks = (page, name) => card(page, name).getByLabel('Talks in reviews');
+/** The tile of a coach. Whoever is chosen there talks in reviews. */
+const talks = (page, name) => page.getByRole('radiogroup', { name: 'Who talks in reviews' }).getByRole('radio', { name: new RegExp(`^${name},`) });
 /** Waits for the next clip after the first `n`. */
 const next = async (page, n, timeout = 6000) => {
   await page.waitForFunction((k) => window.__clips().length > k, n, { timeout, polling: 20 });
@@ -80,7 +79,7 @@ async function lock() {
     const field = page.getByLabel('Coach with a code');
     await field.waitFor();
     // Wall is for everybody.
-    await page.getByRole('heading', { name: 'Wall' }).waitFor();
+    await talks(page, 'Wall').waitFor();
     check(!(await page.locator('body').textContent()).includes('Echo'), 'the coach with a code isn’t named before');
     const enter = async (code) => {
       await field.fill(code);
@@ -98,7 +97,7 @@ async function lock() {
     check(await talks(page, 'Echo').isChecked(), 'the right one lets the coach in, who talks in reviews from now on');
     const hello = await next(page, 0);
     check(coach.line(hello.seconds).when === 'intro', 'and says hello');
-    await page.getByRole('heading', { name: 'Twin' }).waitFor();
+    await talks(page, 'Twin').waitFor();
     check(!(await talks(page, 'Twin').isChecked()) && (await field.count()) === 0, 'the same code opens the other one behind it, and there is nothing more to open');
     const kept = await page.evaluate(async (code) => {
       const open = (name) => new Promise((done) => { const r = indexedDB.open(name); r.onsuccess = () => done(r.result); });
@@ -124,22 +123,36 @@ async function lock() {
     await page.getByRole('heading', { name: 'Three things to work on' }).waitFor();
     check((await page.locator('[aria-label="Things to work on"] li').count()) === 3 && (await page.getByText(/^Wall on sum\.end/).count()) === 1, 'without words for a step of the summary its facts are there all the same');
 
+    // ---- another one from inside the review ----
+    await page.getByRole('button', { name: 'Wall, your coach for reviews. Choose another' }).click();
+    const dialog = page.getByRole('dialog');
+    check((await dialog.getByRole('heading', { level: 3 }).first().textContent()) === 'Voiced coaches for Game Review', 'the picture of the coach leads straight to the voiced ones');
+    await talks(dialog, 'Wall').focus();
+    for (let i = 0; i < 4 && !(await talks(dialog, 'Echo').isChecked()); i++) await press(page, 'ArrowRight');
+    check((await talks(dialog, 'Echo').isChecked()) && (await dialog.getByRole('heading', { name: 'Echo' }).count()) === 1, 'the arrow keys go from one to the next');
+    await press(page, 'Escape');
+    await page.getByText(/^Echo on sum/).first().waitFor();
+    check((await page.getByText(/^Wall on/).count()) === 0, 'and whoever was picked goes on with the review');
+    await page.goto(`${site.url}#preferences`);
+    await page.getByRole('radio', { name: /, your usual coach$/ }).check();
+    check((await page.evaluate(() => JSON.parse(localStorage.getItem('hindsight-settings')).state.reviewCoach)) === '', 'the usual coach can have the reviews back');
+
     // ---- taken off again ----
     await page.goto(`${site.url}#preferences`);
     await talks(page, 'Echo').check();
     await page.waitForFunction(async () => (await (await caches.open('hindsight-coaches')).keys()).length > 3);
-    await card(page, 'Echo').getByRole('button', { name: 'Remove from this device' }).click();
+    await page.getByRole('button', { name: 'Remove from this device' }).click();
     await page.getByRole('button', { name: 'Yes, remove' }).click();
-    await page.getByRole('heading', { name: 'Echo' }).waitFor({ state: 'detached' });
+    await talks(page, 'Echo').waitFor({ state: 'detached' });
     await page.waitForFunction(async (pack) => !(await (await caches.open('hindsight-coaches')).keys()).some((r) => r.url.includes(pack)), coach.pack);
     await field.waitFor();
     check(!(await page.evaluate(() => localStorage.getItem('hindsight-settings'))).includes(coach.pack), 'taken off the device, nothing of the coach is left');
     await page.reload();
-    await page.getByRole('heading', { name: 'Twin' }).waitFor();
-    check((await page.getByRole('heading', { name: 'Echo' }).count()) === 0, 'also after a reload, and the one with the same code stays');
+    await talks(page, 'Twin').waitFor();
+    check((await talks(page, 'Echo').count()) === 0, 'also after a reload, and the one with the same code stays');
     await talks(page, 'Twin').check();
     await enter(coach.code);
-    await page.getByRole('heading', { name: 'Echo' }).waitFor();
+    await talks(page, 'Echo').waitFor();
     check((await talks(page, 'Twin').isChecked()) && !(await talks(page, 'Echo').isChecked()), 'the code brings Echo back, and whoever talks goes on');
     check(context.pages().length === 1 && errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
