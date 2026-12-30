@@ -45,7 +45,8 @@ def lines_of(coach):
 
 
 SPOKEN = [(r"\b(could|should|would|might|must)'ve\b", r'\1 have'), (r"\b(that|it|there|what|who)'ll\b", r'\1 will'), (r'\bgonna\b', 'going to'),
-          (r'\bwanna\b', 'want to'), (r'\bok\b', 'okay'), (r'\bpond(s?)\b', r'pawn\1')]
+          (r'\bwanna\b', 'want to'), (r'\bok\b', 'okay'), (r'\bpond(s?)\b', r'pawn\1'), (r'\bwind(s?)\b', r'win\1'), (r'\bone\b', 'won'),
+          (r'\band(?= [aeiou])', 'an')]
 NUMBERS = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12 20'.split(), 'zero one two three four five six seven eight nine ten eleven twelve twenty'.split()))
 
 
