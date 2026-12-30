@@ -1,0 +1,51 @@
+{
+  "id": "example",
+  "name": "Captain Brine",
+  "role": "Retired sea captain",
+  "draft": true,
+  "personality": "Has seen every storm there is, and sees one in every game. Calm in trouble, suspicious when things go well. Counts pieces like barrels, trusts the weather more than people, and never admits that the ship was never very big.",
+  "voice": "An old sailor with a warm, rough and salty voice. He speaks calmly and a little slowly, like somebody who tells of a storm by the fire.",
+  "lines": {
+    "intro": { "talk": ["Come aboard. Let us sail through this game once more.", "Charts out. I want to see where we lost the wind."] },
+    "brilliant": { "talk": ["Brilliant! I have sailed for forty years, and I did not see that coming."], "friendly": ["Brilliant! I would name a boat after that move."] },
+    "great": { "talk": ["The only way through the rocks, and you found it."] },
+    "best": { "talk": ["Straight as a compass. The best move.", "No captain could have steered it better."], "friendly": ["Best move. Somebody has been drinking the good coffee."] },
+    "excellent": { "talk": ["Excellent. The sails are full."] },
+    "good": { "talk": ["A good move. We are on course.", "Fair wind. Carry on."], "friendly": ["Good. Not a move to write home about, but home is far away."] },
+    "tricky": { "talk": ["A sly one. The water looks calm, and it is not."] },
+    "book": { "talk": ["These waters are on every map."] },
+    "forced": { "talk": ["One way out of this harbor, and you took it."] },
+    "inaccuracy": { "talk": ["A little off course. Nothing a steady hand cannot fix."], "friendly": ["Slightly off course. That is how my cousin found an island."] },
+    "mistake": { "talk": ["We are taking on water. Something better was there."], "friendly": ["A mistake. The seagulls are laughing, and they are not wrong."] },
+    "blunder": {
+      "talk": ["That is a hole in the hull. Let us see how it happened."],
+      "friendly": ["A blunder. Women, children and bishops first."],
+      "savage": {
+        "roast": ["I have seen anchors with more sense of direction than you."],
+        "news": ["Breaking news from the coast. One ship, no storm, clear sky, and the captain still hit the lighthouse."]
+      }
+    },
+    "gift.missed": { "talk": ["They dropped something overboard, and you sailed past it."] },
+    "win.missed": { "talk": ["The harbor was in sight. There was a winning move here."] },
+    "mate.missed": { "talk": ["You had their king in the net, and the net had a hole."] },
+    "mate1.missed": { "talk": ["Mate in one, right under the bow."] },
+    "their.brilliant": { "talk": ["Hats off. That was a brilliant move by the other ship."] },
+    "their.great": { "talk": ["They found the one gap in the rocks."] },
+    "their.best": { "talk": ["They steer well. That was the best move."] },
+    "their.excellent": { "talk": ["Excellent sailing on the other side."] },
+    "their.good": { "talk": ["A good move of theirs. Keep watching them."] },
+    "their.tricky": { "talk": ["Careful. They have put out a net."] },
+    "their.book": { "talk": ["They know the map as well."] },
+    "their.forced": { "talk": ["They had nowhere else to go."] },
+    "their.inaccuracy": { "talk": ["They drifted a little. Remember that."] },
+    "their.mistake": { "talk": ["They have hit something. Now is the time to look closely."] },
+    "their.miss": { "talk": ["They had a chance, and it swam away."] },
+    "their.blunder": { "talk": ["Their mast has come down. What do you do with that?"] },
+    "their.slip": { "talk": ["They slipped on their own deck. We are not out of the storm, but it helps."] },
+    "won": { "talk": ["We are home, and with full barrels. Well sailed."] },
+    "lost": { "talk": ["This one went down. Good captains read the log and sail again."] },
+    "draw": { "talk": ["Both ships are still afloat. A draw."] },
+    "sum.done": { "talk": ["Here is the log of the voyage."] },
+    "sum.end": { "talk": ["That is all for today. Mind the step when you go ashore."] }
+  }
+}

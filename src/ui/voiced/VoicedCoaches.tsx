@@ -47,7 +47,7 @@ function Card({ coach }: { coach: VoicedCoach }) {
       <div className="min-w-0 flex-1">
         <h4 className="font-display text-xl leading-tight font-bold">{coach.name}</h4>
         <p className="text-muted">{coach.role}</p>
-        <Toggle id={`voiced-${coach.pack}`} label="Talks in Game Review" hint="In the report, the moves and the story. Everywhere else your coach from above stays." checked={chosen} onChange={choose} />
+        <Toggle id={`voiced-${coach.pack}`} label="Talks in reviews" checked={chosen} onChange={choose} />
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <button type="button" className="btn" onClick={() => (talking ? stopSpeaking() : sayHello(coach))}><Icon name={talking ? 'pause' : 'sound'} size={18} />{talking ? 'Stop' : `Hear ${coach.name}`}</button>
           {coach.locked && <button type="button" className="btn btn-quiet" onClick={() => (leaving ? void lockAgain(coach.pack) : setLeaving(true))}>{leaving ? 'Yes, remove. The code brings them back' : 'Remove from this device'}</button>}
@@ -104,7 +104,7 @@ export function VoicedCoaches() {
   return (
     <section className="mt-5 border-t border-line pt-4" aria-labelledby="voiced-title">
       <h3 id="voiced-title" className="text-lg">Voiced coaches for Game Review</h3>
-      <p className="text-muted">They talk with a voice of their own, recorded for every line, and start the moment a move appears.</p>
+      <p className="text-muted">They talk with a voice of their own, recorded for every line, and start the moment a move appears.{mine.length > 0 && ' Whoever you switch on talks in the report, the moves and the story. Everywhere else your coach from above stays.'}</p>
       {mine.map(({ id }) => (coaches[id] ? <Card key={id} coach={coaches[id]} /> : (
         <p key={id} className="mt-3 flex items-center gap-3 rounded-lg bg-raised px-3.5 py-3" role="status">
           <span className="flex-1 text-muted">{failed[id]?.text ?? 'Loading the coach'}</span>

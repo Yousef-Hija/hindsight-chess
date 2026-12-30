@@ -103,10 +103,12 @@ move, and tell the summary at the end. You choose one under Options, or by click
 - **In view on a phone.** The coach and the words stay at the bottom of the screen, below the board and right above the buttons.
 - **Jokes as you like them.** Off, Friendly (a clean joke about the move now and then) or Savage (a roast in about every third comment, with
   swearing). Friendly is the default, so nobody is roasted without asking for it.
-- **For friends.** A coach with somebody's real voice can have a lock. Its files on the website are encrypted, and a code opens them, once on each device.
+- **For friends.** A coach can have a lock, for instance because of somebody's real voice. The files on the website are encrypted, and a code opens them,
+  once on each device. Coaches with the same code come together, and one that is added later appears without typing it again.
 
-A coach is a folder of data, so new ones need no new code. [`coaches`](coaches/README.md) says how to add one, has drafts of three more, and a
-script that records their lines on your own computer.
+A funny friend is in the app, behind a code. A strict grandmaster, a sports commentator and a sarcastic grandpa are being recorded, and the same code
+will open them. A coach is a folder of data, so new ones need no new code. [`coaches`](coaches/README.md) says how to add one, with an example to copy
+and a script that records the lines on your own computer.
 
 ## Puzzles
 

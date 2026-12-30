@@ -5,7 +5,7 @@ import { create } from 'zustand';
 import { Clips } from '@/audio/clips';
 import { Heard, LineBook, NOTHING_HEARD, type HeardData } from '@/core/coach/voiced/deal';
 import { fileKey, openLock, unseal, unzip, WrongCode } from '@/core/coach/voiced/lock';
-import { headLines, type CoachHead, type PackEntry, type PackIndex } from '@/core/coach/voiced/pack';
+import { headLines, type CoachHead, type LockInfo, type PackEntry, type PackIndex } from '@/core/coach/voiced/pack';
 import { spaced } from '@/db/space';
 import { useSettings } from './settings';
 
@@ -52,13 +52,15 @@ async function get(file: string): Promise<Response> {
 /** The names of the key store and of the store for files. */
 const STORE = 'hindsight-coaches';
 let base: Promise<IDBPDatabase> | null = null;
+/** The key of a coach. Null when the coach was taken off this device, undefined when there never was one. */
+type Kept = CryptoKey | null | undefined;
 /** For browsers that don't let a page store anything: until the page closes. */
-const loose = new Map<string, CryptoKey>();
-const keys = (): Promise<IDBPDatabase> => (base ??= openDB(STORE, 1, { upgrade: (db) => void db.createObjectStore('keys') }));
+const loose = new Map<string, Kept>();
+const keys = async (): Promise<IDBPDatabase> => (base ??= openDB(STORE, 1, { upgrade: (db) => void db.createObjectStore('keys') }));
 
-const keyOf = async (pack: string): Promise<CryptoKey | null> => loose.get(pack) ?? (await keys().then((db) => db.get('keys', pack) as Promise<CryptoKey | undefined>).catch(() => undefined)) ?? null;
+const keyOf = async (pack: string): Promise<Kept> => (loose.has(pack) ? loose.get(pack) : keys().then((db) => db.get('keys', pack) as Promise<Kept>).catch(() => undefined));
 
-async function keepKey(pack: string, key: CryptoKey): Promise<void> {
+async function keepKey(pack: string, key: CryptoKey | null): Promise<void> {
   loose.set(pack, key);
   await keys().then((db) => db.put('keys', key, pack)).catch(() => {});
 }
@@ -69,9 +71,16 @@ export function listCoaches(): Promise<readonly PackEntry[]> {
   if (!listed) {
     listed = (async () => {
       const { coaches } = (await (await get('index.json')).json()) as PackIndex;
-      const opened: string[] = [];
-      for (const c of coaches) if (c.lock && (await keyOf(c.id))) opened.push(c.id);
-      useVoiced.setState({ packs: coaches, opened });
+      const kept = new Map<string, Kept>();
+      for (const c of coaches) if (c.lock) kept.set(c.id, await keyOf(c.id));
+      // A new coach behind a lock that was opened before is let in too.
+      for (const { id, lock } of coaches) {
+        if (!lock || kept.get(id) !== undefined) continue;
+        const key = coaches.filter((c) => c.lock?.key === lock.key).map((c) => kept.get(c.id)).find(Boolean);
+        if (key) await keepKey(id, key);
+        kept.set(id, key);
+      }
+      useVoiced.setState({ packs: coaches, opened: coaches.filter((c) => kept.get(c.id)).map((c) => c.id) });
       return coaches;
     })();
     listed.catch(() => (listed = null));
@@ -79,36 +88,51 @@ export function listCoaches(): Promise<readonly PackEntry[]> {
   return listed;
 }
 
-/** Opens every coach a code belongs to, for good on this device. The first one talks in the reviews from now on. Returns who that is. */
-export async function openWithCode(code: string): Promise<string> {
-  const found: string[] = [];
-  for (const { id, lock } of await listCoaches()) {
-    if (!lock) continue;
-    try {
-      const raw = await openLock(lock, code);
-      await keepKey(id, await fileKey(raw));
-      raw.fill(0);
-      found.push(id);
-    } catch (e) {
-      if (!(e instanceof WrongCode)) throw e;
-    }
+async function keyFrom(lock: LockInfo, code: string): Promise<CryptoKey | null> {
+  try {
+    const raw = await openLock(lock, code);
+    const key = await fileKey(raw);
+    raw.fill(0);
+    return key;
+  } catch (e) {
+    if (e instanceof WrongCode) return null;
+    throw e;
   }
-  if (!found.length) throw new WrongCode('This code doesn’t open a coach. Check it and try again.');
-  useVoiced.setState((s) => ({ opened: [...new Set([...s.opened, ...found])], failed: found.reduce(without, s.failed) }));
-  useSettings.getState().set({ reviewCoach: found[0] });
-  return found[0];
 }
 
-/** Takes a locked coach off this device: the key, the clips, and the choice. */
+/**
+ * Opens every coach a code belongs to, for good on this device. The first new one talks in the reviews from now on, unless
+ * one of them does already. Returns who was let in, or the first of several.
+ */
+export async function openWithCode(code: string): Promise<string> {
+  const found: string[] = [];
+  // Trying a code is slow, and coaches with the same code share a lock.
+  const tried = new Map<string, CryptoKey | null>();
+  for (const { id, lock } of await listCoaches()) {
+    if (!lock) continue;
+    if (!tried.has(lock.key)) tried.set(lock.key, await keyFrom(lock, code));
+    const key = tried.get(lock.key);
+    if (!key) continue;
+    await keepKey(id, key);
+    found.push(id);
+  }
+  if (!found.length) throw new WrongCode('This code doesn’t open a coach. Check it and try again.');
+  const { opened } = useVoiced.getState();
+  const first = found.find((id) => !opened.includes(id)) ?? found[0];
+  useVoiced.setState((s) => ({ opened: [...new Set([...s.opened, ...found])], failed: found.reduce(without, s.failed) }));
+  if (!found.includes(useSettings.getState().reviewCoach)) useSettings.getState().set({ reviewCoach: first });
+  return first;
+}
+
+/** Takes a locked coach off this device: the key, the clips, and the choice. The code brings them back. */
 export async function lockAgain(pack: string): Promise<void> {
   if (useSettings.getState().reviewCoach === pack) useSettings.getState().set({ reviewCoach: '' });
   const { coaches } = useVoiced.getState();
   coaches[pack]?.clips.close();
   if (coaches[pack]?.face) URL.revokeObjectURL(coaches[pack].face.url);
   loads.delete(pack);
-  loose.delete(pack);
   useVoiced.setState((s) => ({ opened: s.opened.filter((p) => p !== pack), coaches: without(s.coaches, pack), failed: without(s.failed, pack) }));
-  await keys().then((db) => db.delete('keys', pack)).catch(() => {});
+  await keepKey(pack, null);
   const store = await openStore();
   for (const r of (await store?.keys()) ?? []) if (r.url.startsWith(urlOf(`${pack}/`))) await store!.delete(r);
 }
@@ -197,7 +221,7 @@ class NotHere extends Error {}
 async function fetchCoach(pack: string): Promise<VoicedCoach> {
   const entry = (await listCoaches()).find((c) => c.id === pack);
   if (!entry) throw new NotHere('This coach isn’t in the app any more.');
-  const key = entry.lock ? await keyOf(pack) : null;
+  const key = (entry.lock && (await keyOf(pack))) ?? null;
   if (entry.lock && !key) throw new NotHere('The coach for your reviews needs its code on this device.');
   const files = await filesOf(pack, key);
   const raw = await files.get(entry.head);

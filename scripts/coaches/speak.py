@@ -1,7 +1,7 @@
 """Records the lines of a voiced coach with a voice model on this computer: Qwen3-TTS, which is free (Apache 2.0).
 
-    python scripts/coaches/speak.py mort
-    python scripts/coaches/speak.py mort --sample me.wav --said "What is said in the recording, word for word."
+    python scripts/coaches/speak.py example
+    python scripts/coaches/speak.py example --sample me.wav --said "What is said in the recording, word for word."
 
 The first makes up a voice from the words under "voice" in coach.json. The second copies the voice in a clean recording of 5 to 12 seconds:
 only your own, or one whose owner said yes. The voice stays in the folder of the coach as voice.wav, so later runs need no more than the name.

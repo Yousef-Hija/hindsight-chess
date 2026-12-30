@@ -1,6 +1,6 @@
-// Two invented voiced coaches for the tests, and an ear for what they say. Every clip has a length of its own, so what is heard can be told from what is shown.
+// Three invented voiced coaches for the tests, and an ear for what they say. Every clip has a length of its own, so what is heard can be told from what is shown.
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,8 +29,8 @@ function situations() {
 }
 
 /**
- * Packs two coaches as "npm run coaches" does it: Echo, behind a code, who has something to say about everything, and Wall, who is for
- * everybody and knows only what a coach has to know. Returns the folder for `host`, and how to read what was heard.
+ * Packs three coaches as "npm run coaches" does it: Echo, behind a code, who has something to say about everything, Twin, behind the same
+ * code, and Wall, who is for everybody. These two know only what a coach has to know. Returns the folder for `host`, and how to read what was heard.
  */
 export function echo() {
   const root = mkdtempSync(join(tmpdir(), 'echo-'));
@@ -50,12 +50,15 @@ export function echo() {
   };
   const some = (n, words) => Array.from({ length: n }, (_, i) => `${words}, number ${i + 1}.`);
   coach('echo', Object.fromEntries(all.map((s) => [s, { talk: some(needed.includes(s) ? 12 : 2, `Echo on ${s}`), friendly: [`A clean joke by Echo on ${s}.`], savage: some(2, `A rude joke by Echo on ${s}`) }])), { locked: true });
+  coach('twin', Object.fromEntries(needed.map((s) => [s, { talk: [`Twin on ${s}.`] }])), { locked: true });
   coach('wall', Object.fromEntries(needed.map((s) => [s, { talk: some(2, `Wall on ${s}`) }])), {});
+  const code = Array.from({ length: 3 }, () => String(randomInt(10_000)).padStart(4, '0')).join('-');
+  for (const id of ['echo', 'twin']) writeFileSync(join(root, 'from', id, 'code.txt'), code);
   execFileSync('npx', ['tsx', 'scripts/coaches/pack.ts'], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, COACHES_FROM: join(root, 'from'), COACHES_TO: join(root, 'to') } });
   const { coaches } = JSON.parse(readFileSync(join(root, 'to/index.json'), 'utf8'));
   return {
     folder: join(root, 'to'),
-    code: readFileSync(join(root, 'from/echo/code.txt'), 'utf8').trim(),
+    code,
     pack: coaches.find((c) => c.lock).id,
     /** The line that belongs to a clip of this length. */
     line: (seconds) => says[Math.round((seconds - SHORTEST) / STEP)] ?? null,

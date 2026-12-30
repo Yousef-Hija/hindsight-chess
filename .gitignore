@@ -8,9 +8,11 @@ e2e/shots
 # Voice models fetched by "npm run voices"
 .voices
 public/voices
-# Coaches with a lock: only their encrypted files under public/coaches go into the repository
-coaches/yousef
+# The folders of the coaches stay on the computer of whoever makes them, apart from the example. What the app needs is under public/coaches,
+# encrypted for a coach with a lock
+coaches/*/
+!coaches/example/
+coaches/*/clips
 coaches/*/code.txt
-# The voice of a coach stays on the computer that makes the clips
 coaches/*/voice.*
 coaches/*/takes.json

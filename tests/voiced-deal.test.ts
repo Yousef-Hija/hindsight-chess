@@ -209,7 +209,7 @@ describe('the coaches in this repository', () => {
   // One with a lock is only on the computer of whoever made it.
   const all = readdirSync(folder).filter((name) => existsSync(join(folder, name, 'coach.json'))).map((name) => JSON.parse(readFileSync(join(folder, name, 'coach.json'), 'utf8')) as CoachFile);
   it('have a line for all that is needed, and none in common', () => {
-    expect(all.map((c) => c.id)).toEqual(expect.arrayContaining(['quill', 'volume', 'mort']));
+    expect(all.map((c) => c.id)).toContain('example');
     for (const c of all) expect(problemsOf({ ...c, draft: false }), c.id).toEqual([]);
     expect(sharedLines(all)).toEqual([]);
   });
@@ -250,18 +250,31 @@ describe('the lock', () => {
 describe('npm run coaches', () => {
   const root = mkdtempSync(join(tmpdir(), 'coaches-'));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
-  const [from, to] = [join(root, 'from'), join(root, 'to')];
-  const run = (script: string, args: string[] = [], folders = { from, to }): string =>
-    execFileSync('npx', ['tsx', `scripts/coaches/${script}.ts`, ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, COACHES_FROM: folders.from, COACHES_TO: folders.to } });
-  const write = (id: string, coach: Partial<CoachFile>) => {
-    mkdirSync(join(from, id, 'clips'), { recursive: true });
-    const lines = Object.fromEntries(NEEDED.map((s) => [s, { talk: [`${id} about ${s}.`] }]));
-    writeFileSync(join(from, id, 'coach.json'), JSON.stringify({ id, name: id.toUpperCase(), role: 'r', personality: 'p', voice: 'v', lines: { ...lines, good: { talk: [`${id} likes it.`], savage: { news: [`${id} is shocked.`] } } }, ...coach }));
+  /** Coaches in a folder of their own, and the app they go into. */
+  const place = (name: string) => {
+    const [from, to] = [join(root, name, 'from'), join(root, name, 'to')];
+    const run = (script: string, args: string[] = [], folders = { from, to }): string =>
+      execFileSync('npx', ['tsx', `scripts/coaches/${script}.ts`, ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, COACHES_FROM: folders.from, COACHES_TO: folders.to } });
+    const write = (id: string, coach: Partial<CoachFile>) => {
+      mkdirSync(join(from, id, 'clips'), { recursive: true });
+      const lines = Object.fromEntries(NEEDED.map((s) => [s, { talk: [`${id} about ${s}.`] }]));
+      writeFileSync(join(from, id, 'coach.json'), JSON.stringify({ id, name: id.toUpperCase(), role: 'r', personality: 'p', voice: 'v', lines: { ...lines, good: { talk: [`${id} likes it.`], savage: { news: [`${id} is shocked.`] } } }, ...coach }));
+    };
+    const index = () => JSON.parse(readFileSync(join(to, 'index.json'), 'utf8')) as PackIndex;
+    /** Records everything on the list. */
+    const record = (id: string) => {
+      for (const line of run('pack', ['--list', id]).split('\n').filter((l) => /^\w+\.mp3 /.test(l))) writeFileSync(join(from, id, 'clips', line.split(' ')[0]), `sound of ${line.slice(line.lastIndexOf('  ') + 2)}`);
+    };
+    return { from, to, run, write, index, record };
   };
-  const index = () => JSON.parse(readFileSync(join(to, 'index.json'), 'utf8')) as PackIndex;
-  /** Records everything on the list. */
-  const record = (id: string) => {
-    for (const line of run('pack', ['--list', id]).split('\n').filter((l) => /^\w+\.mp3 /.test(l))) writeFileSync(join(from, id, 'clips', line.split(' ')[0]), `sound of ${line.slice(line.lastIndexOf('  ') + 2)}`);
+  const { from, to, run, write, index, record } = place('one');
+  /** What a script says when it refuses. */
+  const refusal = (of: () => string): string => {
+    try {
+      return `went through: ${of()}`;
+    } catch (e) {
+      return (e as { stderr: string }).stderr;
+    }
   };
 
   it('packs an open and a locked coach, and gets the locked one back with its code', () => {
@@ -318,14 +331,49 @@ describe('npm run coaches', () => {
 
   it('says what is wrong instead of packing it', () => {
     write('copycat', { lines: Object.fromEntries(NEEDED.map((s) => [s, { talk: [`open about ${s}.`] }])) });
-    const said = (() => {
-      try {
-        return run('pack');
-      } catch (e) {
-        return (e as { stderr: string }).stderr;
-      }
-    })();
-    expect(said).toMatch(/open and copycat share a line|copycat and open share a line/);
+    expect(refusal(() => run('pack'))).toMatch(/open and copycat share a line|copycat and open share a line/);
     rmSync(join(from, 'copycat'), { recursive: true });
+  }, 60_000);
+
+  it('puts coaches with the same code behind one lock, and gives all of them another one', () => {
+    const friends = place('friends');
+    const code = (id: string, now?: string): string => {
+      const file = join(friends.from, id, 'code.txt');
+      if (now) writeFileSync(file, now);
+      return readFileSync(file, 'utf8').trim();
+    };
+    const open = (typed: string, folder: string) => friends.run('open', [typed], { from: join(root, folder), to: friends.to });
+    for (const id of ['ada', 'bo', 'kim']) {
+      friends.write(id, { locked: true });
+      friends.record(id);
+    }
+    friends.run('pack');
+    // Bo gets Ada's code later, however it is written, and Kim keeps one of their own.
+    const first = code('ada');
+    friends.run('pack', ['--remove', friends.index().coaches[1].id]);
+    code('bo', first.toLowerCase().replaceAll('-', ''));
+    friends.run('pack');
+    const [ada, kim, bo] = friends.index().coaches;
+    expect(bo.lock).toEqual(ada.lock);
+    expect(kim.lock!.key).not.toBe(ada.lock!.key);
+    const said = open(first, 'two');
+    expect(said).toMatch(/coaches\/ada: .*coaches\/bo: /s);
+    expect(said).not.toContain('kim');
+
+    friends.run('pack', ['--new-code', 'bo']);
+    expect(code('bo')).not.toBe(first);
+    expect(code('ada')).toBe(code('bo'));
+    expect(code('kim')).not.toBe(code('bo'));
+    const now = friends.index().coaches;
+    expect(now).toHaveLength(3);
+    expect(now).toContainEqual(kim);
+    expect(readdirSync(friends.to).sort()).toEqual(['index.json', ...now.map((c) => c.id)].sort());
+    expect(open(first, 'three')).toMatch(/opens none/);
+    expect(open(code('ada'), 'three')).toMatch(/coaches\/ada: .*coaches\/bo: |coaches\/bo: .*coaches\/ada: /s);
+
+    // A coach whose folder is elsewhere isn't thrown away with the old code.
+    rmSync(join(friends.from, 'ada'), { recursive: true });
+    expect(refusal(() => friends.run('pack', ['--new-code', 'bo']))).toMatch(/also opens ada, who would be lost/);
+    expect(friends.index().coaches).toEqual(now);
   }, 60_000);
 });

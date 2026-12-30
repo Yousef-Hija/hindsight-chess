@@ -410,7 +410,7 @@ with a deeper search.
 
 - **Fixed lines, spoken in advance.** Nothing is written or spoken while the app runs. A coach is a file with lines by situation and tone, a clip
   for each line, and a portrait. The code knows no coach by name.
-- **Truth first.** 228 situations, from a fork to a stalemate thrown away, and for each of them a test on the board and the engine's lines. A
+- **Truth first.** 230 situations, from a fork to a stalemate thrown away, and for each of them a test on the board and the engine's lines. A
   line may say no more than its situation. What isn't certain is left out, and there is a general remark for every label. The unit tests check
   the claims against another library for the rules, and look at positions with and without each pattern.
 - **Which remark.** Every situation has a weight. The most telling one is said about three times in four, the same kind is not repeated
@@ -424,7 +424,8 @@ with a deeper search.
   somebody skips, the coach waits 0.12 s, and isn't cut off at every move.
 - **The lock.** The website is public, but a friend's voice is not for everybody. Clips, lines and portrait are encrypted with AES-256 under names
   that say nothing. The key is wrapped with another one that is made from the code (PBKDF2, 600,000 rounds), and the browser keeps it in a form
-  that can't be read out.
+  that can't be read out. Coaches with the same code share a lock: one code opens all of them, and a coach who is added later comes in with the
+  key that is there already, unless they were taken off this device.
 
 ## Sharing, offline use and access
 
@@ -502,6 +503,8 @@ Phases, each with its tests and a look at the running app:
 24. **Clips.** A voice model on the computer that makes them, a recogniser that listens to every take, and a way to go on after a stop.
 25. **Player.** What is true, which line, the sound with the move, the summary, jokes in three levels, and the lock.
 26. **Tests.** An invented coach whose clips can be told apart by their length, so that a browser test can compare what is heard with what is read.
+27. **Three more** (their recording is under way). A strict grandmaster, a sports commentator and a sarcastic grandpa: 2,519 lines each, voices that belong to nobody, drawn
+    portraits, and one code for all four.
 
 ## Design direction
 

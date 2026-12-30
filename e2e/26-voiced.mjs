@@ -11,7 +11,8 @@ const clips = (page) => page.evaluate(() => window.__clips());
 const bubble = (page) => page.locator('.bubble p.leading-snug').first().textContent();
 const press = (page, key) => page.keyboard.press(key);
 /** The switch of a coach in the options. */
-const talks = (page, name) => page.locator('.bg-raised').filter({ has: page.getByRole('heading', { name }) }).getByLabel('Talks in Game Review');
+const card = (page, name) => page.locator('.bg-raised').filter({ has: page.getByRole('heading', { name }) });
+const talks = (page, name) => card(page, name).getByLabel('Talks in reviews');
 /** Waits for the next clip after the first `n`. */
 const next = async (page, n, timeout = 6000) => {
   await page.waitForFunction((k) => window.__clips().length > k, n, { timeout, polling: 20 });
@@ -19,7 +20,7 @@ const next = async (page, n, timeout = 6000) => {
 };
 
 let coach;
-/** The app on a server of its own, with Echo and Wall in place of the coaches it has. */
+/** The app on a server of its own, with Echo, Twin and Wall in place of the coaches it has. */
 async function open(name, { settings = {}, code = true, ...how } = {}) {
   const site = await host({ coaches: coach.folder });
   const it = await launch({ settings: { ...SETTINGS, ...settings }, ...how });
@@ -97,7 +98,8 @@ async function lock() {
     check(await talks(page, 'Echo').isChecked(), 'the right one lets the coach in, who talks in reviews from now on');
     const hello = await next(page, 0);
     check(coach.line(hello.seconds).when === 'intro', 'and says hello');
-    check((await field.count()) === 0, 'nothing more to open');
+    await page.getByRole('heading', { name: 'Twin' }).waitFor();
+    check(!(await talks(page, 'Twin').isChecked()) && (await field.count()) === 0, 'the same code opens the other one behind it, and there is nothing more to open');
     const kept = await page.evaluate(async (code) => {
       const open = (name) => new Promise((done) => { const r = indexedDB.open(name); r.onsuccess = () => done(r.result); });
       const db = await open('hindsight-coaches');
@@ -106,7 +108,7 @@ async function lock() {
       const out = await Promise.all(keys.map((k) => crypto.subtle.exportKey('raw', k).then(() => 'readable', () => 'sealed')));
       return { out, plain: JSON.stringify({ ...localStorage, ...sessionStorage }).toUpperCase().includes(code) };
     }, coach.code);
-    check(kept.out.join() === 'sealed' && !kept.plain, 'the browser keeps the key so that nobody can read it out, and not the code');
+    check(kept.out.join() === 'sealed,sealed' && !kept.plain, 'the browser keeps the key so that nobody can read it out, and not the code');
     found = await audit(page);
     check(found.length === 0, `the card of the coach passes the audit ${found.join(' | ')}`);
     await page.reload();
@@ -126,12 +128,19 @@ async function lock() {
     await page.goto(`${site.url}#preferences`);
     await talks(page, 'Echo').check();
     await page.waitForFunction(async () => (await (await caches.open('hindsight-coaches')).keys()).length > 3);
-    await page.getByRole('button', { name: 'Remove from this device' }).click();
+    await card(page, 'Echo').getByRole('button', { name: 'Remove from this device' }).click();
     await page.getByRole('button', { name: 'Yes, remove' }).click();
     await page.getByRole('heading', { name: 'Echo' }).waitFor({ state: 'detached' });
     await page.waitForFunction(async (pack) => !(await (await caches.open('hindsight-coaches')).keys()).some((r) => r.url.includes(pack)), coach.pack);
     await field.waitFor();
     check(!(await page.evaluate(() => localStorage.getItem('hindsight-settings'))).includes(coach.pack), 'taken off the device, nothing of the coach is left');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Twin' }).waitFor();
+    check((await page.getByRole('heading', { name: 'Echo' }).count()) === 0, 'also after a reload, and the one with the same code stays');
+    await talks(page, 'Twin').check();
+    await enter(coach.code);
+    await page.getByRole('heading', { name: 'Echo' }).waitFor();
+    check((await talks(page, 'Twin').isChecked()) && !(await talks(page, 'Echo').isChecked()), 'the code brings Echo back, and whoever talks goes on');
     check(context.pages().length === 1 && errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await close();

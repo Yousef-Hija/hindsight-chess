@@ -4,19 +4,19 @@ A voiced coach talks during a Game Review with recorded clips. Everything about 
 
 ```
 coaches/
-  mort/
+  example/
     coach.json     who the coach is, and every line
     picture.webp   the portrait, if there is one
     clips/         one MP3 for each line
-    code.txt       only for a coach with a lock. Never in the repository
+    code.txt       only for a coach with a lock
 ```
 
-`quill`, `volume` and `mort` are drafts: a personality and a first set of lines, without a voice.
+[`example`](example/coach.json) is a draft to copy: a character, and a line for everything that a coach needs words for. It is the only folder here that goes into the repository. The others stay on the computer of whoever makes them, so nobody's voice or code gets out by accident. The app has its own copy of each coach in `public/coaches`.
 
 ## Adding one
 
 1. **Make the folder.** Its name is the coach's `id`: small letters, digits and dashes.
-2. **Write `coach.json`.** Copy a draft and change it. As long as it says `"draft": true`, the app leaves it out.
+2. **Write `coach.json`.** Copy the example and change it. As long as it says `"draft": true`, the app leaves it out.
 3. **Give every line a recording.** See [below](#recording-the-lines).
 4. **Take out `"draft"` and run `npm run coaches`.** It checks the file, says what is wrong, and puts the coach into `public/coaches`. A line without a recording is left out.
 
@@ -31,24 +31,24 @@ pip install qwen-tts faster-whisper jellyfish pyloudnorm scipy
 Try it on five lines first. The voice is made up from the words under `voice` in `coach.json`, and kept as `voice.wav`. If you don't like it, delete that file and the clips, and run this again:
 
 ```bash
-python scripts/coaches/speak.py mort --most 5
+python scripts/coaches/speak.py example --most 5
 ```
 
 Or copy a voice from a clean recording of 5 to 12 seconds. After a longer one, long lines would lose their end. Take only your own, or one whose owner said yes:
 
 ```bash
-python scripts/coaches/speak.py mort --sample me.wav --said "What is said in the recording, word for word." --most 5
+python scripts/coaches/speak.py example --sample me.wav --said "What is said in the recording, word for word." --most 5
 ```
 
 Then do the rest. This can be stopped at any time, and goes on where it was:
 
 ```bash
-python scripts/coaches/speak.py mort
+python scripts/coaches/speak.py example
 ```
 
-A speech recogniser writes down every take, so a line with a wrong word doesn't get through. Without a graphics card it needs 16 GB of memory and 15 to 20 seconds for a line, so the lines of a draft take about a quarter of an hour. A graphics card should be many times faster, but that is not tested.
+A speech recogniser writes down every take, so a line with a wrong word doesn't get through. Without a graphics card it needs 16 GB of memory and 15 to 20 seconds for a line, so the lines of the example take about a quarter of an hour. A graphics card should be many times faster, but that is not tested.
 
-Recordings from a microphone work too. `npm run coaches -- --list mort` prints every line that has none, with the name for its file.
+Recordings from a microphone work too. `npm run coaches -- --list example` prints every line that has none, with the name for its file.
 
 ## `coach.json`
 
@@ -81,7 +81,7 @@ Recordings from a microphone work too. `npm run coaches -- --list mort` prints e
 
 The website is public, so a coach with somebody's real voice or face gets `"locked": true`. `npm run coaches` then makes a code, keeps it in `code.txt`, and writes only encrypted files with names that say nothing. Friends type the code once in the options, under "Coach with a code".
 
+- **One code for several coaches.** Copy `code.txt` into the folder of the next one. They share a lock then: one code opens all of them, and whoever typed it before gets the new coach without typing it again.
 - The code can't be recovered. Keep `code.txt` safe.
-- `npm run coaches:open -- <code>` gets the folder of a locked coach back out of the app, on another computer.
-- `npm run coaches -- --new-code <id>` makes a new code and a new key, for when the old code got around. Whatever somebody has already downloaded stays with them.
-- Put the folder of a locked coach into `.gitignore`, as it is done for the one that is there.
+- `npm run coaches:open -- <code>` gets the folders of the locked coaches back out of the app, on another computer.
+- `npm run coaches -- --new-code <id>` makes a new code and a new key, for when the old code got around. All coaches who shared the old one get the new one. Whatever somebody has already downloaded stays with them.

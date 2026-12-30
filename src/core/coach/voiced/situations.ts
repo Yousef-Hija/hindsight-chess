@@ -124,6 +124,8 @@ export const SITUATIONS = {
   'blunder.again': s(APT, 'You blundered, and not for the first time in this game'),
   'mistake.again': s(APT, 'You made another serious mistake, at least the third in this game'),
   'both.bad': s(APT, 'You and they made a serious mistake one after the other'),
+  'both.bad.yours': s(APT, 'You made a serious mistake right after one of theirs'),
+  'both.bad.theirs': s(APT, 'They made a serious mistake right after one of yours'),
   hopeless: s(APT, 'You are as good as lost', LASTING),
 
   // ---- your mistakes: opening ----

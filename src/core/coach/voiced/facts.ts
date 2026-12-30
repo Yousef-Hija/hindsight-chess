@@ -437,7 +437,7 @@ function theirMove(c: Course, s: Step): Situation[] {
   // Behind as you are, their mistake is no gift yet.
   if ((m.label === 'mistake' || m.label === 'blunder') && e < E.worse) add('their.slip');
   else add(`their.${m.label}`);
-  if (serious && last && SERIOUS_ERRORS.has(last.label)) add('both.bad');
+  if (serious && last && SERIOUS_ERRORS.has(last.label)) add('both.bad', 'both.bad.theirs');
   return [...out];
 }
 
@@ -509,7 +509,7 @@ export function truths(game: GameRecord, review: GameReview, you: ColorChar): Si
       const now = e[s.i + 1];
       if (!s.error && now >= E.won) out.push('crushing');
       if (s.m.before <= E.nearlyLost && now <= E.lost) out.push('hopeless');
-      if (SERIOUS_ERRORS.has(s.m.label) && s.last && SERIOUS_ERRORS.has(s.last.label)) out.push('both.bad');
+      if (SERIOUS_ERRORS.has(s.m.label) && s.last && SERIOUS_ERRORS.has(s.last.label)) out.push('both.bad', 'both.bad.yours');
     }
     // Once, at the first position that is level again.
     if (e[s.i + 1] <= E.nearlyLost) low = true;

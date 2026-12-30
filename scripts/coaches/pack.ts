@@ -3,16 +3,17 @@
  *
  * Reads every folder under coaches/, checks it, and writes public/coaches. Lines without a recording are left out and counted.
  * A coach with "locked": true is encrypted, and its code is kept in coaches/<id>/code.txt, which never goes into the repository.
+ * Coaches with the same code share a lock: whoever has typed it once gets all of them, also those that come later.
  * Coaches whose folder isn't on this computer stay in the app as they are.
  *
  *   npm run coaches -- --situations     what a coach can have lines for, with the ones that every coach needs
  *   npm run coaches -- --list <id>      what is still to be recorded, with the name for each file
- *   npm run coaches -- --new-code <id>  another code and another key, for when the old code got around
+ *   npm run coaches -- --new-code <id>  another code and another key, for when the old code got around. All who shared the old one get it
  *   npm run coaches -- --remove <pack>  takes a coach out of the app
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { fileKey, isCode, makeLock, newCode, openLock, randomBytes, seal, unseal, unzip, WrongCode, zip } from '@/core/coach/voiced/lock';
+import { fileKey, isCode, makeLock, newCode, openLock, randomBytes, seal, tidyCode, unseal, unzip, WrongCode, zip } from '@/core/coach/voiced/lock';
 import { ID_DIGITS, type CoachHead, type HeadLine, type LockInfo, type PackEntry, type PackIndex, type Tone } from '@/core/coach/voiced/pack';
 import { NEEDED, situationInfo, SITUATIONS, type Situation } from '@/core/coach/voiced/situations';
 import { clipsOf, hiddenName, INDEX, PUBLIC, read, readCoaches, readIndex, type Bytes, type CoachFolder } from './files';
@@ -40,7 +41,8 @@ if (flag === '--remove') {
   process.exit(0);
 }
 
-for (const folder of coaches) if (!folder.coach.draft) await pack(folder, flag === '--new-code' && name === folder.coach.id);
+if (flag === '--new-code') await renew(known(name));
+for (const folder of coaches) if (!folder.coach.draft) await pack(folder);
 save(index);
 
 function save(i: PackIndex): void {
@@ -48,34 +50,71 @@ function save(i: PackIndex): void {
   writeFileSync(INDEX, JSON.stringify(i, null, 1) + '\n');
 }
 
-/** Finds the pack of a locked coach. The index doesn't say whose it is, only the code can tell. */
-async function lockOf({ folder, coach }: CoachFolder, fresh: boolean): Promise<{ entry: PackEntry; raw: Bytes }> {
+/** The code of a locked coach, or nothing if there is none yet. */
+function codeOf({ folder }: CoachFolder): string {
   const file = join(folder, 'code.txt');
-  let code = !fresh && existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
+  const code = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
   if (code && !isCode(code)) throw new Error(`${file} doesn't hold a code.`);
-  if (code) for (const entry of index.coaches) {
-    if (!entry.lock) continue;
-    try {
-      const raw = await openLock(entry.lock, code);
-      const head = JSON.parse(new TextDecoder().decode(await unzip(await unseal(await fileKey(raw), read(join(PUBLIC, entry.id, entry.head)))))) as CoachHead;
-      if (head.id === coach.id) return { entry, raw };
-    } catch (e) {
-      if (!(e instanceof WrongCode)) throw e;
-    }
+  return tidyCode(code);
+}
+function keepCode({ folder }: CoachFolder, code: string): void {
+  writeFileSync(join(folder, 'code.txt'), `${code}\n`);
+}
+
+/** The packs that a code opens, with what they are encrypted with and whose they are. The index doesn't say, only the code can tell. */
+async function openedBy(code: string): Promise<{ entry: PackEntry; lock: LockInfo; raw: Bytes; coach: string }[]> {
+  const out = [];
+  // Trying a code is slow on purpose, and coaches with the same code share a lock.
+  const tried = new Map<string, Bytes | null>();
+  for (const entry of index.coaches) {
+    const { lock } = entry;
+    if (!lock) continue;
+    if (!tried.has(lock.key)) tried.set(lock.key, await openLock(lock, code).catch((e: unknown) => {
+      if (e instanceof WrongCode) return null;
+      throw e;
+    }));
+    const raw = tried.get(lock.key);
+    if (!raw) continue;
+    const head = JSON.parse(new TextDecoder().decode(await unzip(await unseal(await fileKey(raw), read(join(PUBLIC, entry.id, entry.head)))))) as CoachHead;
+    out.push({ entry, lock, raw, coach: head.id });
   }
-  if (!code) writeFileSync(file, `${(code = newCode())}\n`);
-  const raw = randomBytes(32);
-  const lock: LockInfo = await makeLock(code, raw);
-  const entry: PackEntry = { id: Buffer.from(randomBytes(4)).toString('hex'), head: '', lock };
+  return out;
+}
+
+/** The pack of a locked coach. A new one gets the lock of the others with the same code, or one of its own. */
+async function lockOf(from: CoachFolder): Promise<{ entry: PackEntry; raw: Bytes }> {
+  let code = codeOf(from);
+  const there = code ? await openedBy(code) : [];
+  const mine = there.find((p) => p.coach === from.coach.id);
+  if (mine) return mine;
+  if (!code) keepCode(from, (code = newCode()));
+  const raw = there[0]?.raw ?? randomBytes(32);
+  const entry: PackEntry = { id: Buffer.from(randomBytes(4)).toString('hex'), head: '', lock: there[0]?.lock ?? (await makeLock(code, raw)) };
   index.coaches.push(entry);
   return { entry, raw };
 }
 
-async function pack(from: CoachFolder, fresh: boolean): Promise<void> {
+/** Another code for a coach and for all who share the old one. What the old code opened leaves the app. */
+async function renew(from: CoachFolder): Promise<void> {
+  const old = codeOf(from);
+  const group = coaches.filter((c) => c === from || (old && codeOf(c) === old));
+  const gone = old ? await openedBy(old) : [];
+  const away = gone.filter((p) => !group.some((c) => c.coach.id === p.coach)).map((p) => p.coach);
+  if (away.length) {
+    console.error(`The old code also opens ${away.join(' and ')}, who would be lost. Get them back first: npm run coaches:open -- <the old code>`);
+    process.exit(1);
+  }
+  index.coaches = index.coaches.filter((c) => !gone.some((p) => p.entry === c));
+  for (const { entry } of gone) rmSync(join(PUBLIC, entry.id), { recursive: true, force: true });
+  const code = newCode();
+  for (const c of group) keepCode(c, code);
+}
+
+async function pack(from: CoachFolder): Promise<void> {
   const { folder, coach } = from;
   let entry: PackEntry;
   let raw: Bytes = new Uint8Array();
-  if (coach.locked) ({ entry, raw } = await lockOf(from, fresh));
+  if (coach.locked) ({ entry, raw } = await lockOf(from));
   else {
     entry = index.coaches.find((c) => c.id === coach.id) ?? { id: coach.id, head: '' };
     if (!index.coaches.includes(entry)) index.coaches.push(entry);

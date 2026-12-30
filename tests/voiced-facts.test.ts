@@ -126,7 +126,7 @@ describe('what is said about real games', () => {
     });
   });
   it('your own moves and theirs are never mixed up', () => {
-    const [THEIRS, EITHER] = [/^their\.|^lost\.(queen|rook|bishop|knight|piece)$|^trap\./, /^(queens\.off|comeback|both\.bad)$/];
+    const [THEIRS, EITHER] = [/^their\.|^lost\.(queen|rook|bishop|knight|piece)$|^trap\.|^both\.bad\.theirs$/, /^(queens\.off|comeback|both\.bad)$/];
     each(({ facts, mine, where }) => {
       for (const f of facts) if (!EITHER.test(f)) expect(THEIRS.test(f), `${where} -> ${f}`).toBe(!mine);
     });
@@ -324,8 +324,9 @@ describe('the course of a game', () => {
   });
   it('two mistakes in a row are one each', () => {
     const { game, review } = shuffle([['blunder', 0.6, 0.2], ['blunder', 0.8, 0.45], ['good', 0.55, 0.55]]);
-    expect(truths(game, review, 'w')[2]).toEqual(expect.arrayContaining(['both.bad', 'their.blunder', 'their.blunder.after']));
-    expect(truths(game, review, 'b')[2]).toContain('both.bad');
+    expect(truths(game, review, 'w')[2]).toEqual(expect.arrayContaining(['both.bad', 'both.bad.theirs', 'their.blunder', 'their.blunder.after']));
+    expect(truths(game, review, 'w')[2]).not.toContain('both.bad.yours');
+    expect(truths(game, review, 'b')[2]).toEqual(expect.arrayContaining(['both.bad', 'both.bad.yours']));
     expect(truths(game, review, 'w')[3]).toContain('best.after');
   });
   it('a lead that is gone, and one that is only smaller', () => {
