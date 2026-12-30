@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -29,20 +30,27 @@ const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg',
 };
+const hashOf = (body) => createHash('sha256').update(body).digest('hex').slice(0, 12);
 
 /**
  * The built app on a plain web server: as a project page would be, below the root of the host, and without any special headers.
- * `headers` may add some for a request, `change` may alter a file on its way.
+ * `headers` may add some for a request, `change` may alter a file on its way. `coaches` is a folder with other voiced coaches than the app's.
  */
-export async function host({ headers = () => ({}), change = (_name, body) => body } = {}) {
+export async function host({ headers = () => ({}), change = (_name, body) => body, coaches = '' } = {}) {
   const asked = [];
+  const read = (name) => {
+    if (coaches && name.startsWith('coaches/')) return readFileSync(join(coaches, name.slice('coaches/'.length)));
+    const body = readFileSync(join(DIST, name));
+    // The offline helper takes a file only as the build had it.
+    return coaches && name === 'sw.js' ? body.toString().replace(/("coaches\/index\.json":")\w+/, `$1${hashOf(read('coaches/index.json'))}`) : body;
+  };
   const serve = (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = normalize(path.replace(/^\/chess\//, '')).replace(/^(\.\.[/\\])+/, '') || 'index.html';
     asked.push(file);
     try {
       const name = file === '.' || file === '/' ? 'index.html' : file;
-      const body = change(name, readFileSync(join(DIST, name)));
+      const body = change(name, read(name));
       res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream', ...headers(req) });
       res.end(body);
     } catch {

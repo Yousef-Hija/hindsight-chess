@@ -111,7 +111,7 @@ export class ReviewTalk {
   private readonly hello: Talk;
   /** One comment for each number of half-moves played. */
   private readonly moves: Talk;
-  private readonly summaries: Partial<Record<ColorChar, { steps: (SummaryStep & { comment: Comment })[]; talk: Talk }>> = {};
+  private readonly summaries: Partial<Record<ColorChar, { steps: (SummaryStep & { comment: Comment | null })[]; talk: Talk }>> = {};
 
   constructor(private readonly o: ReviewTalkOptions) {
     const { game, review, you, book, heard, jokes, random } = o;
@@ -131,21 +131,19 @@ export class ReviewTalk {
     return (ply ? this.moves : this.hello).upcoming(ply).map((l) => l.file);
   }
 
-  /** The summary for one side. It stays the same as long as the review is open. */
-  summary(side: ColorChar): (SummaryStep & { remark: Remark })[] {
+  /** The summary for one side. It stays the same as long as the review is open. A step the coach has no line for has only its facts. */
+  summary(side: ColorChar): (SummaryStep & { remark: Remark | null })[] {
     const { game, review, book, heard, jokes, random } = this.o;
     let known = this.summaries[side];
     if (!known) {
       const steps = summarySteps(game, review, side);
       const talk = new Talk({ truths: steps.map((s) => s.truths), book, heard, jokes, jokesFrom: 1, random });
-      known = { talk, steps: steps.flatMap((s, i) => {
-        const comment = talk.enter(i);
-        return comment ? [{ ...s, comment }] : [];
-      }) };
+      const comments = talk.whole();
+      known = { talk, steps: steps.map((s, i) => ({ ...s, comment: comments[i] })) };
       this.summaries[side] = known;
     }
     const { talk, steps } = known;
-    return steps.map(({ comment, ...s }) => ({ ...s, remark: { comment, old: talk.wasSaid(comment), said: () => talk.said(comment) } }));
+    return steps.map(({ comment, ...s }) => ({ ...s, remark: comment && { comment, old: talk.wasSaid(comment), said: () => talk.said(comment) } }));
   }
 }
 

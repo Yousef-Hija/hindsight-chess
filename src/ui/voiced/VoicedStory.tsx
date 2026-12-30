@@ -26,6 +26,7 @@ const BREATH_MS = 260;
 const [HEARD_MS, READ_MS] = [700, 2500];
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const filesOf = (steps: readonly Step[]): string[] => steps.flatMap(({ remark }) => (remark ? [remark.comment.line.file] : []));
 
 /**
  * Tells the summary from top to bottom, and shows the moves it is about on the board. It starts by itself the first time, and
@@ -37,6 +38,7 @@ function useTelling(coach: VoicedCoach, steps: readonly Step[]): { at: number | 
   const [at, setAt] = useState<number | null>(null);
   const [broken, setBroken] = useState(false);
   const run = useRef(0);
+  /** The move on the board that belongs to the telling. */
   const shown = useRef<number | null>(null);
 
   const stop = useCallback(() => {
@@ -49,9 +51,11 @@ function useTelling(coach: VoicedCoach, steps: readonly Step[]): { at: number | 
   const start = useCallback(async () => {
     const mine = ++run.current;
     const going = () => mine === run.current;
+    shown.current = useSession.getState().ply;
     setBroken(false);
-    coach.clips.ready(steps.slice(0, 3).map((s) => s.remark.comment.line.file));
+    coach.clips.ready(filesOf(steps.slice(0, 3)));
     for (const [i, { ply, remark }] of steps.entries()) {
+      if (!remark) continue;
       setAt(i);
       if (ply !== undefined && ply !== useSession.getState().ply) {
         shown.current = ply;
@@ -64,21 +68,23 @@ function useTelling(coach: VoicedCoach, steps: readonly Step[]): { at: number | 
         throw e;
       });
       const whole = playClip(sound, coach.id, { started: () => void setTimeout(() => going() && remark.said(), HEARD_MS) });
-      coach.clips.ready(steps.slice(i + 1, i + 3).map((s) => s.remark.comment.line.file));
+      coach.clips.ready(filesOf(steps.slice(i + 1, i + 3)));
       if (!(await whole) || !going()) break;
       await wait(BREATH_MS);
       if (!going()) return;
     }
-    if (going()) setAt(null);
+    if (!going()) return;
+    shown.current = null;
+    setAt(null);
   }, [coach, steps]);
 
   useEffect(() => {
     if (hushed) return;
     if (!on) {
-      const t = setTimeout(() => steps.forEach((s) => s.remark.said()), READ_MS);
+      const t = setTimeout(() => steps.forEach((s) => s.remark?.said()), READ_MS);
       return () => clearTimeout(t);
     }
-    const t = steps[0]?.remark.old ? 0 : window.setTimeout(() => void start(), MOVE_MS);
+    const t = steps.find((s) => s.remark)?.remark!.old ? 0 : window.setTimeout(() => void start(), MOVE_MS);
     return () => {
       clearTimeout(t);
       stop();
@@ -111,7 +117,10 @@ export function VoicedStory({ coach, talk, game, review, you }: { coach: VoicedC
     return to === undefined ? undefined : () => goto(to);
   };
   const now = (i: number) => ({ 'data-step': i, 'data-now': at === i || undefined });
-  const words = (i: number) => <p className="leading-snug">{steps[i].remark.comment.line.text}</p>;
+  const words = (i: number) => {
+    const { remark } = steps[i];
+    return remark && <p className="leading-snug">{remark.comment.line.text}</p>;
+  };
   const numbered = steps.map((s, i) => ({ ...s, i }));
   const [middle, work] = [numbered.filter((s) => s.title && !s.work), numbered.filter((s) => s.work)];
   const last = steps.length - 1;
@@ -149,7 +158,7 @@ export function VoicedStory({ coach, talk, game, review, you }: { coach: VoicedC
               </li>
             ))}
           </ol>
-          {last > 0 && <div className="mt-3 rounded-lg px-1 py-1 font-semibold data-now:shadow-[inset_0_0_0_2px_var(--accent)]" {...now(last)}>{words(last)}</div>}
+          {steps[last].remark && <div className="mt-3 rounded-lg px-1 py-1 font-semibold data-now:shadow-[inset_0_0_0_2px_var(--accent)]" {...now(last)}>{words(last)}</div>}
         </section>
       )}
       <section className="grid gap-3 border-t border-line px-4 py-4" aria-label="The game in short">

@@ -7,8 +7,10 @@ import { situationInfo, type Situation } from './situations';
 
 /** One comment in so many is a joke. */
 export const JOKE_EVERY: Record<JokeLevel, number> = { off: 0, friendly: 8, savage: 3 };
-/** Comments that go by before a group that is through starts again, as long as there is anything else to say. */
+/** Comments that go by before a small group that is through starts again, as long as there is anything else to say. */
 const PAUSE = 200;
+/** In a group of this size every line has been away for long enough without it. */
+const LARGE = 30;
 /** How often the most telling remark is made, and how often the next best when that one isn't. */
 const TELLING = 0.72;
 /** Within so many half-moves the same kind of remark is made only when there is no other. */
@@ -58,10 +60,10 @@ export class Heard {
   late(l: Line): boolean {
     return this.data.groups[groupOf(l)]?.late?.includes(l.id) ?? false;
   }
-  /** The group is through, and not long ago. */
+  /** The group is small, and was through not long ago. */
   resting(when: Situation, tone: Tone): boolean {
-    const done = this.data.groups[`${when}|${tone}`]?.done;
-    return done !== undefined && this.data.count - done < PAUSE;
+    const { done, late = [] } = this.data.groups[`${when}|${tone}`] ?? {};
+    return done !== undefined && this.data.count - done < PAUSE && late.length < LARGE / 3;
   }
   /** With the last line of a group its next round begins. */
   add(l: Line, book: LineBook): void {
@@ -115,7 +117,7 @@ export class Talk {
   private readonly fun: readonly Tone[];
   /** Where each line that was handed out stands. */
   private readonly out = new Map<string, number>();
-  /** What was said in this game. When a group starts again halfway through, these lines still wait. */
+  /** What was said in this game, the newest last. When a group starts again halfway through, these lines still wait. */
   private readonly before = new Set<string>();
   private here = -1;
   private now: Comment | null = null;
@@ -131,9 +133,13 @@ export class Talk {
     this.slots = o.truths.map((_, ply) => ({ joke: at.has(ply) }));
   }
 
+  /** Situations at a position with jokes that weren't all told just now. */
+  private funny(ply: number, tone: Tone): Situation[] {
+    return this.o.truths[ply].filter((s) => this.o.book.group(s, tone).length && !this.o.heard.resting(s, tone));
+  }
   /** The jokes for a position: the best kind there is any of. */
   private toneAt(ply: number): Tone | undefined {
-    return this.fun.find((tone) => this.o.truths[ply].some((s) => this.o.book.group(s, tone).length));
+    return this.fun.find((tone) => this.funny(ply, tone).length);
   }
 
   /** Spreads the jokes over the game: one in every stretch, at its best moment, with a plain comment on either side. */
@@ -146,8 +152,7 @@ export class Talk {
     const asks = truths.map((names, ply) => {
       const tone = this.toneAt(ply);
       if (!tone) return -1;
-      const good = names.filter((s) => this.o.book.group(s, tone).length);
-      const weight = Math.max(...good.map((s) => situationInfo(s).weight));
+      const weight = Math.max(...this.funny(ply, tone).map((s) => situationInfo(s).weight));
       return (weight > 50 ? 3 : weight >= 6 ? 2 : weight >= 3 ? 1 : 0) + (names.some((s) => BAD.has(s)) ? 1.5 : 0) + this.random() * 3;
     });
     for (let k = 0; k < many; k++) {
@@ -163,16 +168,27 @@ export class Talk {
   enter(ply: number): Comment | null {
     if (ply === this.here) return this.now;
     if (!this.slots[ply]) return null;
-    const before = this.now;
+    // What was shown a moment ago counts, and so does what was heard last.
+    const joked = this.now?.joke || this.o.heard.joked;
     this.here = ply;
-    this.now = this.choose(ply, before);
+    this.now = this.choose(ply, joked);
     return this.now;
   }
 
-  private choose(ply: number, before: Comment | null): Comment | null {
+  /** Everything in one go, to be said from the first to the last. */
+  whole(): (Comment | null)[] {
+    let joked = this.o.heard.joked;
+    return this.slots.map((_, ply) => {
+      const c = this.choose(ply, joked);
+      joked = c?.joke ?? joked;
+      return c;
+    });
+  }
+
+  private choose(ply: number, joked: boolean): Comment | null {
     // Whoever jumps from one highlight to the next would hear hardly anything but jokes.
     const due = this.jokes < this.count / JOKE_EVERY[this.o.jokes] + 1;
-    if (this.slots[ply].joke && due && !before?.joke && !this.o.heard.joked) {
+    if (this.slots[ply].joke && due && !joked) {
       const line = this.line(ply, 'fun');
       if (line) return { line, joke: true };
     }
@@ -184,6 +200,8 @@ export class Talk {
   said(comment: Comment | null = this.now): void {
     if (!comment || this.counted.has(comment)) return;
     this.counted.add(comment);
+    // One that had to come back is the newest again.
+    this.before.delete(comment.line.id);
     this.before.add(comment.line.id);
     this.count++;
     if (comment.joke) this.jokes++;
@@ -229,10 +247,12 @@ export class Talk {
     });
     const ready = groups.filter((g) => g.free.length);
     const fresh = ready.filter((g) => !g.resting);
-    const pool = fresh.some((g) => !g.again) ? fresh.filter((g) => !g.again) : fresh.length ? fresh : ready;
+    // Rather no joke at all than one from the last game.
+    const pool = fresh.some((g) => !g.again) ? fresh.filter((g) => !g.again) : fresh.length || tone !== 'talk' ? fresh : ready;
     if (pool.length) return this.draw(this.among(pool).free, ply, tone);
     // Everything left is planned for another move of this game. That one will find something else.
-    const taken = groups.length ? this.among(groups).all : [];
+    const rest = tone === 'talk' ? groups : groups.filter((g) => !g.resting);
+    const taken = rest.length ? this.among(rest).all : [];
     // A short plain group can be through within one game. A joke is never told twice in it.
     if (!taken.length && tone === 'talk') return this.oldest(ply);
     const far = [...taken].sort((a, b) => Math.abs((this.out.get(b.id) ?? ply) - ply) - Math.abs((this.out.get(a.id) ?? ply) - ply))[0];
@@ -240,11 +260,11 @@ export class Talk {
     return far;
   }
 
-  /** Everything that fits was said in this game: the one that was said longest ago. */
+  /** Everything that fits was said in this game: the one that was said longest ago, of those that are still to come in this round. */
   private oldest(ply: number): Line | undefined {
-    const { book, truths } = this.o;
+    const { book, heard, truths } = this.o;
     const said = [...this.before];
-    const all = truths[ply].flatMap((when) => (situationInfo(when).rest ? [] : book.group(when, 'talk')));
+    const all = truths[ply].flatMap((when) => (situationInfo(when).rest ? [] : book.group(when, 'talk').filter((l) => !heard.has(l))));
     return all.sort((a, b) => said.indexOf(a.id) - said.indexOf(b.id))[0];
   }
 

@@ -468,26 +468,24 @@ function ending(c: Course, you: ColorChar): Situation[] {
   const mate = isCheckmate(last.after);
   const resigned = /resign/.test(words) || (/normal/.test(words) && !mate);
   if (outcome === 'drawn') {
-    if (!legalMoves(last.after).length) return last.m.color === you && last.m.before >= 0.9 ? ['stalemate', 'stalemate.thrown'] : ['stalemate'];
+    if (!legalMoves(last.after).length) return ['draw', 'stalemate', ...(last.m.color === you && last.m.before >= 0.9 ? (['stalemate.thrown'] as const) : [])];
     return ['draw', ...(worst <= 0.15 ? (['draw.saved'] as const) : []), ...(best >= E.winning ? (['draw.thrown'] as const) : [])];
   }
   if (outcome === 'won') {
-    const out: Situation[] = [];
+    const out: Situation[] = ['won'];
     if (mate) out.push('you.mated');
     else if (/abandon|disconnect/.test(words)) out.push('won.left');
     else if (/\btime\b|forfeit|timeout/.test(words)) out.push('won.time', ...(stood <= E.better ? (['won.time.lucky'] as const) : []));
     else if (resigned && stood >= E.ahead) out.push('won.resigned');
-    else out.push('won');
     if (worst <= E.nearlyLost) out.push('won.comeback');
     if (worst <= E.losing) out.push('won.lucky');
     return out;
   }
-  const out: Situation[] = [];
+  const out: Situation[] = ['lost'];
   if (mate) out.push('mated');
   else if (/\btime\b|forfeit|timeout/.test(words)) out.push('flagged');
   else if (resigned && stood <= 0.12) out.push('resigned');
   else if (resigned && stood >= 0.42) out.push('resigned.early');
-  else out.push('lost');
   if (best >= E.winning) out.push('lost.thrown');
   return out;
 }

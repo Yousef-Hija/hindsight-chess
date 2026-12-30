@@ -17,8 +17,8 @@ const s = (weight: number, when: string, rest?: number): SituationInfo => (rest 
 const PLAIN = 1;
 const APT = 3;
 const BIG = 6;
-/** Nothing else is said at the end of a game. */
-const END = 100;
+/** Nothing else is said at the end of a game: how it ended, or else that it was won, lost or drawn. */
+const [END, OVER] = [100, 90];
 const LASTING = 12;
 
 export const SITUATIONS = {
@@ -205,16 +205,16 @@ export const SITUATIONS = {
   resigned: s(END, 'You resigned in a lost position'),
   'resigned.early': s(END, 'You resigned, and the position was not lost'),
   flagged: s(END, 'You lost on time'),
-  lost: s(END, 'You lost'),
+  lost: s(OVER, 'You lost'),
   'lost.thrown': s(END, 'You lost, and had been winning'),
-  won: s(END, 'You won'),
+  won: s(OVER, 'You won'),
   'won.resigned': s(END, 'They resigned, and you were winning'),
   'won.time': s(END, 'You won on time'),
   'won.time.lucky': s(END, 'You won on time, and were not better'),
   'won.left': s(END, 'They left the game'),
   'won.lucky': s(END, 'You won, and had been losing'),
   'won.comeback': s(END, 'You won, and had been as good as lost'),
-  draw: s(END, 'The game was drawn'),
+  draw: s(OVER, 'The game was drawn'),
   'draw.saved': s(END, 'The game was drawn, and you had been losing'),
   'draw.thrown': s(END, 'The game was drawn, and you had been winning'),
   stalemate: s(END, 'The game was drawn by stalemate'),
@@ -289,6 +289,7 @@ export const situationInfo = (name: Situation): SituationInfo => SITUATIONS[name
 /** A coach needs plain lines for these: without them there would be moments with nothing to say. */
 export const NEEDED: readonly Situation[] = [
   'intro', 'brilliant', 'great', 'best', 'excellent', 'good', 'tricky', 'book', 'forced', 'inaccuracy', 'mistake', 'blunder',
+  'gift.missed', 'win.missed', 'mate.missed', 'mate1.missed',
   'their.brilliant', 'their.great', 'their.best', 'their.excellent', 'their.good', 'their.tricky', 'their.book', 'their.forced', 'their.inaccuracy', 'their.mistake', 'their.miss', 'their.blunder', 'their.slip',
-  'sum.done', 'sum.end',
+  'won', 'lost', 'draw', 'sum.done', 'sum.end',
 ];

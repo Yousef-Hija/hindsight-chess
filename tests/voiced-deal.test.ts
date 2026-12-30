@@ -1,0 +1,320 @@
+// The lines of a voiced coach: dealt without repeats, with jokes at the right rate, and packed and locked for the website.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { Heard, LineBook, NOTHING_HEARD, Talk, type Comment, type HeardData } from '@/core/coach/voiced/deal';
+import { fileKey, isCode, makeLock, newCode, openLock, randomBytes, seal, showCode, tidyCode, unseal, unzip, WrongCode, zip } from '@/core/coach/voiced/lock';
+import { headLines, linesOf, problemsOf, sharedLines, type CoachFile, type CoachHead, type JokeLevel, type Line, type PackIndex, type Tone } from '@/core/coach/voiced/pack';
+import { ReviewTalk, summarySteps, truthsOf } from '@/core/coach/voiced/review';
+import { NEEDED, SITUATIONS, type Situation } from '@/core/coach/voiced/situations';
+import type { GameReview } from '@/core/review/types';
+import type { ColorChar, GameRecord } from '@/core/types';
+
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../e2e/fixtures/${name}.json`, import.meta.url), 'utf8')) as { game: GameRecord; review: GameReview };
+const games = ['club', 'opera', 'trap', 'brilliant'].map(fixture);
+
+/** Numbers that look random and are the same in every run. */
+function dice(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let ids = 0;
+const some = (n: number, when: Situation, tone: Tone = 'talk', style: string = tone === 'savage' ? 'roast' : tone): Line[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `${ids++}`, text: `${when} ${tone} ${style} ${i}`, when, tone, style, file: `${when}-${tone}-${style}-${i}` }));
+/** A coach with lines for everything. */
+const everything = new LineBook((Object.keys(SITUATIONS) as Situation[]).flatMap((s) => [...some(6, s), ...some(3, s, 'friendly'), ...some(4, s, 'savage'), ...some(2, s, 'savage', 'news')]));
+/** One with so many that nothing has to be held back. */
+const rich = new LineBook((Object.keys(SITUATIONS) as Situation[]).flatMap((s) => [...some(40, s), ...some(40, s, 'friendly'), ...some(40, s, 'savage')]));
+/** One with nothing but what a coach has to have. */
+const least = new LineBook(NEEDED.flatMap((s) => some(2, s)));
+
+const keep = (): { heard: () => Heard; data: () => HeardData } => {
+  let data = NOTHING_HEARD;
+  // Each game reads what was stored after the one before, as text.
+  return { heard: () => new Heard(JSON.parse(JSON.stringify(data)) as HeardData, (d) => (data = d)), data: () => data };
+};
+
+/** Everything a coach says about a game, from the greeting to the end of the summary. */
+function tell(which: (typeof games)[number], you: ColorChar, book: LineBook, heard: Heard, jokes: JokeLevel, random: () => number): Comment[] {
+  const { game, review } = which;
+  const talk = new ReviewTalk({ game, review, you, book, heard, jokes, random });
+  const out: Comment[] = [];
+  for (let ply = 0; ply <= review.moves.length; ply++) {
+    const ready = talk.clipsAt(ply);
+    const r = talk.at(ply);
+    expect(r, `${game.id} ${ply}`).not.toBeNull();
+    // What is said was asked for a move earlier, so that it is there in time.
+    expect(ready).toContain(r!.comment.line.file);
+    expect(r!.old).toBe(false);
+    r!.said();
+    expect(talk.at(ply)).toMatchObject({ comment: r!.comment, old: true });
+    out.push(r!.comment);
+  }
+  for (const { remark, title } of talk.summary(you)) {
+    // Only a coach with hardly any lines leaves a step without words, and it has a title and facts to show all the same.
+    if (!remark) expect([title !== undefined, book]).toEqual([true, least]);
+    remark?.said();
+    if (remark) out.push(remark.comment);
+  }
+  return out;
+}
+
+describe('one game', () => {
+  it.each(['off', 'friendly', 'savage'] as const)('has something true to say everywhere, and nothing twice: %s', (jokes) => {
+    for (const g of games) for (const you of ['w', 'b'] as const) for (const book of [rich, everything, least]) {
+      const said = tell(g, you, book, new Heard(NOTHING_HEARD), jokes, dice(3));
+      const facts = [...truthsOf(g.game, g.review, you).slice(1), ...summarySteps(g.game, g.review, you).map((s) => s.truths)].filter((f, i) => i < g.review.moves.length || book !== least || f.some((s) => NEEDED.includes(s)));
+      expect(said).toHaveLength(facts.length + 1);
+      said.slice(1).forEach((c, i) => expect(facts[i]).toContain(c.line.when));
+      if (book === rich) expect(new Set(said.map((c) => c.line.id)).size).toBe(said.length);
+      expect(said.every((c) => c.joke === (c.line.tone !== 'talk'))).toBe(true);
+      if (jokes === 'off') expect(said.some((c) => c.joke)).toBe(false);
+      if (jokes === 'friendly') expect(said.some((c) => c.line.tone === 'savage')).toBe(false);
+    }
+  });
+  it('the same comment stands when somebody comes back, and another one when a new review begins', () => {
+    const { game, review } = games[0];
+    const { heard } = keep();
+    const h = heard();
+    const talk = new ReviewTalk({ game, review, you: 'w', book: everything, heard: h, jokes: 'savage', random: dice(1) });
+    const first = talk.at(5)!;
+    first.said();
+    talk.at(6)!.said();
+    expect(talk.at(6)!.old).toBe(true);
+    // Said once, it is over: a second visit finds something else to say, or the same if there is nothing.
+    expect(talk.at(5)!.comment.line.id).not.toBe(first.comment.line.id);
+    const again = new ReviewTalk({ game, review, you: 'w', book: everything, heard: h, jokes: 'savage', random: dice(1) });
+    expect(again.at(5)!.comment.line.id).not.toBe(first.comment.line.id);
+  });
+  it('a comment that was only flicked past is still new', () => {
+    const { game, review } = games[0];
+    const { heard, data } = keep();
+    const talk = new ReviewTalk({ game, review, you: 'w', book: everything, heard: heard(), jokes: 'off', random: dice(1) });
+    const at = [1, 2, 3, 4].map((ply) => talk.at(ply)!.comment.line.id);
+    expect(data().count).toBe(0);
+    expect([1, 2, 3, 4].map((ply) => talk.at(ply)!.comment.line.id)).toEqual(at);
+  });
+});
+
+describe('many games', () => {
+  /** Review after review with what was kept in between. */
+  const series = (book: LineBook, jokes: JokeLevel, n: number): Comment[] => {
+    const { heard } = keep();
+    const random = dice(11);
+    return Array.from({ length: n }, (_, i) => tell(games[i % games.length], i % 2 ? 'b' : 'w', book, heard(), jokes, random)).flat();
+  };
+  it.each([['many', rich], ['few', everything], ['hardly any', least]] as const)('no line comes back before its whole group was heard: %s lines', (_, book) => {
+    for (const jokes of ['off', 'savage'] as const) {
+      const heard = new Map<string, Set<string>>();
+      for (const { line } of series(book, jokes, 24)) {
+        const group = `${line.when}|${line.tone}`;
+        const round = heard.get(group) ?? new Set();
+        expect(round.has(line.id), line.text).toBe(false);
+        round.add(line.id);
+        heard.set(group, round.size === book.group(line.when, line.tone).length ? new Set() : round);
+      }
+    }
+  });
+  it.each([['friendly', 8], ['savage', 3]] as const)('%s: one in %i is a joke, and never two in a row', (jokes, every) => {
+    const said = series(rich, jokes, 24);
+    const funny = said.filter((c) => c.joke).length;
+    expect(said.length / funny).toBeGreaterThan(every * 0.9);
+    expect(said.length / funny).toBeLessThan(every * 1.12);
+    expect(said.some((c, i) => c.joke && said[i + 1]?.joke)).toBe(false);
+  });
+  it('skipping from one highlight to the next is no flood of jokes', () => {
+    const { game, review } = games[1];
+    const random = dice(5);
+    const talk = new ReviewTalk({ game, review, you: 'w', book: everything, heard: new Heard(NOTHING_HEARD), jokes: 'savage', random });
+    // Back and forth over the whole game, in big steps.
+    const said = Array.from({ length: 120 }, (_, i) => talk.at(1 + ((i * 7) % review.moves.length))!).map((r) => (r.said(), r.comment));
+    expect(said.filter((c) => c.joke).length).toBeLessThanOrEqual(120 / 3 + 1);
+    expect(said.some((c, i) => c.joke && said[i + 1]?.joke)).toBe(false);
+  });
+  it('a joke that is due after a joke gives way to the plain line that was made ready beside it', () => {
+    const book = new LineBook([...some(5, 'good'), ...some(5, 'good', 'savage')]);
+    const heard = new Heard({ count: 9, joke: true, groups: {} });
+    const talk = new Talk({ truths: [['good'], ['good'], ['good']], book, heard, jokes: 'savage', random: () => 0.99 });
+    const two = [0, 1, 2].map((ply) => talk.upcoming(ply)).find((l) => l.length === 2)!;
+    expect(two.map((l) => l.tone)).toEqual(['savage', 'talk']);
+    expect(talk.enter([0, 1, 2].find((ply) => talk.upcoming(ply).length === 2)!)!.line).toBe(two[1]);
+  });
+  it('a small group of jokes rests before it starts again', () => {
+    const [one] = some(1, 'good', 'savage');
+    const book = new LineBook([...some(300, 'good'), one]);
+    const heard = new Heard(NOTHING_HEARD);
+    const at: number[] = [];
+    for (let g = 0, n = 0; g < 30; g++) {
+      const talk = new Talk({ truths: Array.from({ length: 20 }, () => ['good'] as const), book, heard, jokes: 'savage', random: dice(g + 1) });
+      for (let ply = 0; ply < 20; ply++, n++) {
+        if (talk.enter(ply)!.joke) at.push(n);
+        talk.said();
+      }
+    }
+    expect(at.length).toBeGreaterThan(1);
+    expect(Math.min(...at.slice(1).map((x, i) => x - at[i]))).toBeGreaterThanOrEqual(200);
+  });
+  it('two savage lines near each other are not in the same style', () => {
+    const book = new LineBook([...some(200, 'good'), ...some(40, 'good', 'savage'), ...['news', 'nature', 'parent', 'trailer', 'breakup'].flatMap((x) => some(40, 'good', 'savage', x))]);
+    const talk = new Talk({ truths: Array.from({ length: 90 }, () => ['good'] as const), book, heard: new Heard(NOTHING_HEARD), jokes: 'savage', random: dice(2) });
+    const styles: string[] = [];
+    for (let ply = 0; ply < 90; ply++) {
+      const c = talk.enter(ply)!;
+      if (c.joke) styles.push(c.line.style);
+      talk.said();
+    }
+    expect(styles.length).toBeGreaterThan(25);
+    expect(styles.filter((s, i) => s !== 'roast' && s === styles[i + 1])).toEqual([]);
+    expect(new Set(styles).size).toBe(6);
+  });
+  it('spoilt notes about what was heard do no harm', () => {
+    const talk = new Talk({ truths: [['good']], book: new LineBook(some(2, 'good')), heard: new Heard({ count: 1, groups: { 'good|talk': { ids: ['gone', 'gone too'] } } }), jokes: 'off' });
+    expect(talk.enter(0)!.line.when).toBe('good');
+  });
+});
+
+describe('the file of a coach', () => {
+  const coach = (lines: CoachFile['lines'], over: Partial<CoachFile> = {}): CoachFile => ({ id: 'ada', name: 'Ada', role: 'r', personality: 'p', voice: 'v', lines, ...over });
+  const complete = Object.fromEntries(NEEDED.map((s) => [s, { talk: [`About ${s}.`] }]));
+  it('is fine with a plain line for all that is needed', () => expect(problemsOf(coach(complete))).toEqual([]));
+  it('names what is missing, wrong or there twice', () => {
+    expect(problemsOf(coach({ good: { talk: ['Hi.'] } })).join()).toMatch(/"blunder" needs plain lines/);
+    expect(problemsOf(coach({ good: { talk: ['Hi.'] } }, { draft: true }))).toEqual([]);
+    expect(problemsOf(coach({ ...complete, 'fork.fund': { talk: ['x'] } })).join()).toMatch(/no situation "fork\.fund"\. Did you mean .*fork\.found/);
+    expect(problemsOf(coach({ ...complete, great: { talk: ['Same.'], rude: ['x'] } as never })).join()).toMatch(/"great" has "rude"/);
+    expect(problemsOf(coach({ ...complete, great: { talk: ['Same.'] }, good: { talk: ['Same.', ' '] } })).join()).toMatch(/there twice.*Same\.|empty line/);
+    expect(problemsOf(coach(complete, { id: 'Ada B', name: '' }))).toHaveLength(2);
+  });
+  it('sorts savage lines by style, or not', () => {
+    const lines = linesOf(coach({ good: { talk: ['a'], friendly: ['b'], savage: { news: ['c'], roast: ['d'] } }, best: { savage: ['e'] } }));
+    expect(lines.map((l) => [l.when, l.tone, l.style, l.text])).toEqual([['good', 'talk', 'talk', 'a'], ['good', 'friendly', 'friendly', 'b'], ['good', 'savage', 'news', 'c'], ['good', 'savage', 'roast', 'd'], ['best', 'savage', 'roast', 'e']]);
+  });
+  it('shares no line with another coach, not even with other signs', () => {
+    const [a, b] = [coach({ good: { talk: ['Well, that was good!'] } }), coach({ best: { savage: ['Well that was good.'] } }, { id: 'bo' })];
+    expect(sharedLines([a, b])).toEqual([{ text: 'well that was good', coaches: ['ada', 'bo'] }]);
+    expect(sharedLines([a, a])).toEqual([]);
+  });
+});
+
+describe('the lock', () => {
+  const text = (b: Uint8Array) => new TextDecoder().decode(b);
+  const bytes = (t: string) => new TextEncoder().encode(t);
+  it('opens with the code, however it is typed, and with no other', async () => {
+    const code = newCode();
+    expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$/);
+    const raw = randomBytes(32);
+    const lock = await makeLock(code, raw, 1000);
+    for (const typed of [code, code.toLowerCase(), code.replaceAll('-', ' '), ` ${code.replaceAll('-', '')} `]) expect(await openLock(lock, typed)).toEqual(raw);
+    const other = showCode((tidyCode(code)[0] === '7' ? '8' : '7') + tidyCode(code).slice(1));
+    await expect(openLock(lock, other)).rejects.toThrow(WrongCode);
+    await expect(openLock(lock, 'abc')).rejects.toThrow(WrongCode);
+    expect(JSON.stringify(lock)).not.toContain(tidyCode(code));
+  });
+  it('reads look-alikes as what they must be', () => {
+    expect(tidyCode('oil1-abcd-0000')).toBe('0111ABCD0000');
+    expect(isCode('oil1-abcd-0000')).toBe(true);
+    expect(isCode('uuuu-abcd-0000')).toBe(false);
+    expect(isCode('abcd-0000')).toBe(false);
+  });
+  it('gives back what was locked, and notices every change', async () => {
+    const key = await fileKey(randomBytes(32));
+    const data = bytes('A clip of somebody’s voice, '.repeat(40));
+    const file = await seal(key, await zip(data));
+    expect(file.length).toBeLessThan(data.length);
+    expect(text(await unzip(await unseal(key, file)))).toBe(text(data));
+    file[file.length >> 1] ^= 1;
+    await expect(unseal(key, file)).rejects.toThrow();
+    await expect(crypto.subtle.exportKey('raw', key)).rejects.toThrow();
+  });
+});
+
+describe('npm run coaches', () => {
+  const root = mkdtempSync(join(tmpdir(), 'coaches-'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const [from, to] = [join(root, 'from'), join(root, 'to')];
+  const run = (script: string, args: string[] = [], folders = { from, to }): string =>
+    execFileSync('npx', ['tsx', `scripts/coaches/${script}.ts`, ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, COACHES_FROM: folders.from, COACHES_TO: folders.to } });
+  const write = (id: string, coach: Partial<CoachFile>) => {
+    mkdirSync(join(from, id, 'clips'), { recursive: true });
+    const lines = Object.fromEntries(NEEDED.map((s) => [s, { talk: [`${id} about ${s}.`] }]));
+    writeFileSync(join(from, id, 'coach.json'), JSON.stringify({ id, name: id.toUpperCase(), role: 'r', personality: 'p', voice: 'v', lines: { ...lines, good: { talk: [`${id} likes it.`], savage: { news: [`${id} is shocked.`] } } }, ...coach }));
+  };
+  const index = () => JSON.parse(readFileSync(join(to, 'index.json'), 'utf8')) as PackIndex;
+  /** Records everything on the list. */
+  const record = (id: string) => {
+    for (const line of run('pack', ['--list', id]).split('\n').filter((l) => /^\w+\.mp3 /.test(l))) writeFileSync(join(from, id, 'clips', line.split(' ')[0]), `sound of ${line.slice(line.lastIndexOf('  ') + 2)}`);
+  };
+
+  it('packs an open and a locked coach, and gets the locked one back with its code', () => {
+    write('open', {});
+    write('shut', { locked: true, picture: { file: 'face.png', viewBox: '0 0 9 9', place: [0, 0, 9, 9] } });
+    writeFileSync(join(from, 'shut', 'face.png'), 'a face');
+    write('later', { draft: true, lines: { good: { talk: ['Not yet.'] } } });
+    record('open');
+    record('shut');
+    const said = run('pack');
+    expect(said).toMatch(/OPEN: \d+ lines/);
+    expect(said).not.toMatch(/without a recording|LATER/);
+    const { coaches } = index();
+    expect(coaches).toHaveLength(2);
+    const open = coaches.find((c) => c.name === 'OPEN')!;
+    const shut = coaches.find((c) => c !== open)!;
+    // Nothing that can be seen says whose the locked one is.
+    expect(Object.keys(shut).sort()).toEqual(['head', 'id', 'lock', 'source']);
+    expect(shut.id).toMatch(/^[0-9a-f]{8}$/);
+    const files = readdirSync(join(to, shut.id));
+    expect(files.every((f) => /^[0-9a-f]{16}\.bin$/.test(f))).toBe(true);
+    const code = readFileSync(join(from, 'shut', 'code.txt'), 'utf8').trim();
+    const all = [JSON.stringify(shut), ...files.map((f) => readFileSync(join(to, shut.id, f), 'latin1'))].join('\n');
+    for (const secret of ['shut', 'SHUT', 'sound of', 'a face', tidyCode(code), code]) expect(all).not.toContain(secret);
+    const head = JSON.parse(readFileSync(join(to, open.id, open.head), 'utf8')) as CoachHead;
+    const lines = headLines(head);
+    expect(lines).toHaveLength(NEEDED.length + 1);
+    for (const l of lines) expect(readFileSync(join(to, open.id, l.file), 'utf8')).toBe(`sound of ${l.text}`);
+    expect(lines.find((l) => l.tone === 'savage')).toMatchObject({ when: 'good', style: 'news', text: 'open is shocked.' });
+
+    // On another computer.
+    const elsewhere = join(root, 'elsewhere');
+    expect(run('open', [code.toLowerCase()], { from: elsewhere, to })).toMatch(/clips, and all lines/);
+    for (const f of ['coach.json', 'face.png', 'code.txt']) expect(readFileSync(join(elsewhere, 'shut', f), 'utf8')).toBe(readFileSync(join(from, 'shut', f), 'utf8'));
+    expect(readdirSync(join(elsewhere, 'shut', 'clips')).sort()).toEqual(readdirSync(join(from, 'shut', 'clips')).sort());
+    expect(run('open', [newCode()], { from: elsewhere, to })).toMatch(/opens none/);
+  }, 60_000);
+
+  it('changes only what has changed, and leaves a coach alone whose folder is elsewhere', () => {
+    const before = index();
+    const shut = before.coaches.find((c) => c.lock)!;
+    const files = readdirSync(join(to, shut.id)).sort();
+    expect(run('pack')).toMatch(/SHUT: .* 0 new files, 0 old ones removed/);
+    expect(index()).toEqual(before);
+    expect(readdirSync(join(to, shut.id)).sort()).toEqual(files);
+    // One recording is gone: its line is left out, and counted.
+    const [clip] = readdirSync(join(from, 'open', 'clips'));
+    rmSync(join(from, 'open', 'clips', clip));
+    rmSync(join(from, 'shut'), { recursive: true });
+    expect(run('pack')).toMatch(/OPEN: .* 1 without a recording left out/);
+    expect(index().coaches.find((c) => c.lock)).toEqual(shut);
+    expect(existsSync(join(to, shut.id, shut.head))).toBe(true);
+  }, 60_000);
+
+  it('says what is wrong instead of packing it', () => {
+    write('copycat', { lines: Object.fromEntries(NEEDED.map((s) => [s, { talk: [`open about ${s}.`] }])) });
+    const said = (() => {
+      try {
+        return run('pack');
+      } catch (e) {
+        return (e as { stderr: string }).stderr;
+      }
+    })();
+    expect(said).toMatch(/open and copycat share a line|copycat and open share a line/);
+    rmSync(join(from, 'copycat'), { recursive: true });
+  }, 60_000);
+});
