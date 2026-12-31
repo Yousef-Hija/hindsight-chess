@@ -451,6 +451,19 @@ async function phone() {
     check(told.size === 3 && !told.has(null), 'the words of the summary change in front of the reader as they are said');
     found = await audit(page);
     check(found.length === 0, `and so does the summary ${found.join(' | ')}`);
+
+    // ---- the cards with more about the coaches, on a narrow phone ----
+    await page.setViewportSize({ width: 360, height: 664 });
+    await page.evaluate(() => (location.hash = '#preferences'));
+    const usual = page.getByRole('radiogroup', { name: 'Coach', exact: true }).getByRole('radio');
+    await usual.first().waitFor();
+    const out = [];
+    for (let i = 0; i < (await usual.count()); i++) {
+      await usual.nth(i).tap();
+      await page.waitForTimeout(60);
+      out.push(...(await page.evaluate(() => [...document.querySelectorAll('main .bg-raised button')].filter((b) => b.getBoundingClientRect().right > b.closest('.bg-raised').getBoundingClientRect().right).map((b) => b.textContent.trim()))));
+    }
+    check((await usual.count()) === 10 && out.length === 0, `no button sticks out of its card ${out.join(' | ')}`);
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await close();

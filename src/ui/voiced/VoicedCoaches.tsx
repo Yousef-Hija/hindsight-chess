@@ -9,6 +9,7 @@ import { listCoaches, loadCoach, lockAgain, openWithCode, useVoiced, type Voiced
 import { CoachFace } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { Pick } from '@/ui/common/bits';
+import { CoachCard } from '@/ui/coach/CoachCard';
 import { VoicedFace } from './VoicedFace';
 
 const JOKES: Record<JokeLevel, [name: string, about: string]> = {
@@ -77,18 +78,13 @@ function Card({ coach }: { coach: VoicedCoach }) {
   const words = useHello((s) => (s.pack === coach.pack ? s.words : ''));
   const [leaving, setLeaving] = useState(false);
   return (
-    <div className="mt-3 flex items-start gap-4 rounded-lg bg-raised p-3.5 sm:p-4">
-      <VoicedFace coach={coach} size={112} className="max-sm:size-20!" />
-      <div className="min-w-0 flex-1">
-        <h4 className="font-display text-xl leading-tight font-bold">{coach.name}</h4>
-        <p className="text-muted">{coach.role}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="button" className="btn" onClick={() => (talking ? stopSpeaking() : sayHello(coach))}><Icon name={talking ? 'pause' : 'sound'} size={18} />{talking ? 'Stop' : `Hear ${coach.name}`}</button>
-          {coach.locked && <button type="button" className="btn btn-quiet" onClick={() => (leaving ? void lockAgain(coach.pack) : setLeaving(true))}>{leaving ? 'Yes, remove. The code brings them back' : 'Remove from this device'}</button>}
-        </div>
-        <p className="mt-2 min-h-6 text-sm" aria-live="polite">{words}</p>
+    <CoachCard face={<VoicedFace coach={coach} size={112} className="max-sm:size-20!" />} name={coach.name} role={coach.role} heading="h4">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button type="button" className="btn" onClick={() => (talking ? stopSpeaking() : sayHello(coach))}><Icon name={talking ? 'pause' : 'sound'} size={18} />{talking ? 'Stop' : `Hear ${coach.name}`}</button>
+        {coach.locked && <button type="button" className="btn btn-quiet -ml-1.5 px-1.5! text-left whitespace-normal!" onClick={() => (leaving ? void lockAgain(coach.pack) : setLeaving(true))}>{leaving ? 'Yes, remove. The code brings them back' : 'Remove from this device'}</button>}
       </div>
-    </div>
+      <p className="mt-2 min-h-6 text-sm" aria-live="polite">{words}</p>
+    </CoachCard>
   );
 }
 

@@ -7,6 +7,7 @@ import { navigate } from '@/store/route';
 import { useSettings } from '@/store/settings';
 import { CoachFace } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
+import { CoachCard } from './CoachCard';
 
 const COLUMNS = 5;
 const STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
@@ -71,19 +72,14 @@ export function CoachPicker({ onLeave }: { onLeave?: () => void }) {
   return (
     <>
       <CoachGrid label="Coach" chosen={id} onPick={choose} />
-      <div className="mt-3 flex items-start gap-4 rounded-lg bg-raised p-3.5 sm:p-4" aria-live="polite">
-        <CoachFace id={id} size={112} className="max-sm:size-20!" />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-display text-xl leading-tight font-bold">{v.name}</h3>
-          <p className="text-muted">{v.role}</p>
-          <p className="mt-1.5">{v.blurb}</p>
-          <p className="mt-1 text-sm text-muted"><span className="font-semibold text-ink">{strengthName(v.rating)}</span> as an opponent. {v.plays}.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <HearButton id={id} />
-            <button type="button" className="btn" onClick={play}><Icon name="play" size={16} />Play against {v.name}</button>
-          </div>
+      <CoachCard face={<CoachFace id={id} size={112} className="max-sm:size-20!" />} name={v.name} role={v.role} heading="h3" live>
+        <p className="mt-1.5">{v.blurb}</p>
+        <p className="mt-1 text-sm text-muted"><span className="font-semibold text-ink">{strengthName(v.rating)}</span> as an opponent. {v.plays}.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <HearButton id={id} />
+          <button type="button" className="btn" onClick={play}><Icon name="play" size={16} />Play against {v.name}</button>
         </div>
-      </div>
+      </CoachCard>
     </>
   );
 }
