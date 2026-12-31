@@ -49,6 +49,7 @@ interface MoveCardProps {
   onNext: () => void;
   /** Who talks, if it isn't the reader's usual coach. */
   face?: ReactNode;
+  glow?: string;
   /** Under the bubble. */
   below: ReactNode;
   /** More about the move, which the coach doesn't say. */
@@ -60,7 +61,7 @@ interface MoveCardProps {
 }
 
 /** The move on the board with a coach's words about it, and what can be done about it. */
-export function MoveCard({ game, review, ply, onNext, face, below, about, more, children }: MoveCardProps) {
+export function MoveCard({ game, review, ply, onNext, face, glow, below, about, more, children }: MoveCardProps) {
   const debug = useSettings((s) => s.debug);
   const index = ply - 1;
   const m = review.moves[index];
@@ -69,7 +70,7 @@ export function MoveCard({ game, review, ply, onNext, face, below, about, more, 
   return (
     <div className="px-4 py-3">
       <Words>
-        <Says live face={face} below={below}>
+        <Says live face={face} glow={glow} below={below}>
           {m ? (
             <h2 className="flex items-center gap-2 font-sans text-[1.05rem] font-bold">
               <LabelIcon id={m.label} size={26} />

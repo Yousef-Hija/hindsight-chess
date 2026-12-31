@@ -4,7 +4,7 @@
  */
 import { ERROR_LABELS, SERIOUS_ERRORS, type LabelId } from '@/config/labels';
 import {
-  applyMove, attackersOf, attacksFrom, BISHOP, capturedBy, captureValue, exchangeGain, inCheck, isAttacked, isCastling, isCheckmate, KING, kingSquare, KING_TARGETS, KNIGHT, makeCode, legalMoves,
+  applyMove, attackersOf, attacksFrom, BISHOP, capturedBy, captureValue, exchangeGain, inCheck, isAttacked, isCastling, isCheckmate, KING, kingSquare, KING_TARGETS, KNIGHT, makeCode, legalMoves, positionKey,
   other as otherSide, parseFen, parseSquare, PAWN, pieceCount, QUEEN, rankOf, ROOK, sideOf, squareName, typeOf, uciToMove, VALUE, type Move, type Position, type Side,
 } from '../../chess/position';
 import { quickLine } from '../../chess/san';
@@ -315,7 +315,7 @@ function yourMerits(c: Course, s: Step, merit: Merit, habits: boolean, add: (...
   const own = c.review.moves[i - 2];
   if (own && SERIOUS_ERRORS.has(own.label)) add('best.after');
   if (merit.check && !merit.mates) add('check.good');
-  if (gaveUp(m) && e >= 0.45) add('sacrifice');
+  if (gaveUp(m) && e >= 0.45) add('sacrifice', ...bigOffer(m));
   if (m.timePressure) add('clock.good');
 
   // Captures.
@@ -344,13 +344,64 @@ function yourMerits(c: Course, s: Step, merit: Merit, habits: boolean, add: (...
 /** A piece or more given up of one's own free will, and not simply taken back. */
 const gaveUp = ({ label, sacrifice: o }: MoveReview): boolean => o !== undefined && o.fresh && TOP.has(label) && o.offered - Math.max(o.regained, o.unavoidable) >= 2;
 
+/** The queen or a rook, for much less than it is worth. */
+function bigOffer({ sacrifice: o }: MoveReview): Situation[] {
+  const cost = o ? o.offered - o.regained : 0;
+  return o?.piece === 'queen' && cost >= 4 ? ['sacrifice.queen'] : o?.piece === 'rook' && cost >= 3 ? ['sacrifice.rook'] : [];
+}
+
+/** Openings that people have an opinion about, by the start of their name in the book, or by a part of it. */
+const OPENINGS: readonly (readonly [Situation, RegExp])[] = [
+  ['opening.friedliver', /Fried Liver/], ['opening.stafford', /Stafford Gambit/], ['opening.london', /London System/], ['opening.bongcloud', /^Bongcloud/],
+  ['opening.wayward', /Wayward Queen|Napoleon Attack/],
+  ['opening.sicilian', /^Sicilian Defense/], ['opening.french', /^French Defense/], ['opening.caro', /^Caro-Kann/], ['opening.italian', /^Italian Game/], ['opening.spanish', /^Ruy Lopez/],
+  ['opening.scandinavian', /^Scandinavian/], ['opening.queensgambit', /^Queen's Gambit/], ['opening.kingsgambit', /^King's Gambit/], ['opening.vienna', /^Vienna/],
+  ['opening.english', /^English Opening/], ['opening.englund', /^Englund/], ['opening.pirc', /^(Pirc|Modern) Defense/], ['opening.kingsindian', /^King's Indian Defense/],
+  ['opening.dutch', /^Dutch Defense/], ['opening.grob', /^Grob/],
+];
+
+/** The famous name that the opening has got with this move. One that comes back later is no news. */
+function openingNamed(review: GameReview, i: number): Situation | null {
+  const name = review.moves[i].opening;
+  const found = name && OPENINGS.find(([, words]) => words.test(name));
+  if (!found) return null;
+  return review.moves.slice(0, i).some((m) => m.opening && found[1].test(m.opening)) ? null : found[0];
+}
+
+/** Pawns that may take another one in passing. */
+const passersBy = (p: Position): Move[] => (p.ep < 0 ? [] : legalMoves(p).filter((m) => m.to === p.ep && typeOf(p.board[m.from]) === PAWN));
+
+/** A king that sets out this early, of its own free will, is a joke in itself. */
+const KING_OUT = 6;
+
+/** Moves that everybody knows, whatever they were worth. */
+function famous(c: Course, s: Step, mine: boolean): Situation[] {
+  const { i, before, move, type } = s;
+  const { review } = c;
+  const out: Situation[] = [];
+  const passing = passersBy(before);
+  if (passing.length) {
+    const taken = type === PAWN && move.to === before.ep;
+    out.push(taken ? (mine ? 'enpassant' : 'their.enpassant') : mine ? 'enpassant.declined' : 'their.enpassant.declined');
+    if (taken && mine && s.m.label === 'forced') out.push('enpassant.forced');
+  }
+  // Only games from the first move on have a move number that says something.
+  if (type === KING && !isCastling(before, move) && !inCheck(before) && before.full <= KING_OUT && i < KING_OUT * 2) out.push(mine ? 'king.early' : 'their.king.early');
+  if (move.promo && move.promo !== QUEEN && s.m.reply[0]?.slice(2, 4) !== s.m.uci.slice(2, 4)) out.push(mine ? 'underpromotion' : 'their.underpromotion');
+  if (i >= 3 && review.moves.slice(i - 3, i + 1).every((m) => m.san.includes('x'))) out.push('takes');
+  if (i >= 4 && [i, i - 2, i - 4].every((n) => isCheck(review.moves[n].san))) out.push(mine ? 'checks' : 'their.checks');
+  const opening = openingNamed(review, i);
+  if (opening) out.push(opening);
+  return out;
+}
+
 function yourMove(c: Course, s: Step): Situation[] {
   const { m, i, last, before, after, side, move, taken } = s;
   const out = new Set<Situation>();
   const add = (...names: Situation[]) => names.forEach((n) => out.add(n));
   const merit = meritOf(c.review, i);
 
-  if (m.label === 'forced') return ['forced'];
+  if (m.label === 'forced') return ['forced', ...famous(c, s, true)];
   if (s.error) yourMistake(c, s, diagnose(c.review, i), add);
   const found = out.size;
   if ((s.error || m.label === 'good') && m.loss >= 0.02) yourHabits(s, diagnose(c.review, i), add);
@@ -368,6 +419,7 @@ function yourMove(c: Course, s: Step): Situation[] {
     }
   }
   if (last?.label === 'book' && m.label !== 'book' && !c.review.moves.slice(i).some((x) => x.label === 'book')) add('left.book');
+  add(...famous(c, s, true));
 
   // The label comes last. A miss has no remarks of its own: it is about a mate, a win or a gift, or else it counts by what it cost.
   if (m.label !== 'miss') add(m.label);
@@ -434,6 +486,8 @@ function theirMove(c: Course, s: Step): Situation[] {
     }
   }
 
+  add(...famous(c, s, false));
+
   // Behind as you are, their mistake is no gift yet.
   if ((m.label === 'mistake' || m.label === 'blunder') && e < E.worse) add('their.slip');
   else add(`their.${m.label}`);
@@ -455,6 +509,16 @@ const endWords = (game: GameRecord): string =>
 /** The best and the worst that "you" stood, up to the last move. */
 const span = (e: readonly number[]): { best: number; worst: number } => ({ best: Math.max(...e), worst: Math.min(...e) });
 
+/** Checkmate before the game has really begun. */
+const QUICK = 12;
+const quick = (last: Step): boolean => last.before.full <= QUICK && last.i < QUICK * 2;
+
+/** The last position had been there twice before. */
+function cameThrice(review: GameReview): boolean {
+  const last = positionKey(review.positions.at(-1)!.fen);
+  return review.positions.filter((p) => positionKey(p.fen) === last).length >= 3;
+}
+
 function ending(c: Course, you: ColorChar): Situation[] {
   const { game, e } = c;
   const outcome = outcomeFor(game, you);
@@ -469,11 +533,11 @@ function ending(c: Course, you: ColorChar): Situation[] {
   const resigned = /resign/.test(words) || (/normal/.test(words) && !mate);
   if (outcome === 'drawn') {
     if (!legalMoves(last.after).length) return ['draw', 'stalemate', ...(last.m.color === you && last.m.before >= 0.9 ? (['stalemate.thrown'] as const) : [])];
-    return ['draw', ...(worst <= 0.15 ? (['draw.saved'] as const) : []), ...(best >= E.winning ? (['draw.thrown'] as const) : [])];
+    return ['draw', ...(cameThrice(c.review) ? (['draw.repeat'] as const) : []), ...(worst <= 0.15 ? (['draw.saved'] as const) : []), ...(best >= E.winning ? (['draw.thrown'] as const) : [])];
   }
   if (outcome === 'won') {
     const out: Situation[] = ['won'];
-    if (mate) out.push('you.mated');
+    if (mate) out.push('you.mated', ...(quick(last) ? (['you.mated.early'] as const) : []));
     else if (/abandon|disconnect/.test(words)) out.push('won.left');
     else if (/\btime\b|forfeit|timeout/.test(words)) out.push('won.time', ...(stood <= E.better ? (['won.time.lucky'] as const) : []));
     else if (resigned && stood >= E.ahead) out.push('won.resigned');
@@ -482,7 +546,7 @@ function ending(c: Course, you: ColorChar): Situation[] {
     return out;
   }
   const out: Situation[] = ['lost'];
-  if (mate) out.push('mated');
+  if (mate) out.push('mated', ...(quick(last) ? (['mated.early'] as const) : []));
   else if (/\btime\b|forfeit|timeout/.test(words)) out.push('flagged');
   else if (resigned && stood <= 0.12) out.push('resigned');
   else if (resigned && stood >= 0.42) out.push('resigned.early');

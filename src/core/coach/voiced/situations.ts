@@ -20,6 +20,8 @@ const BIG = 6;
 /** Nothing else is said at the end of a game: how it ended, or else that it was won, lost or drawn. */
 const [END, OVER] = [100, 90];
 const LASTING = 12;
+/** One personality of a coach takes over from the other. Hardly anything is worth more words in that moment. */
+const TURN = 8;
 
 export const SITUATIONS = {
   // ---- your move, by its label: these fit every move with that label ----
@@ -49,14 +51,18 @@ export const SITUATIONS = {
   'overloaded.found': s(BIG, 'You took advantage of a defender with two jobs'),
   'backrank.found': s(BIG, 'You are forcing mate on the back rank'),
   sacrifice: s(BIG, 'You gave up a piece, and it works'),
+  'sacrifice.queen': s(BIG, 'You gave up your queen, and it works'),
+  'sacrifice.rook': s(BIG, 'You gave up a rook, and it works'),
   'took.free': s(BIG, 'You took a piece that nothing protected'),
   capture: s(APT, 'You took something, and it was right'),
   recapture: s(APT, 'You took back'),
   'trade.even': s(APT, 'You traded pieces of equal value'),
   'queens.off': s(APT, 'Both queens have just left the board'),
   'check.good': s(APT, 'You gave a good check'),
+  checks: s(APT, 'You gave check, for at least the third move in a row', 6),
   castle: s(BIG, 'You castled'),
   promotion: s(BIG, 'You got a new queen'),
+  underpromotion: s(BIG, 'You promoted to a knight, a bishop or a rook'),
   'meets.threat': s(APT, 'You stopped a threat'),
   'makes.threat': s(APT, 'You threaten something'),
   'saves.piece': s(APT, 'You brought a piece out of danger, or protected it'),
@@ -72,6 +78,38 @@ export const SITUATIONS = {
   crushing: s(APT, 'You are completely winning', LASTING),
   comeback: s(BIG, 'You were as good as lost, and now you are not'),
   'clock.good': s(APT, 'You found a good move with hardly any time left', LASTING),
+
+  // ---- moves that everybody knows ----
+  enpassant: s(BIG, 'You took en passant'),
+  'enpassant.forced': s(BIG, 'You took en passant, and it was the only legal move'),
+  'enpassant.declined': s(BIG, 'You could have taken en passant, and played something else'),
+  'their.enpassant': s(BIG, 'They took en passant'),
+  'their.enpassant.declined': s(BIG, 'They could have taken en passant, and played something else'),
+  'king.early': s(BIG, 'You moved your king within the first six moves, without being in check'),
+  'their.king.early': s(BIG, 'They moved their king within the first six moves, without being in check'),
+  takes: s(APT, 'The last four moves, yours and theirs, were all captures', 6),
+
+  // ---- the opening gets a name: said once, whoever chose it ----
+  'opening.sicilian': s(BIG, 'The opening is now a Sicilian Defence'),
+  'opening.french': s(BIG, 'The opening is now a French Defence'),
+  'opening.caro': s(BIG, 'The opening is now a Caro-Kann'),
+  'opening.london': s(BIG, 'The opening is now a London System'),
+  'opening.italian': s(BIG, 'The opening is now an Italian Game'),
+  'opening.friedliver': s(BIG, 'The opening is now a Fried Liver Attack'),
+  'opening.spanish': s(BIG, 'The opening is now a Ruy Lopez, the Spanish'),
+  'opening.scandinavian': s(BIG, 'The opening is now a Scandinavian'),
+  'opening.queensgambit': s(BIG, "The opening is now a Queen's Gambit"),
+  'opening.kingsgambit': s(BIG, "The opening is now a King's Gambit"),
+  'opening.vienna': s(BIG, 'The opening is now a Vienna Game'),
+  'opening.english': s(BIG, 'The opening is now an English Opening'),
+  'opening.englund': s(BIG, 'The opening is now an Englund Gambit'),
+  'opening.stafford': s(BIG, 'The opening is now a Stafford Gambit'),
+  'opening.pirc': s(BIG, 'The opening is now a Pirc or a Modern Defence'),
+  'opening.kingsindian': s(BIG, "The opening is now a King's Indian Defence"),
+  'opening.dutch': s(BIG, 'The opening is now a Dutch Defence'),
+  'opening.grob': s(BIG, 'The opening is now a Grob'),
+  'opening.wayward': s(BIG, 'White has brought the queen out on the second move, after both king pawns moved two squares'),
+  'opening.bongcloud': s(BIG, 'The opening is now the Bongcloud: the king came out on the second move'),
 
   // ---- your mistakes: material ----
   'hung.queen': s(BIG, 'Your queen can be taken now'),
@@ -190,8 +228,10 @@ export const SITUATIONS = {
   'their.discovered': s(BIG, 'They uncovered an attack on you'),
   'their.trapped': s(BIG, 'They trapped a piece of yours'),
   'their.check': s(APT, 'They gave check'),
+  'their.checks': s(APT, 'They gave check, for at least the third move in a row', 6),
   'their.castle': s(APT, 'They castled'),
   'their.promotion': s(BIG, 'They got a new queen'),
+  'their.underpromotion': s(BIG, 'They promoted to a knight, a bishop or a rook'),
   'their.threat': s(APT, 'They threaten something'),
   'their.capture': s(APT, 'They took something of yours'),
   'their.capture.piece': s(APT, 'They took a piece of yours, not a pawn'),
@@ -203,7 +243,9 @@ export const SITUATIONS = {
 
   // ---- the end of the game ----
   mated: s(END, 'They checkmated you'),
+  'mated.early': s(END, 'They checkmated you within the first twelve moves'),
   'you.mated': s(END, 'You checkmated them'),
+  'you.mated.early': s(END, 'You checkmated them within the first twelve moves'),
   resigned: s(END, 'You resigned in a lost position'),
   'resigned.early': s(END, 'You resigned, and the position was not lost'),
   flagged: s(END, 'You lost on time'),
@@ -219,8 +261,13 @@ export const SITUATIONS = {
   draw: s(OVER, 'The game was drawn'),
   'draw.saved': s(END, 'The game was drawn, and you had been losing'),
   'draw.thrown': s(END, 'The game was drawn, and you had been winning'),
+  'draw.repeat': s(END, 'The game was drawn after the same position had come up three times'),
   stalemate: s(END, 'The game was drawn by stalemate'),
   'stalemate.thrown': s(END, 'You were winning, and gave stalemate'),
+
+  // ---- a coach with two personalities ----
+  enter: s(TURN, 'This personality has just taken over from the other one'),
+  'enter.mistake': s(TURN, 'This personality has just taken over from the other one, after a serious mistake of yours'),
 
   // ---- before the first move, above the report ----
   intro: s(PLAIN, 'Before the review of any game'),

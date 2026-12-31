@@ -7,8 +7,13 @@ import { isSituation, NEEDED, SITUATIONS, type Situation } from './situations';
 /** How far the jokes go. Friendly teases the move, savage goes for the player. */
 export type JokeLevel = 'off' | 'friendly' | 'savage';
 export const JOKE_LEVELS: readonly JokeLevel[] = ['off', 'friendly', 'savage'];
-export type Tone = 'talk' | 'friendly' | 'savage';
-const TONES: readonly Tone[] = ['talk', 'friendly', 'savage'];
+/** `talk` is a plain word about the move. `rude` is one with swearing, said instead in savage mode. The other two are jokes. */
+export type Tone = 'talk' | 'rude' | 'friendly' | 'savage';
+const TONES: readonly Tone[] = ['talk', 'rude', 'friendly', 'savage'];
+export const isJoke = (tone: Tone): boolean => tone === 'friendly' || tone === 'savage';
+/** For a coach with two personalities: only the first one talks, only the other one, or they come and go. */
+export type OtherMode = 'off' | 'on' | 'auto';
+export const OTHER_MODES: readonly OtherMode[] = ['off', 'on', 'auto'];
 
 /** A face that moves: shapes laid over the picture. */
 export interface CoachPicture {
@@ -34,14 +39,13 @@ export interface Shape {
 /** Lines of one situation. Savage ones may be sorted by style, so that two of a kind don't follow each other. */
 export interface LineGroup {
   talk?: string[];
+  rude?: string[];
   friendly?: string[];
   savage?: string[] | Record<string, string[]>;
 }
 
-/** The file coach.json in a coach's folder. */
-export interface CoachFile {
-  /** Letters, digits and dashes. Also the name of the folder. */
-  id: string;
+/** Who talks: a name, a face, a voice, and everything that is said with it. */
+export interface Personality {
   name: string;
   /** What the coach is, in a few words: "Your funny friend". */
   role: string;
@@ -50,11 +54,23 @@ export interface CoachFile {
   /** How the voice sounds, or how it was made. */
   voice: string;
   picture?: CoachPicture;
+  /** Glows around the picture and the words while this personality talks: "#c0142c". */
+  glow?: string;
+  lines: Partial<Record<string, LineGroup>>;
+}
+
+/** The file coach.json in a coach's folder. */
+export interface CoachFile extends Personality {
+  /** Letters, digits and dashes. Also the name of the folder. */
+  id: string;
+  /** A second personality. The reader switches it on and off, or it takes over by itself, for example after a blunder. */
+  other?: Personality;
+  /** Words that an English voice doesn't know, as they are written in the lines, and how they are given to it. Only the recorder reads this. */
+  say?: Record<string, string>;
   /** The files are put into the app encrypted, and a code opens them. */
   locked?: boolean;
   /** Not ready: left out of the app. */
   draft?: boolean;
-  lines: Partial<Record<string, LineGroup>>;
 }
 
 /** One line, ready to be said. */
@@ -65,22 +81,29 @@ export interface Line {
   tone: Tone;
   /** For savage lines: the style, "roast" when nothing else is said. */
   style: string;
+  /** The second personality says it. */
+  other?: boolean;
   /** The clip, in the folder of its coach. */
   file: string;
 }
 
 export const DEFAULT_STYLE = 'roast';
 
+type CoachLines = Pick<CoachFile, 'lines'> & { other?: Pick<Personality, 'lines'> };
+
+/** Everything a coach is, one personality after the other. */
+const personalities = <P>(coach: P & { other?: P }): readonly (readonly [P, boolean])[] => [[coach, false], ...(coach.other ? [[coach.other, true] as const] : [])];
+
 /** All lines of a coach with their situations, in the order of the file. Ids are left to the caller, who has the hash function. */
-export function linesOf(coach: Pick<CoachFile, 'lines'>): Omit<Line, 'id' | 'file'>[] {
+export function linesOf(coach: CoachLines): Omit<Line, 'id' | 'file'>[] {
   const out: Omit<Line, 'id' | 'file'>[] = [];
-  for (const [when, group] of Object.entries(coach.lines)) {
+  for (const [{ lines: all }, other] of personalities<Pick<Personality, 'lines'>>(coach)) for (const [when, group] of Object.entries(all)) {
     if (!group || !isSituation(when)) continue;
     for (const tone of TONES) {
       const lines = group[tone];
       if (!lines) continue;
-      if (Array.isArray(lines)) out.push(...lines.map((text) => ({ text, when, tone, style: tone === 'savage' ? DEFAULT_STYLE : tone })));
-      else for (const [style, some] of Object.entries(lines)) out.push(...some.map((text) => ({ text, when, tone, style })));
+      if (Array.isArray(lines)) out.push(...lines.map((text) => ({ text, when, tone, style: tone === 'savage' ? DEFAULT_STYLE : tone, other })));
+      else for (const [style, some] of Object.entries(lines)) out.push(...some.map((text) => ({ text, when, tone, style, other })));
     }
   }
   return out;
@@ -95,27 +118,34 @@ export const [CLIP_DIGITS, ID_DIGITS] = [12, 8];
 export function problemsOf(coach: CoachFile): string[] {
   const out: string[] = [];
   if (!/^[a-z0-9-]+$/.test(coach.id ?? '')) out.push('"id" has to be small letters, digits and dashes.');
-  for (const key of ['name', 'role', 'personality', 'voice'] as const) if (typeof coach[key] !== 'string' || !coach[key].trim()) out.push(`"${key}" is missing.`);
   const seen = new Map<string, string>();
-  for (const [when, group] of Object.entries(coach.lines ?? {})) {
-    if (!isSituation(when)) {
-      const near = Object.keys(SITUATIONS).filter((k) => k.includes(when.split('.')[0])).slice(0, 6);
-      out.push(`There is no situation "${when}".${near.length ? ` Did you mean ${near.join(', ')}?` : ''}`);
-      continue;
+  for (const [who, other] of personalities<Personality>(coach)) {
+    const of = other ? ' of "other"' : '';
+    for (const key of ['name', 'role', 'personality', 'voice'] as const) if (typeof who[key] !== 'string' || !who[key].trim()) out.push(`"${key}"${of} is missing.`);
+    if (!who.lines || typeof who.lines !== 'object') out.push(`"lines"${of} is missing.`);
+    if (who.glow !== undefined && !/^#[0-9a-f]{6}$/i.test(who.glow)) out.push(`"glow"${of} has to be a colour like "#c0142c".`);
+    for (const [when, group] of Object.entries(who.lines ?? {})) {
+      if (!isSituation(when)) {
+        const near = Object.keys(SITUATIONS).filter((k) => k.includes(when.split('.')[0])).slice(0, 6);
+        out.push(`There is no situation "${when}".${near.length ? ` Did you mean ${near.join(', ')}?` : ''}`);
+        continue;
+      }
+      for (const tone of Object.keys(group ?? {})) if (!TONES.includes(tone as Tone)) out.push(`"${when}"${of} has "${tone}". Only ${TONES.join(', ')} are known.`);
     }
-    for (const tone of Object.keys(group ?? {})) if (!TONES.includes(tone as Tone)) out.push(`"${when}" has "${tone}". Only talk, friendly and savage are known.`);
+    // Either of them may have to talk through a whole game.
+    if (!coach.draft) for (const when of NEEDED) if (!who.lines?.[when]?.talk?.length) out.push(`"${when}"${of} needs plain lines: without them there are moves with nothing to say.`);
   }
+  if (out.some((p) => p.startsWith('"lines"'))) return out;
   for (const { text, when } of linesOf(coach)) {
     if (typeof text !== 'string' || !text.trim()) out.push(`"${when}" has an empty line.`);
     else if (seen.has(text)) out.push(`This line is there twice, in "${seen.get(text)}" and "${when}": ${text}`);
     else seen.set(text, when);
   }
-  if (!coach.draft) for (const when of NEEDED) if (!coach.lines?.[when]?.talk?.length) out.push(`"${when}" needs plain lines: without them there are moves with nothing to say.`);
   return out;
 }
 
 /** Lines that two coaches share. Each one is to have words of its own. */
-export function sharedLines(coaches: readonly Pick<CoachFile, 'id' | 'lines'>[]): { text: string; coaches: string[] }[] {
+export function sharedLines(coaches: readonly (Pick<CoachFile, 'id'> & CoachLines)[]): { text: string; coaches: string[] }[] {
   const owners = new Map<string, Set<string>>();
   for (const c of coaches) for (const { text } of linesOf(c)) {
     const key = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -126,25 +156,30 @@ export function sharedLines(coaches: readonly Pick<CoachFile, 'id' | 'lines'>[])
 
 // ---- what the app loads --------------------------------------------------------------------------------
 
-/** One coach as the app reads it: only lines with a clip, each with the name of its file. */
-export interface CoachHead {
-  id: string;
+/** One personality as the app reads it: only lines with a clip, each with the name of its file. */
+export interface PersonalityHead {
   name: string;
   role: string;
   personality: string;
   voice: string;
   /** `kind` is the ending the picture had: its name doesn't tell. */
   picture?: CoachPicture & { kind: string };
+  glow?: string;
   /** By situation and tone. */
   lines: Record<string, Partial<Record<Tone, HeadLine[]>>>;
+}
+/** One coach as the app reads it. */
+export interface CoachHead extends PersonalityHead {
+  id: string;
+  other?: PersonalityHead;
 }
 export type HeadLine = [id: string, text: string, file: string, style?: string];
 
 /** The lines of a loaded coach. */
-export function headLines(head: Pick<CoachHead, 'lines'>): Line[] {
-  return Object.entries(head.lines).flatMap(([when, group]) =>
-    isSituation(when) ? TONES.flatMap((tone) => (group[tone] ?? []).map(([id, text, file, style]) => ({ id, text, when, tone, style: style ?? (tone === 'savage' ? DEFAULT_STYLE : tone), file }))) : [],
-  );
+export function headLines(head: Pick<CoachHead, 'lines'> & { other?: Pick<PersonalityHead, 'lines'> }): Line[] {
+  return personalities<Pick<PersonalityHead, 'lines'>>(head).flatMap(([{ lines }, other]) => Object.entries(lines).flatMap(([when, group]) =>
+    isSituation(when) ? TONES.flatMap((tone) => (group[tone] ?? []).map(([id, text, file, style]) => ({ id, text, when, tone, style: style ?? (tone === 'savage' ? DEFAULT_STYLE : tone), other, file }))) : [],
+  ));
 }
 
 /** One coach in public/coaches/index.json. A locked one says nothing about itself. */

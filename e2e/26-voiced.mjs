@@ -66,6 +66,7 @@ export default async function () {
     await Promise.all([skipping(), jokes()]);
     await Promise.all([story(), trouble()]);
     await Promise.all([phone(), offline()]);
+    await two();
   } finally {
     coach.remove();
   }
@@ -479,6 +480,103 @@ async function phone() {
       out.push(...(await page.evaluate(() => [...document.querySelectorAll('main .bg-raised button')].filter((b) => b.getBoundingClientRect().right > b.closest('.bg-raised').getBoundingClientRect().right).map((b) => b.textContent.trim()))));
     }
     check((await usual.count()) === 10 && out.length === 0, `no button sticks out of its card ${out.join(' | ')}`);
+    check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+  } finally {
+    await close();
+  }
+}
+
+/** A coach with two personalities: one of them, the other one, or both, who come and go. */
+async function two() {
+  const { page, site, close, errors, id, review } = await open('club', { settings: { jokes: 'off' }, bypassCSP: true });
+  const choose = async (side) => {
+    await page.goto(`${site.url}#preferences`);
+    await page.getByRole('group', { name: 'Dark Twin' }).getByText(side, { exact: true }).click();
+  };
+  /** Who said what over the first moves of a review, with the face and the light around the words at each of them. */
+  const hear = async (count) => {
+    await review();
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const n = (await clips(page)).length;
+      await press(page, 'ArrowRight');
+      const line = coach.line((await next(page, n)).seconds);
+      out.push({ ...line, face: await page.locator('button[aria-haspopup="dialog"] svg.coach-face').first().getAttribute('aria-label'), lit: (await page.locator('.bubble[data-glow]').count()) === 1, shown: await bubble(page) });
+      await page.waitForTimeout(120);
+    }
+    return out;
+  };
+  const named = (l) => (l.other ? 'Dark Twin' : 'Twin');
+  try {
+    await page.goto(`${site.url}#preferences`);
+    await talks(page, 'Twin').check();
+    await page.getByRole('heading', { name: 'Twin and Dark Twin' }).waitFor();
+    check((await page.getByRole('group', { name: 'Dark Twin' }).getByRole('button', { name: 'By itself', pressed: true }).count()) === 1, 'the second personality comes by itself, unless somebody chooses otherwise');
+    for (const who of ['Twin', 'Dark Twin']) {
+      const n = (await clips(page)).length;
+      await page.getByRole('button', { name: `Hear ${who}`, exact: true }).click();
+      const line = coach.line((await next(page, n)).seconds);
+      check(line.when === 'intro' && named(line) === who, `${who} can be heard before choosing`);
+      await page.waitForTimeout(900);
+    }
+    let found = await audit(page);
+    check(found.length === 0, `the choice passes the audit ${found.join(' | ')}`);
+
+    // ---- only one of them ----
+    for (const [side, who] of [['Off', 'Twin'], ['On', 'Dark Twin']]) {
+      await choose(side);
+      check((await talks(page, who).count()) === 1 && (await page.getByRole('heading', { name: who, exact: true }).count()) === 1, `${side}: ${who} is the one who is chosen`);
+      const all = await hear(12);
+      check(all.every((l) => named(l) === who && l.face === who && l.lit === l.other && l.shown === l.text && l.when !== 'enter'), `${side}: only ${who} talks, with the right face and light`);
+    }
+    check((await page.evaluate(() => JSON.parse(localStorage.getItem('hindsight-settings')).state.otherSide)) === 'on', 'and that is remembered');
+
+    // ---- the button in the review stays with the choice ----
+    let n = (await clips(page)).length;
+    await page.getByRole('button', { name: 'Call Twin', exact: true }).click();
+    let line = coach.line((await next(page, n)).seconds);
+    check(!line.other && line.text === (await bubble(page)), 'called from the review, the first one is back at once, with words of their own');
+    n = (await clips(page)).length;
+    await press(page, 'ArrowRight');
+    check(!coach.line((await next(page, n)).seconds).other && (await page.evaluate(() => JSON.parse(localStorage.getItem('hindsight-settings')).state.otherSide)) === 'off', 'and stays');
+
+    // ---- they come and go ----
+    await choose('By itself');
+    const all = await hear(40);
+    const turns = all.filter((l, i) => i && l.other !== all[i - 1].other);
+    check(!all[0].other && turns.length >= 1 && all.every((l) => named(l) === l.face && l.lit === l.other && l.shown === l.text), `by itself: ${all.filter((l) => l.other).length} of 40 moves with Dark Twin, ${turns.length} changes, each with the face, the light and the words of the one who talks`);
+    check(all.filter((l) => l.when === 'enter').every((l) => turns.includes(l)), 'a word about the change comes only with a change');
+    const now = all.at(-1).other;
+    n = (await clips(page)).length;
+    await page.getByRole('button', { name: `Call ${now ? 'Twin' : 'Dark Twin'}`, exact: true }).click();
+    line = coach.line((await next(page, n)).seconds);
+    check(line.other !== now && line.text === (await bubble(page)), 'the button calls the other one');
+    n = (await clips(page)).length;
+    await press(page, 'ArrowRight');
+    check(coach.line((await next(page, n)).seconds).other !== now, 'for more than one move');
+    check((await page.evaluate(() => JSON.parse(localStorage.getItem('hindsight-settings')).state.otherSide)) === 'auto', 'and they go on coming and going');
+    found = await audit(page);
+    check(found.length === 0, `the review passes the audit ${found.join(' | ')}`);
+    // In the options there are no words in a bubble.
+    sane((await clips(page)).filter((c) => c.words !== null), 'two personalities');
+
+    // ---- swearing is for the savage level ----
+    await page.goto(`${site.url}#preferences`);
+    await page.getByRole('group', { name: 'Jokes' }).getByText('Savage').click();
+    await choose('On');
+    const rude = (await hear(12)).filter((l) => l.tone === 'rude').length;
+    check(all.every((l) => l.tone === 'talk') && rude >= 3, `plain swearing: never before, ${rude} of 12 in savage`);
+
+    // ---- the summary ----
+    await page.goto(`${site.url}#review-${id}`);
+    await page.getByRole('tab', { name: 'Story' }).click();
+    await page.getByText(/^Dark Twin (on|swears on) sum\.end/).waitFor();
+    check((await page.locator('[data-step] svg.coach-face[aria-label="Dark Twin"]').count()) > 1 && (await page.locator('[data-step] svg.coach-face[aria-label="Twin"]').count()) === 0, 'the summary shows whose words they are');
+    await choose('Off');
+    await page.goto(`${site.url}#review-${id}`);
+    await page.getByRole('tab', { name: 'Story' }).click();
+    await page.getByText(/^Twin on sum\.end/).waitFor();
+    check((await page.getByText(/^Dark Twin/).count()) === 0, 'and changes with the choice');
     check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   } finally {
     await close();

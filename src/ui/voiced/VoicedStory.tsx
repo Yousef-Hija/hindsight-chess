@@ -7,7 +7,7 @@ import { moveName } from '@/core/review/view';
 import type { ColorChar, GameRecord } from '@/core/types';
 import { useSession } from '@/store/session';
 import { useSettings } from '@/store/settings';
-import type { VoicedCoach } from '@/store/voiced';
+import { sideOf, type VoicedCoach } from '@/store/voiced';
 import { useDocked, Words } from '@/ui/common/BoardLayout';
 import { calm } from '@/ui/common/calm';
 import { CoachText, Says } from '@/ui/common/Coach';
@@ -16,7 +16,7 @@ import { LabelIcon } from '@/ui/common/bits';
 import { San } from '@/ui/panels/San';
 import { MoveChips } from '@/ui/review/MoveChips';
 import { ClipStatus } from './VoicedCard';
-import { VoicedFaceButton } from './VoicedFace';
+import { VoicedFace, VoicedFaceButton } from './VoicedFace';
 
 type Step = ReturnType<ReviewTalk['summary']>[number];
 
@@ -119,19 +119,25 @@ export function VoicedStory({ coach, talk, game, review, you }: { coach: VoicedC
     return to === undefined ? undefined : () => goto(to);
   };
   const now = (i: number) => ({ 'data-step': i, 'data-now': at === i || undefined });
-  const words = (i: number) => {
+  const sayer = (i: number) => steps[i].remark?.comment.line.other ?? false;
+  /** What is said in a step. With two personalities, a small picture tells whose words they are. */
+  const words = (i: number, alone = false) => {
     const { remark } = steps[i];
-    return remark && <p className="leading-snug">{remark.comment.line.text}</p>;
+    if (!remark) return null;
+    const { text } = remark.comment.line;
+    if (!coach.other || alone) return <p className="leading-snug">{text}</p>;
+    return <p className="flex gap-2 leading-snug"><VoicedFace coach={coach} other={sayer(i)} size={24} className="rounded!" still />{text}</p>;
   };
   const numbered = steps.map((s, i) => ({ ...s, i }));
   const [middle, work] = [numbered.filter((s) => s.title && !s.work), numbered.filter((s) => s.work)];
   const last = steps.length - 1;
   const told = docked ? (at ?? 0) : 0;
+  const side = sideOf(coach, sayer(told));
   return (
     <div ref={page} className="thin-scroll min-h-0 flex-1 roomy:overflow-y-auto">
       <Words>
         <div className={`flex items-start gap-1 ${docked ? '' : 'px-4 py-4'}`}>
-          <div className="min-w-0 flex-1" {...now(told)}><Says face={<VoicedFaceButton coach={coach} />} below={<ClipStatus coach={coach} said={{ broken, again: toggle }} />}><p className="text-sm text-muted">{steps[told].title ?? coach.name}</p>{words(told)}</Says></div>
+          <div className="min-w-0 flex-1" {...now(told)}><Says face={<VoicedFaceButton coach={coach} other={sayer(told)} />} glow={side.glow} below={<ClipStatus name={side.name} said={{ broken, again: toggle }} />}><p className="text-sm text-muted">{steps[told].title ?? side.name}</p>{words(told, true)}</Says></div>
           <button type="button" className="btn btn-quiet btn-icon -mr-2" aria-label={at === null ? 'Hear the summary' : 'Stop'} title={at === null ? 'Hear it' : 'Stop'} onClick={toggle}><Icon name={at === null ? 'play' : 'pause'} /></button>
         </div>
       </Words>

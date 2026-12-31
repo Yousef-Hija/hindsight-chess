@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { mouth, useSpeaking, type Place } from '@/audio/speech';
 import { splitMoves } from '@/core/coach/say';
 import { VOICES, type CoachId } from '@/core/coach/voices';
@@ -64,20 +64,22 @@ interface SaysProps {
   live?: boolean;
   /** Reads the bubble aloud where the coach may talk in this place. `data-say` in the bubble holds words to be said instead of its own. */
   aloud?: Place;
+  /** A colour around the bubble, which is dark then. */
+  glow?: string;
   faceClass?: string;
   below?: ReactNode;
   children: ReactNode;
 }
 
 /** A coach's portrait and a speech bubble. Without an `id` it is the reader's own coach. */
-export function Says({ id, face, size = 60, live, aloud, faceClass = '', below, children }: SaysProps) {
+export function Says({ id, face, size = 60, live, aloud, glow, faceClass = '', below, children }: SaysProps) {
   const bubble = useRef<HTMLDivElement>(null);
   useBubbleAloud(bubble, aloud);
   return (
     <div>
       <div className="flex items-start gap-3.5">
         {face ?? (id ? <CoachFace id={id} size={size} className={`mt-0.5 ${faceClass}`} /> : <OwnCoach size={size} className={`mt-0.5 ${faceClass}`} />)}
-        <div ref={bubble} className="bubble min-w-0 flex-1" aria-live={live ? 'polite' : undefined}>{children}</div>
+        <div ref={bubble} className="bubble min-w-0 flex-1" data-glow={glow && ''} style={glow ? ({ '--glow': glow } as CSSProperties) : undefined} aria-live={live ? 'polite' : undefined}>{children}</div>
       </div>
       {aloud && <VoiceStatus place={aloud} />}
       {below}

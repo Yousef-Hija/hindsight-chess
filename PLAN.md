@@ -410,7 +410,7 @@ with a deeper search.
 
 - **Fixed lines, spoken in advance.** Nothing is written or spoken while the app runs. A coach is a file with lines by situation and tone, a clip
   for each line, and a portrait. The code knows no coach by name.
-- **Truth first.** 230 situations, from a fork to a stalemate thrown away, and for each of them a test on the board and the engine's lines. A
+- **Truth first.** 269 situations, from a fork to a stalemate thrown away, and for each of them a test on the board and the engine's lines. A
   line may say no more than its situation. What isn't certain is left out, and there is a general remark for every label. The unit tests check
   the claims against another library for the rules, and look at positions with and without each pattern.
 - **Which remark.** Every situation has a weight. The most telling one is said about three times in four, the same kind is not repeated
@@ -419,6 +419,13 @@ with a deeper search.
   wait a little longer. A line counts after 0.7 s, so whoever flicks through a game loses none.
 - **Jokes** are spread over the game before it starts: one in every stretch of eight or three comments, at the moment that asks for it most, with a plain
   comment on either side. Styles take turns. A simulation of 194 games came to 1 in 8.2 and 1 in 3.1, and never two in a row.
+- **Swearing** outside of jokes is a tone of its own. In savage mode such a remark is three times as likely as a clean one, and in the other two
+  it is never said.
+- **Two personalities.** A coach's file may hold a second one, with its own name, face, voice and lines. Where they come and go by themselves,
+  the game decides before it starts: a blunder calls the second one four times in five, smaller mistakes less often, and after ten quiet
+  half-moves it may turn up without a reason. It stays for about six half-moves, longer if there are more mistakes, and a brilliant move may
+  send it away early. In the simulation it had 30 % of the moves, in three or four visits a game. Whoever takes over may say so, and never
+  uses a line of the other one.
 - **Timing.** The clips of the moves around the present one are decoded in memory, and those of the whole game are fetched in the background.
   In a browser the sound starts about 20 ms after the key. A clip that is cut off fades within 10 ms, and the next one begins after that. While
   somebody skips, the coach waits 0.12 s, and isn't cut off at every move.
@@ -505,6 +512,8 @@ Phases, each with its tests and a look at the running app:
 26. **Tests.** An invented coach whose clips can be told apart by their length, so that a browser test can compare what is heard with what is read.
 27. **Three more.** A strict grandmaster, a sports commentator and a sarcastic grandpa: 2,519 lines each, voices that belong to nobody, drawn
     portraits, and one code for all four.
+28. **Second personalities.** A coach with two sides, who take turns by themselves or as the reader likes, 39 more situations (en passant,
+    underpromotion, twenty openings), and swearing as a tone of its own.
 
 ## Design direction
 

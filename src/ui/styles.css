@@ -230,6 +230,11 @@
     color-scheme: light; position: relative; border-radius: 8px; padding: 0.6rem 0.8rem 0.7rem; background: var(--bubble); color: var(--text);
   }
   .bubble::before { content: ''; position: absolute; left: -9px; top: 18px; border: 7px solid transparent; border-left-width: 0; border-right: 10px solid var(--bubble); }
+  /* Somebody with a glow of their own talks out of the dark. */
+  .bubble[data-glow] {
+    --bubble: color-mix(in srgb, #100708 86%, var(--glow)); --text: #fdf1f1; --muted: #dcc6c8; --faint: #bfa4a7; --line: #63303a; --raised: #41191f; --button: #4d1d24; --danger: #ffa198;
+    color-scheme: dark; box-shadow: 0 0 0 1.5px var(--glow), 0 0 18px -3px var(--glow);
+  }
   /* A strip of tabs: the open one belongs to the panel below it. */
   .tab {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; flex: 1 1 0; min-height: 52px; padding: 0.35rem 0.15rem;
@@ -301,6 +306,18 @@
 /* A painted portrait has lids that are laid over its eyes instead. */
 .coach-lids { opacity: 0; animation: lids 5.2s infinite; }
 @keyframes lids { 0%, 96%, 99.4%, 100% { opacity: 0; } 96.8%, 98.6% { opacity: 1; } }
+
+/* One personality of a coach takes over from the other, and the picture jumps like a bad signal. */
+.coach-turn { animation: turn 0.55s steps(1) both; }
+@keyframes turn {
+  0% { transform: translateX(-3px) skewX(9deg); filter: saturate(5) contrast(1.7) hue-rotate(60deg); }
+  16% { transform: translate(4px, -2px) scale(1.07); filter: none; }
+  32% { transform: translateX(-5px) skewX(-8deg); filter: contrast(2.2) saturate(3); }
+  48% { transform: translate(3px, 2px) scale(1.04, 0.94); filter: none; }
+  66% { transform: translateX(-2px) skewX(3deg); filter: saturate(2.5) brightness(1.5); }
+  84% { transform: translateX(1px); filter: none; }
+  100% { transform: none; filter: none; }
+}
 
 /* Animation switched off in Options, or by the device. */
 :root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }

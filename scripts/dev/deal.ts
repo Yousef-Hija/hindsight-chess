@@ -1,16 +1,16 @@
-/** Plays whole reviews of a voiced coach over many stored games, greeting and summary included, and counts what comes out: npx tsx scripts/dev/deal.ts <all.json> [level] [games] [id of a game to print] */
+/** Plays whole reviews of a voiced coach over many stored games, greeting and summary included, and counts what comes out: npx tsx scripts/dev/deal.ts <all.json> [level] [games] [id of a game to print] [second personality: off, on or auto] */
 import { readdirSync, readFileSync } from 'node:fs';
 import { Heard, LineBook, NOTHING_HEARD, type Comment, type HeardData } from '@/core/coach/voiced/deal';
 import { reportTruths } from '@/core/coach/voiced/facts';
-import type { JokeLevel, Line } from '@/core/coach/voiced/pack';
+import type { JokeLevel, Line, OtherMode, Tone } from '@/core/coach/voiced/pack';
 import { ReviewTalk, summarySteps, truthsOf, youIn, type Remark } from '@/core/coach/voiced/review';
 import type { Situation } from '@/core/coach/voiced/situations';
 import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
 
-const [file, level = 'savage', many = '60', show = ''] = process.argv.slice(2);
-const raw = JSON.parse(readFileSync(file, 'utf8')) as { id: string; text: string; when: Situation; style: string }[];
-const lines: Line[] = raw.map(({ id, text, when, style }) => ({ id, text, when, style, file: id, tone: style === 'talk' ? 'talk' : style === 'friendly' ? 'friendly' : 'savage' }));
+const [file, level = 'savage', many = '60', show = '', mode = 'auto'] = process.argv.slice(2);
+const raw = JSON.parse(readFileSync(file, 'utf8')) as { id: string; text: string; when: Situation; style: string; other?: boolean }[];
+const lines: Line[] = raw.map((l) => ({ ...l, file: l.id, tone: ['talk', 'rude', 'friendly'].includes(l.style) ? (l.style as Tone) : 'savage' }));
 const games = readdirSync('.corpus').filter((f) => /^dump-/.test(f)).flatMap((f) => JSON.parse(readFileSync(`.corpus/${f}`, 'utf8')) as { game: GameRecord; review: GameReview }[]).slice(0, Number(many));
 
 let seed = 7;
@@ -29,12 +29,15 @@ const gaps: number[] = [];
 const soon = new Map<string, number>();
 const kinds = new Map<string, number>();
 const times = new Map<string, number>();
-const groupOfLine = new Map(lines.map((l) => [l.id, `${l.when}|${l.tone}`]));
+const groupOf = (l: Line) => `${l.other ? '2|' : ''}${l.when}|${l.tone}`;
+const groupOfLine = new Map(lines.map((l) => [l.id, groupOf(l)]));
 const styles = new Map<string, number>();
 /** Every line of a group comes before any of them comes back. */
 const rounds = new Map<string, Set<string>>();
 const sizes = new Map<string, number>();
-for (const l of lines) sizes.set(`${l.when}|${l.tone}`, (sizes.get(`${l.when}|${l.tone}`) ?? 0) + 1);
+for (const l of lines) sizes.set(groupOf(l), (sizes.get(groupOf(l)) ?? 0) + 1);
+/** Moves in all, those with the second personality, its visits, and plain remarks with swearing. */
+let [plies, others, visits, rude] = [0, 0, 0, 0];
 let took = 0;
 let longest = 0;
 for (const { game, review } of games) {
@@ -43,7 +46,7 @@ for (const { game, review } of games) {
   const t0 = performance.now();
   // Each game starts from what was stored after the one before.
   const heard = new Heard(JSON.parse(JSON.stringify(kept)) as HeardData, (d) => (kept = d));
-  const talk = new ReviewTalk({ game, review, you, book, heard, jokes: level as JokeLevel, random });
+  const talk = new ReviewTalk({ game, review, you, book, heard, jokes: level as JokeLevel, other: mode as OtherMode, random });
   // Like in the app: the clips of the whole game are asked for as soon as it is open.
   facts.forEach((_, ply) => talk.clipsAt(ply));
   let before: Comment | null = null;
@@ -52,10 +55,11 @@ for (const { game, review } of games) {
     if (!r) return void silent++;
     const { comment: c } = r;
     if (ready && !ready.includes(c.line.file)) unready++;
-    if (!truths.includes(c.line.when)) untrue++;
+    if (!truths.includes(c.line.when) && !c.line.when.startsWith('enter')) untrue++;
     r.said();
     comments++;
-    const group = `${c.line.when}|${c.line.tone}`;
+    if (c.line.tone === 'rude') rude++;
+    const group = groupOf(c.line);
     const round = rounds.get(group) ?? new Set();
     if (round.has(c.line.id)) early++;
     round.add(c.line.id);
@@ -75,13 +79,16 @@ for (const { game, review } of games) {
     last.set(c.line.id, comments);
     times.set(c.line.id, (times.get(c.line.id) ?? 0) + 1);
     kinds.set(c.line.when, (kinds.get(c.line.when) ?? 0) + 1);
-    if (show && game.id === show) console.log(`${where.padEnd(24)} ${c.joke ? '*' : ' '} [${c.line.when}] ${c.line.text}`);
+    if (show && game.id === show) console.log(`${where.padEnd(24)} ${c.line.other ? '2' : ' '}${c.joke ? '*' : ' '} [${c.line.when}] ${c.line.text}`);
     before = c;
   };
   for (let ply = 0; ply < facts.length; ply++) {
     // The clips of this move were asked for while the one before was shown.
     const ready = [...talk.clipsAt(ply)];
     const m = review.moves[ply - 1];
+    if (ply) plies++;
+    if (ply && talk.otherAt(ply)) others++;
+    if (ply > 1 && talk.otherAt(ply) && !talk.otherAt(ply - 1)) visits++;
     note(talk.at(ply), ply ? facts[ply] : reportTruths(game, review, you), ply ? `${ply} ${m.san} ${m.label}` : 'greeting', ready);
   }
   const steps = summarySteps(game, review, you);
@@ -94,6 +101,7 @@ for (const { game, review } of games) {
 gaps.sort((a, b) => a - b);
 console.log(`${games.length} reviews, ${comments} comments, ${jokes} jokes = 1 in ${(comments / Math.max(jokes, 1)).toFixed(2)}, two jokes in a row ${runs}, nothing to say ${silent}, twice in one review ${again}, not ready ${unready}, not true ${untrue}, back before its group was through ${early}`);
 console.log(`different lines ${last.size} of ${lines.length}; repeats ${gaps.length}, soonest after ${gaps[0] ?? '-'} comments, middle ${gaps[gaps.length >> 1] ?? '-'}; ${(took / games.length).toFixed(1)} ms a review, longest ${longest.toFixed(1)} ms; memory ${(JSON.stringify(kept).length / 1024).toFixed(0)} kB`);
+console.log(`second personality: ${((100 * others) / plies).toFixed(0)} % of the moves, ${(visits / games.length).toFixed(1)} visits a game of ${(others / Math.max(visits, 1)).toFixed(1)} half-moves; plain remarks with swearing: ${((100 * rude) / comments).toFixed(0)} %`);
 console.log([...styles].map(([k, n]) => `${k} ${n}`).join(', '));
 console.log([...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', '));
 console.log(`soonest repeats: ${[...soon].sort((a, b) => a[1] - b[1]).slice(0, 40).map(([k, n]) => `${k} (${sizes.get(k)} lines) ${n}`).join(', ')}`);

@@ -2,15 +2,15 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode
 import { create } from 'zustand';
 import { playClip, stopSpeaking, useSpeaking } from '@/audio/speech';
 import { isCode, WrongCode } from '@/core/coach/voiced/lock';
-import type { JokeLevel } from '@/core/coach/voiced/pack';
+import { OTHER_MODES, type JokeLevel, type OtherMode } from '@/core/coach/voiced/pack';
 import { VOICES } from '@/core/coach/voices';
 import { useSettings } from '@/store/settings';
-import { listCoaches, loadCoach, lockAgain, openWithCode, useVoiced, type VoicedCoach } from '@/store/voiced';
+import { listCoaches, loadCoach, lockAgain, openWithCode, sideOf, useVoiced, type VoicedCoach } from '@/store/voiced';
 import { CoachFace } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { Pick } from '@/ui/common/bits';
 import { CoachCard } from '@/ui/coach/CoachCard';
-import { VoicedFace } from './VoicedFace';
+import { BothFaces } from './VoicedFace';
 
 const JOKES: Record<JokeLevel, [name: string, about: string]> = {
   off: ['Off', 'No jokes, only a word about the move.'],
@@ -18,13 +18,20 @@ const JOKES: Record<JokeLevel, [name: string, about: string]> = {
   savage: ['Savage', 'About every third remark is a roast, with swearing: your chess, your decisions and your love life.'],
 };
 
-/** What the chosen coach said last, to get to know them by. */
-const useHello = create<{ pack: string; words: string }>(() => ({ pack: '', words: '' }));
-function sayHello(coach: VoicedCoach): void {
-  const lines = coach.book.group('intro', 'talk');
+/** For a coach with two personalities. The names are the coach's own. */
+const OTHER: Record<OtherMode, [name: string, about: (one: string, two: string) => string]> = {
+  off: ['Off', (one) => `Only ${one} talks.`],
+  on: ['On', (_, two) => `Only ${two} talks.`],
+  auto: ['By itself', (one, two) => `${one} starts. ${two} takes over when you blunder, stays for a few moves, and comes back for no reason at all.`],
+};
+
+/** What the chosen coach said last, to get to know them by, and which personality said it. */
+const useHello = create<{ pack: string; words: string; other: boolean }>(() => ({ pack: '', words: '', other: false }));
+function sayHello(coach: VoicedCoach, other = coach.other !== null && useSettings.getState().otherSide === 'on'): void {
+  const lines = coach.book.group('intro', 'talk', other);
   const line = lines[Math.floor(Math.random() * lines.length)];
   if (!line) return;
-  useHello.setState({ pack: coach.pack, words: line.text });
+  useHello.setState({ pack: coach.pack, words: line.text, other });
   void playClip(() => coach.clips.sound(line.file), coach.id);
 }
 /** Somebody was just chosen, and says hello, unless reviews are silent. */
@@ -40,6 +47,7 @@ const STEP: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1
 function Tiles({ coaches }: { coaches: readonly VoicedCoach[] }) {
   const usual = useSettings((s) => s.coach);
   const chosen = useSettings((s) => s.reviewCoach);
+  const mode = useSettings((s) => s.otherSide);
   /** Nobody is chosen as long as the chosen one is still on the way. */
   const at = chosen ? coaches.findIndex((c) => c.pack === chosen) + 1 || -1 : 0;
   const pick = (n: number) => {
@@ -67,7 +75,7 @@ function Tiles({ coaches }: { coaches: readonly VoicedCoach[] }) {
   return (
     <div role="radiogroup" aria-label="Who talks in reviews" className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-5 sm:gap-2" onKeyDown={steer}>
       {tile(0, 'usual', VOICES[usual].name, 'your usual coach', <CoachFace id={usual} size={100} className={look} />)}
-      {coaches.map((c, i) => tile(i + 1, c.pack, c.name, c.role.toLowerCase(), <VoicedFace coach={c} size={100} className={look} />))}
+      {coaches.map((c, i) => tile(i + 1, c.pack, sideOf(c, mode === 'on').name, sideOf(c, mode === 'on').role.toLowerCase(), <BothFaces coach={c} mode={mode} size={100} className={look} />))}
     </div>
   );
 }
@@ -75,15 +83,28 @@ function Tiles({ coaches }: { coaches: readonly VoicedCoach[] }) {
 /** More about the one who was chosen. */
 function Card({ coach }: { coach: VoicedCoach }) {
   const talking = useSpeaking((s) => s.speaking && s.coach === coach.id);
-  const words = useHello((s) => (s.pack === coach.pack ? s.words : ''));
+  const hello = useHello();
+  const mine = hello.pack === coach.pack;
+  const mode = useSettings((s) => s.otherSide);
   const [leaving, setLeaving] = useState(false);
+  const { name, role } = sideOf(coach, mode === 'on');
+  const hear = (other: boolean) => {
+    const on = talking && mine && hello.other === other;
+    return <button key={String(other)} type="button" className="btn" onClick={() => (on ? stopSpeaking() : sayHello(coach, other))}><Icon name={on ? 'pause' : 'sound'} size={18} />{on ? 'Stop' : `Hear ${sideOf(coach, other).name}`}</button>;
+  };
   return (
-    <CoachCard face={<VoicedFace coach={coach} size={112} className="max-sm:size-20!" />} name={coach.name} role={coach.role} heading="h4">
+    <CoachCard face={<BothFaces coach={coach} mode={mode} size={112} className="max-sm:size-20!" />} name={coach.other && mode === 'auto' ? `${coach.name} and ${coach.other.name}` : name} role={role} heading="h4">
+      {coach.other && (
+        <div className="mt-1">
+          <Pick legend={coach.other.name} value={mode} options={OTHER_MODES.map((k) => [k, OTHER[k][0]])} onChange={(v) => { stopSpeaking(); useSettings.getState().set({ otherSide: v }); }} />
+          <p className="text-sm text-muted" aria-live="polite">{OTHER[mode][1](coach.name, coach.other.name)}</p>
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="button" className="btn" onClick={() => (talking ? stopSpeaking() : sayHello(coach))}><Icon name={talking ? 'pause' : 'sound'} size={18} />{talking ? 'Stop' : `Hear ${coach.name}`}</button>
+        {(coach.other ? [false, true] : [false]).map(hear)}
         {coach.locked && <button type="button" className="btn btn-quiet -ml-1.5 px-1.5! text-left whitespace-normal!" onClick={() => (leaving ? void lockAgain(coach.pack) : setLeaving(true))}>{leaving ? 'Yes, remove. The code brings them back' : 'Remove from this device'}</button>}
       </div>
-      <p className="mt-2 min-h-6 text-sm" aria-live="polite">{words}</p>
+      <p className="mt-2 min-h-6 text-sm" aria-live="polite">{mine ? hello.words : ''}</p>
     </CoachCard>
   );
 }
@@ -126,7 +147,7 @@ export function VoicedCoaches() {
   const reviewCoach = useSettings((s) => s.reviewCoach);
   useEffect(() => {
     void listCoaches().catch(() => {});
-    return () => useHello.setState({ pack: '', words: '' });
+    return () => useHello.setState({ pack: '', words: '', other: false });
   }, []);
   const mine = (packs ?? []).filter((p) => !p.lock || opened.includes(p.id));
   const names = mine.map((p) => p.id).join();

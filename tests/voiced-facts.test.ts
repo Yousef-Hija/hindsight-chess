@@ -126,7 +126,7 @@ describe('what is said about real games', () => {
     });
   });
   it('your own moves and theirs are never mixed up', () => {
-    const [THEIRS, EITHER] = [/^their\.|^lost\.(queen|rook|bishop|knight|piece)$|^trap\.|^both\.bad\.theirs$/, /^(queens\.off|comeback|both\.bad)$/];
+    const [THEIRS, EITHER] = [/^their\.|^lost\.(queen|rook|bishop|knight|piece)$|^trap\.|^both\.bad\.theirs$/, /^(queens\.off|comeback|both\.bad|takes|opening\..+)$/];
     each(({ facts, mine, where }) => {
       for (const f of facts) if (!EITHER.test(f)) expect(THEIRS.test(f), `${where} -> ${f}`).toBe(!mine);
     });
@@ -301,6 +301,95 @@ describe('patterns, with and without', () => {
   });
 });
 
+describe('moves that everybody knows', () => {
+  /** A whole game out of its moves, all of them good. */
+  const play = (sans: string, over: Partial<GameRecord> = {}, openings: Record<number, string> = {}, fen = START) =>
+    tell(fen, sans.split(' ').map((san, i): Shot => ({ move: [san, 'good', 0.5, 0.5], opening: openings[i] })), over);
+  const facts = (sans: string, you: ColorChar, openings?: Record<number, string>) => {
+    const { game, review } = play(sans, {}, openings);
+    return truths(game, review, you);
+  };
+
+  it('en passant: taken, left alone, and nothing else to do', () => {
+    const taken = 'e4 a6 e5 d5 exd6';
+    expect(facts(taken, 'w')[5]).toContain('enpassant');
+    expect(facts(taken, 'b')[5]).toContain('their.enpassant');
+    const left = 'e4 a6 e5 d5 Nf3';
+    expect(facts(left, 'w')[5]).toContain('enpassant.declined');
+    expect(facts(left, 'b')[5]).toContain('their.enpassant.declined');
+    // A pawn that went one step, or passed nobody, can't be taken like that.
+    for (const other of ['e4 d6 e5 a6 exd6', 'e4 a6 d3 d5 exd5']) for (const you of SIDES) expect(facts(other, you).flat().join()).not.toMatch(/enpassant/);
+    const only = tell('8/3p4/4p3/4P3/8/6p1/5k2/7K b - - 0 1', [{ move: ['d5', 'good', 0.5, 0.5] }, { move: ['exd6', 'forced', 0.5, 0.5] }]);
+    expect(truths(only.game, only.review, 'w')[2]).toEqual(['forced', 'enpassant', 'enpassant.forced']);
+    expect(truths(only.game, only.review, 'b')[2]).toEqual(expect.arrayContaining(['their.forced', 'their.enpassant']));
+  });
+  it('a pawn that could take, but only by leaving its king alone, is no offer', () => {
+    // The rook on e8 looks through e5 at the king: the pawn is pinned to its file.
+    const { game, review } = tell('4r1k1/3p4/8/4P3/8/8/8/4K3 b - - 0 1', [{ move: ['d5', 'good', 0.5, 0.5] }, { move: ['Kd2', 'good', 0.5, 0.5] }]);
+    expect(truths(game, review, 'w')[2].join()).not.toMatch(/enpassant/);
+  });
+  it('a king that goes for a walk at move two, but not one that has to, and no castling', () => {
+    expect(facts('e4 e5 Ke2 Nc6', 'w')[3]).toContain('king.early');
+    expect(facts('e4 e5 Ke2 Nc6', 'b')[3]).toContain('their.king.early');
+    expect(facts('e4 e5 f4 Qh4+ Ke2', 'w')[5].join()).not.toMatch(/king\.early/);
+    expect(facts('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'w')[7].join()).not.toMatch(/king\.early/);
+    expect(facts('a3 a6 b3 b6 c3 c6 d3 d6 e3 e6 f3 f6 Kf2', 'w')[13].join()).not.toMatch(/king\.early/);
+  });
+  it('a pawn that becomes a horse', () => {
+    const { yours, theirs } = about('8/P6k/8/8/8/8/8/K7 w - - 0 1', [{ move: ['a8=N', 'good', 0.9, 0.9], best: 'a8=Q', reply: 'Kg6' }]);
+    expect(yours).toContain('underpromotion');
+    expect(theirs).toContain('their.underpromotion');
+    expect([...yours, ...theirs].join()).not.toMatch(/(^|,|\.)promotion/);
+    const queen = about('8/P6k/8/8/8/8/8/K7 w - - 0 1', [{ move: ['a8=Q', 'best', 0.9, 0.99], reply: 'Kg6' }]);
+    expect([...queen.yours, ...queen.theirs].join()).not.toMatch(/underpromotion/);
+  });
+  it('takes, takes, takes: from the fourth in a row', () => {
+    const f = facts('e4 d5 Nf3 Nf6 exd5 Nxd5 Nc3 Nxc3 bxc3', 'w');
+    expect(f.flat()).not.toContain('takes');
+    const row = facts('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nxd4 Qxd4', 'w').map((x) => x.includes('takes'));
+    expect(row).toEqual([...Array.from({ length: 9 }, () => false), true]);
+  });
+  it('check, check and check again, from one side', () => {
+    const { game, review } = play('Qe8+ Kh7 Qh5+ Kg8 Qe8+ Kh7 Qe4+', {}, {}, '6k1/6p1/8/8/8/8/8/K3Q3 w - - 0 1');
+    expect(truths(game, review, 'w').map((x) => x.includes('checks'))).toEqual([false, false, false, false, false, true, false, true]);
+    expect(truths(game, review, 'b').map((x) => x.includes('their.checks'))).toEqual([false, false, false, false, false, true, false, true]);
+  });
+  it('an opening is named when it gets its name, and once', () => {
+    const named = facts('e4 c5 Nf3 d6 d4 cxd4', 'b', { 0: "King's Pawn Game", 1: 'Sicilian Defense', 2: 'Sicilian Defense', 3: 'Sicilian Defense: Modern Variations', 5: 'Sicilian Defense: Open' });
+    expect(named.map((f) => f.filter((x) => x.startsWith('opening.')))).toEqual([[], [], ['opening.sicilian'], [], [], [], []]);
+    const two = facts('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7', 'w', { 1: "King's Pawn Game", 4: 'Italian Game', 5: 'Italian Game: Two Knights Defense', 10: 'Italian Game: Two Knights Defense, Fried Liver Attack' });
+    expect(two.flat().filter((x) => x.startsWith('opening.'))).toEqual(['opening.italian', 'opening.friedliver']);
+    expect(facts('d4 d5 Bf4', 'w', { 0: "Queen's Pawn Game", 2: "Queen's Pawn Game: Accelerated London System" })[3]).toContain('opening.london');
+    expect(facts('d4 d5 c3', 'w', { 0: "Queen's Pawn Game" }).flat().join()).not.toMatch(/opening\./);
+  });
+  it('the queen that is given up, and the rook', () => {
+    const opera = games.find((g) => g.game.moves.some((m) => m.san === 'Qb8+'))!;
+    const at = opera.review.moves.findIndex((m) => m.san === 'Qb8+') + 1;
+    expect(truths(opera.game, opera.review, 'w')[at]).toEqual(expect.arrayContaining(['sacrifice', 'sacrifice.queen']));
+    for (const { game, review } of games) for (const you of SIDES) truths(game, review, you).forEach((f, ply) => {
+      const m = review.moves[ply - 1];
+      if (f.includes('sacrifice.queen')) expect([m.color, m.sacrifice!.piece, f.includes('sacrifice')]).toEqual([you, 'queen', true]);
+      if (f.includes('sacrifice.rook')) expect([m.color, m.sacrifice!.piece, f.includes('sacrifice')]).toEqual([you, 'rook', true]);
+    });
+  });
+  it('mate before the game has begun, and mate later on', () => {
+    const scholar = play('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#', { result: '1-0' });
+    expect(truths(scholar.game, scholar.review, 'w').at(-1)).toEqual(expect.arrayContaining(['won', 'you.mated', 'you.mated.early']));
+    expect(truths(scholar.game, scholar.review, 'b').at(-1)).toEqual(expect.arrayContaining(['lost', 'mated', 'mated.early']));
+    const opera = games.find((g) => g.game.moves.some((m) => m.san === 'Qb8+'))!;
+    expect(truths(opera.game, opera.review, 'w').at(-1)!.join()).not.toMatch(/early/);
+    // A puzzle that starts at move one says nothing about how long the game was, but it is short all the same.
+    const late = play('Ra8#', { result: '1-0' }, {}, '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40');
+    expect(truths(late.game, late.review, 'w').at(-1)!.join()).not.toMatch(/early/);
+  });
+  it('the same position three times', () => {
+    const drawn = play('Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8', { result: '1/2-1/2', termination: 'Game drawn by repetition' });
+    expect(truths(drawn.game, drawn.review, 'w').at(-1)).toContain('draw.repeat');
+    const agreed = play('Nf3 Nf6 Ng1 Ng8', { result: '1/2-1/2', termination: 'Game drawn by agreement' });
+    expect(truths(agreed.game, agreed.review, 'w').at(-1)).not.toContain('draw.repeat');
+  });
+});
+
 describe('the course of a game', () => {
   /** Rooks go to and fro, and only what the engine says about it changes. */
   const shuffle = (labels: [LabelId, number, number][], over?: Partial<GameRecord>) => {
@@ -412,5 +501,8 @@ it('every situation can come up: each one stands in the code that looks for it',
   const code = ['facts', 'review'].map((f) => readFileSync(new URL(`../src/core/coach/voiced/${f}.ts`, import.meta.url), 'utf8')).join('\n');
   const made = [/^(fork|skewer|discovered|trapped|overloaded)\.found$/, /^(fork|pin|skewer|discovered|trapped|overloaded)\.(allowed|missed)$/, /^their\.(fork|skewer|discovered|trapped)$/, /^sum\.(strong|weak)\./, /^tip\./];
   const labels: string[] = LABEL_ORDER.flatMap((l) => [l, `their.${l}`]);
-  for (const s of Object.keys(SITUATIONS)) if (!labels.includes(s) && !made.some((m) => m.test(s))) expect(code, s).toContain(`'${s}'`);
+  // Said when one personality takes over, which has nothing to do with the game.
+  const turns = readFileSync(new URL('../src/core/coach/voiced/deal.ts', import.meta.url), 'utf8');
+  for (const s of ['enter', 'enter.mistake']) expect(turns).toContain(`'${s}'`);
+  for (const s of Object.keys(SITUATIONS)) if (!s.startsWith('enter') && !labels.includes(s) && !made.some((m) => m.test(s))) expect(code, s).toContain(`'${s}'`);
 });

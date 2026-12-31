@@ -6,7 +6,7 @@ A voiced coach talks during a Game Review with recorded clips. Everything about 
 coaches/
   example/
     coach.json     who the coach is, and every line
-    picture.webp   the portrait, if there is one
+    picture.webp   the portrait, if there is one. A second personality has another
     clips/         one MP3 for each line
     code.txt       only for a coach with a lock
 ```
@@ -46,7 +46,9 @@ Then do the rest. This can be stopped at any time, and goes on where it was:
 python scripts/coaches/speak.py example
 ```
 
-A speech recogniser writes down every take, so a line with a wrong word doesn't get through. Without a graphics card it needs 16 GB of memory and 15 to 20 seconds for a line, so the lines of the example take about a quarter of an hour. A graphics card should be many times faster, but that is not tested.
+A [second personality](#two-personalities) has a voice of its own. Add `--other` to each of these commands to record it.
+
+A speech recogniser writes down every take, so a line with a wrong word doesn't get through. It knows only English. Words from other languages go into `say`, each with the spelling that the voice reads best. Whether they sound right is for you to hear. Without a graphics card it needs 16 GB of memory and 15 to 20 seconds for a line, so the lines of the example take about a quarter of an hour. A graphics card should be many times faster, but that is not tested.
 
 Recordings from a microphone work too. `npm run coaches -- --list example` prints every line that has none, with the name for its file.
 
@@ -58,7 +60,10 @@ Recordings from a microphone work too. `npm run coaches -- --list example` print
 | `personality` | How the coach thinks and talks. For whoever writes the lines |
 | `voice` | How the coach sounds. A made-up voice is made from these words |
 | `picture` | `file`, `viewBox` (the part to show) and `place` (x, y, width, height). `lids` and `mouth` are shapes laid over it, so that the face blinks and talks |
-| `lines` | By situation, and then by tone: `talk`, `friendly` and `savage` |
+| `glow` | A colour such as `"#c0142c"` that shines around the picture and the words. Most coaches have none |
+| `lines` | By situation, and then by tone: `talk`, `rude`, `friendly` and `savage` |
+| `other` | A second personality, with its own `name`, `role`, `personality`, `voice`, `picture`, `glow` and `lines` |
+| `say` | Foreign words in the lines, and how the voice gets them: `{ "cho za": "чо за" }` |
 | `locked` | The files go into the app encrypted, and a code opens them |
 | `draft` | Not ready: left out of the app |
 
@@ -72,10 +77,19 @@ Recordings from a microphone work too. `npm run coaches -- --list example` print
 
 - `npm run coaches -- --situations` lists all situations, with the ones that every coach needs. A line may claim no more than its situation says, because that is all the app has proved.
 - `talk` is said in every mode, so it never makes fun of the player. `friendly` teases the move. `savage` goes for the player, and only comes up when somebody chose it.
+- `rude` is a plain remark with swearing in it. In savage mode it is said more often than `talk`, and it doesn't count as a joke. A coach who doesn't swear needs none.
 - Savage lines may be sorted by style. Two of the same style don't follow each other.
 - Write the words exactly as they are spoken: the text on the screen and the clip are the same line.
 - No two coaches share a line. The check compares them all.
 - The more lines a situation has, the later one comes back: a line returns only after its whole group was heard, also across games.
+
+## Two personalities
+
+A coach with `other` has a second side. The reader has a switch for it in the options: **Off**, **On**, or **By itself**. By itself, the first one starts, and the other one takes over after a blunder, a lost lead or a lost game, stays for a few moves, and now and then turns up for no reason at all. In a review, a button calls it, or sends it away.
+
+- Either of them may have to talk through a whole game, so `other` needs plain lines for the same situations as the coach.
+- `enter` is what the one who takes over says, whichever of the two it is. `enter.mistake` is the same right after a serious mistake of the player. Only these two may talk about the change.
+- They share no lines, just as two coaches don't.
 
 ## The lock
 

@@ -233,10 +233,12 @@ function Reviewed({ game, review, fen, live, upright }: { game: GameRecord; revi
   const coach = useSettings((s) => s.coach);
   const { pack, coach: voiced, waiting, failed } = useReviewCoach();
   const jokes = useSettings((s) => s.jokes);
+  const wanted = useSettings((s) => s.otherSide);
+  const otherSide = voiced?.other ? wanted : 'off';
   const aloud = useSettings((s) => s.speech);
   const you = youIn(game, orientation);
   // The record of the game changes while it is open, for example when it is marked as seen. What was going to be said stays.
-  const talk = useMemo(() => voiced && new ReviewTalk({ game, review, you, book: voiced.book, heard: voiced.heard, jokes }), [review, game.userColor, you, voiced, jokes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const talk = useMemo(() => voiced && new ReviewTalk({ game, review, you, book: voiced.book, heard: voiced.heard, jokes, other: otherSide }), [review, game.userColor, you, voiced, jokes, otherSide]); // eslint-disable-line react-hooks/exhaustive-deps
   const script = useMemo(() => (voiced || waiting ? [] : coachScript(game, review, coach)), [game, review, coach, voiced, waiting]);
   useEffect(() => (voiced && aloud ? giveWay() : undefined), [voiced, aloud]);
   if (mode === 'retry') return <RetryPanel game={game} review={review} />;

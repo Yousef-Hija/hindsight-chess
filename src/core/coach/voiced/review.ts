@@ -4,9 +4,9 @@ import type { GameReview, MoveReview, Phase } from '../../review/types';
 import type { ColorChar, GameRecord } from '../../types';
 import { reasonFor } from '../comment';
 import { workItems } from '../story';
-import { Talk, type Comment, type Heard, type LineBook } from './deal';
+import { comeAndGo, Talk, type Comment, type Heard, type LineBook } from './deal';
 import { ACCURACY_BANDS, course, outcomeFor, reportTruths, truths, turns } from './facts';
-import type { JokeLevel } from './pack';
+import type { JokeLevel, OtherMode } from './pack';
 import type { Situation } from './situations';
 
 /** One step of the summary: what is true there, and what stands beside the words without being said. */
@@ -95,8 +95,14 @@ interface ReviewTalkOptions {
   book: LineBook;
   heard: Heard;
   jokes: JokeLevel;
+  /** For a coach with two personalities: which of them talks. */
+  other?: OtherMode;
   random?: () => number;
 }
+
+/** The parts of a summary that suit a second personality, and how often it helps itself to them. */
+const GLOOM = /^sum\.(low|turn|weak)/;
+const [GRABS, LAST_WORD] = [0.75, 0.3];
 
 /** A comment that is on the screen, with whoever has to know that it was said. */
 export interface Remark {
@@ -115,8 +121,28 @@ export class ReviewTalk {
 
   constructor(private readonly o: ReviewTalkOptions) {
     const { game, review, you, book, heard, jokes, random } = o;
-    this.hello = new Talk({ truths: [reportTruths(game, review, you)], book, heard, jokes, random });
-    this.moves = new Talk({ truths: truthsOf(game, review, you), book, heard, jokes, jokesFrom: 1, random });
+    const facts = truthsOf(game, review, you);
+    const other = this.auto ? comeAndGo(facts, random) : facts.map(() => this.onlyOther);
+    this.hello = new Talk({ truths: [reportTruths(game, review, you)], book, heard, jokes, other, random });
+    this.moves = new Talk({ truths: facts, book, heard, jokes, jokesFrom: 1, other, entrances: true, random });
+  }
+
+  /** Two personalities come and go by themselves. */
+  private get auto(): boolean {
+    return this.o.book.two && this.o.other === 'auto';
+  }
+  private get onlyOther(): boolean {
+    return this.o.book.two && this.o.other === 'on';
+  }
+
+  /** Who talks at a position: the second personality, or not. */
+  otherAt(ply: number): boolean {
+    return (ply ? this.moves : this.hello).otherAt(ply);
+  }
+
+  /** The reader calls the other personality at a position. */
+  turn(ply: number): void {
+    (ply ? this.moves : this.hello).turn(ply);
   }
 
   /** What is said at a position. Before the first move the greeting still stands. */
@@ -137,7 +163,9 @@ export class ReviewTalk {
     let known = this.summaries[side];
     if (!known) {
       const steps = summarySteps(game, review, side);
-      const talk = new Talk({ truths: steps.map((s) => s.truths), book, heard, jokes, jokesFrom: 1, random });
+      const chance = random ?? Math.random;
+      const other = steps.map((s, i) => (this.auto ? chance() < (s.truths.some((t) => GLOOM.test(t)) ? GRABS : i === steps.length - 1 ? LAST_WORD : 0) : this.onlyOther));
+      const talk = new Talk({ truths: steps.map((s) => s.truths), book, heard, jokes, jokesFrom: 1, other, random });
       const comments = talk.whole();
       known = { talk, steps: steps.map((s, i) => ({ ...s, comment: comments[i] })) };
       this.summaries[side] = known;

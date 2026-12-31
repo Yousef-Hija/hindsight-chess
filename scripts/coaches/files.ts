@@ -37,7 +37,7 @@ export function readCoaches(): CoachFolder[] {
       const coach = JSON.parse(readFileSync(file, 'utf8')) as CoachFile;
       if (coach.id !== name) problems.push(`${name}: "id" has to be the name of the folder.`);
       problems.push(...problemsOf(coach).map((p) => `${name}: ${p}`));
-      if (coach.picture && !existsSync(join(COACHES, name, coach.picture.file))) problems.push(`${name}: the picture ${coach.picture.file} isn't there.`);
+      for (const picture of [coach.picture, coach.other?.picture]) if (picture && !existsSync(join(COACHES, name, picture.file))) problems.push(`${name}: the picture ${picture.file} isn't there.`);
       found.push({ folder: join(COACHES, name), coach });
     } catch (e) {
       problems.push(`${name}/coach.json can't be read: ${(e as Error).message}`);

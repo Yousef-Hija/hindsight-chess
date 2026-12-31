@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useReducer } from 'react';
 import { useSpeaking } from '@/audio/speech';
 import { ERROR_LABELS } from '@/config/labels';
 import { reasonFor } from '@/core/coach/comment';
@@ -6,7 +6,8 @@ import type { ReviewTalk } from '@/core/coach/voiced/review';
 import type { GameReview } from '@/core/review/types';
 import type { GameRecord } from '@/core/types';
 import { showCoaches } from '@/store/ui';
-import { loadCoach, type Failure, type VoicedCoach } from '@/store/voiced';
+import { useSettings } from '@/store/settings';
+import { loadCoach, sideOf, type Failure, type VoicedCoach } from '@/store/voiced';
 import { CoachText, Says } from '@/ui/common/Coach';
 import { Icon } from '@/ui/common/Icon';
 import { MoveCard } from '@/ui/review/CoachCard';
@@ -14,9 +15,9 @@ import { useClips, useSaid, type Said } from './useSaid';
 import { VoicedFaceButton } from './VoicedFace';
 
 /** Where the voice is when it can't be heard. Nothing while all is well. */
-export function ClipStatus({ coach, said }: { coach: VoicedCoach; said: Pick<Said, 'broken' | 'again'> }) {
+export function ClipStatus({ name, said }: { name: string; said: Pick<Said, 'broken' | 'again'> }) {
   const blocked = useSpeaking((s) => s.blocked);
-  if (blocked) return <button type="button" className="btn mt-2.5 w-full"><Icon name="sound" size={18} />Tap to hear {coach.name}</button>;
+  if (blocked) return <button type="button" className="btn mt-2.5 w-full"><Icon name="sound" size={18} />Tap to hear {name}</button>;
   if (!said.broken) return null;
   return (
     <div className="mt-2.5 flex items-center gap-3 rounded-lg bg-raised px-3 py-2 text-sm" role="status">
@@ -54,9 +55,24 @@ interface Props {
   review: GameReview;
 }
 
+/**
+ * Calls the other personality of a coach. Where they come and go by themselves, it is for a while. Otherwise it stays, like in the options.
+ * `other` is the one who talks now.
+ */
+function TurnButton({ coach, other, onTurn }: { coach: VoicedCoach; other: boolean; onTurn: () => void }) {
+  const mode = useSettings((s) => s.otherSide);
+  if (!coach.other) return null;
+  const label = `Call ${sideOf(coach, !other).name}`;
+  const turn = () => (mode === 'auto' ? onTurn() : useSettings.getState().set({ otherSide: other ? 'off' : 'on' }));
+  return <button type="button" className="btn btn-icon" aria-label={label} title={label} onClick={turn}><Icon name="mask" size={20} /></button>;
+}
+
 /** The move on the board with what a voiced coach says about it. The words in the bubble are the ones that are heard. */
 export function VoicedCard({ coach, talk, game, review, ply, stops, onNext }: Props & { ply: number; stops?: readonly number[]; onNext: () => void }) {
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   const remark = talk.at(ply);
+  const other = talk.otherAt(ply);
+  const { name, glow } = sideOf(coach, other);
   const said = useSaid(coach, remark);
   useClipsAround(coach, talk, ply, review.moves.length, stops);
   const m = review.moves[ply - 1];
@@ -64,10 +80,13 @@ export function VoicedCard({ coach, talk, game, review, ply, stops, onNext }: Pr
   const why = useMemo(() => (m && ERROR_LABELS.has(m.label) ? reasonFor(game, review, m.index) : null), [game, review, m]);
   const talking = said.talking;
   return (
-    <MoveCard game={game} review={review} ply={ply} onNext={onNext} face={<VoicedFaceButton coach={coach} />}
-      below={<ClipStatus coach={coach} said={said} />}
+    <MoveCard game={game} review={review} ply={ply} onNext={onNext} face={<VoicedFaceButton coach={coach} other={other} />} glow={glow}
+      below={<ClipStatus name={name} said={said} />}
       about={why && <CoachText text={why} />}
-      more={remark && <button type="button" className="btn btn-icon" aria-label={`Hear ${coach.name} again`} title="Hear it again" aria-disabled={talking} onClick={() => !talking && said.again()}><Icon name="sound" size={20} /></button>}
+      more={<>
+        {remark && <button type="button" className="btn btn-icon" aria-label={`Hear ${name} again`} title="Hear it again" aria-disabled={talking} onClick={() => !talking && said.again()}><Icon name="sound" size={20} /></button>}
+        <TurnButton coach={coach} other={other} onTurn={() => { talk.turn(ply); redraw(); }} />
+      </>}
     >
       {remark?.comment.line.text ?? 'Nothing to say about this one.'}
     </MoveCard>
@@ -77,7 +96,9 @@ export function VoicedCard({ coach, talk, game, review, ply, stops, onNext }: Pr
 /** The first words of a voiced coach, above the report. */
 export function VoicedGreeting({ coach, talk, review }: Omit<Props, 'game'>) {
   const remark = talk.at(0);
+  const other = talk.otherAt(0);
+  const { name, glow } = sideOf(coach, other);
   const said = useSaid(coach, remark, 300);
   useClipsAround(coach, talk, 0, review.moves.length, undefined);
-  return <Says face={<VoicedFaceButton coach={coach} />} below={<ClipStatus coach={coach} said={said} />}><p className="leading-snug">{remark?.comment.line.text ?? 'Hello.'}</p></Says>;
+  return <Says face={<VoicedFaceButton coach={coach} other={other} />} glow={glow} below={<ClipStatus name={name} said={said} />}><p className="leading-snug">{remark?.comment.line.text ?? 'Hello.'}</p></Says>;
 }

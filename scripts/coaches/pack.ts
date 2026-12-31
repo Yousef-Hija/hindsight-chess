@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileKey, isCode, makeLock, newCode, openLock, randomBytes, seal, tidyCode, unseal, unzip, WrongCode, zip } from '@/core/coach/voiced/lock';
-import { ID_DIGITS, type CoachHead, type HeadLine, type LockInfo, type PackEntry, type PackIndex, type Tone } from '@/core/coach/voiced/pack';
+import { ID_DIGITS, type CoachHead, type HeadLine, type LockInfo, type PackEntry, type PackIndex, type Personality, type PersonalityHead, type Tone } from '@/core/coach/voiced/pack';
 import { NEEDED, situationInfo, SITUATIONS, type Situation } from '@/core/coach/voiced/situations';
 import { clipsOf, hiddenName, INDEX, PUBLIC, read, readCoaches, readIndex, type Bytes, type CoachFolder } from './files';
 
@@ -31,7 +31,7 @@ const known = (id: string) => coaches.find((c) => c.coach.id === id) ?? (console
 if (flag === '--list') {
   const lines = clipsOf(known(name));
   const missing = lines.filter((l) => !l.clip);
-  for (const l of missing) console.log(`${l.id}.mp3  ${l.when}, ${l.tone}  ${l.text}`);
+  for (const l of missing) console.log(`${l.id}.mp3  ${l.other ? 'other, ' : ''}${l.when}, ${l.tone}  ${l.text}`);
   console.log(`${missing.length} of ${lines.length} lines have no recording yet.`);
   process.exit(0);
 }
@@ -133,7 +133,7 @@ async function pack(from: CoachFolder): Promise<void> {
     return file;
   };
 
-  const lines: CoachHead['lines'] = {};
+  const [lines, others]: [CoachHead['lines'], CoachHead['lines']] = [{}, {}];
   const ids = new Set<string>();
   let [missing, bytes] = [0, 0];
   for (const l of clipsOf(from)) {
@@ -148,18 +148,24 @@ async function pack(from: CoachFolder): Promise<void> {
     bytes += data.length;
     const file = await put(l.id, data, '.mp3');
     const line: HeadLine = l.tone === 'savage' ? [id, l.text, file, l.style] : [id, l.text, file];
-    const group: Partial<Record<Tone, HeadLine[]>> = (lines[l.when] ??= {});
+    const group: Partial<Record<Tone, HeadLine[]>> = ((l.other ? others : lines)[l.when] ??= {});
     (group[l.tone] ??= []).push(line);
   }
-  const picture = coach.picture && { ...coach.picture, file: await put('picture', read(join(folder, coach.picture.file)), extname(coach.picture.file)), kind: extname(coach.picture.file).slice(1).toLowerCase() };
-  const head: CoachHead = { id: coach.id, name: coach.name, role: coach.role, personality: coach.personality, voice: coach.voice, picture, lines };
+  const side = async ({ name, role, personality, voice, picture: p, glow }: Personality, said: CoachHead['lines']): Promise<PersonalityHead> => {
+    const picture = p && { ...p, file: await put('picture', read(join(folder, p.file)), extname(p.file)), kind: extname(p.file).slice(1).toLowerCase() };
+    return { name, role, personality, voice, picture, glow, lines: said };
+  };
+  const head: CoachHead = { id: coach.id, ...(await side(coach, lines)), other: coach.other && (await side(coach.other, others)) };
   const text = new TextEncoder().encode(JSON.stringify(head));
   entry.head = await put('head', key ? await zip(text) : text, '.json');
   if (key) entry.source = await put('source', await zip(read(join(folder, 'coach.json'))), '.bin');
   const old = [...there].filter((f) => !used.has(f));
   for (const f of old) rmSync(join(dir, f));
   console.log(`${coach.name}: ${ids.size} lines with ${(bytes / 1e6).toFixed(1)} MB of sound${missing ? `, ${missing} without a recording left out` : ''}. ${used.size - [...used].filter((f) => there.has(f)).length} new files, ${old.length} old ones removed.`);
-  const empty = clipsOf(from).filter((l) => l.tone === 'talk').reduce((m, l) => m.set(l.when, (m.get(l.when) ?? 0) + (l.clip ? 1 : 0)), new Map<string, number>());
+  const empty = clipsOf(from).filter((l) => l.tone === 'talk').reduce((m, l) => {
+    const group = `${l.other ? `${coach.other!.name}: ` : ''}${l.when}`;
+    return m.set(group, (m.get(group) ?? 0) + (l.clip ? 1 : 0));
+  }, new Map<string, number>());
   const quiet = [...empty].filter(([, n]) => !n).map(([when]) => when);
   if (quiet.length) console.log(`  Nothing recorded yet for ${quiet.join(', ')}.`);
 }

@@ -5,18 +5,25 @@ import { create } from 'zustand';
 import { Clips } from '@/audio/clips';
 import { Heard, LineBook, NOTHING_HEARD, type HeardData } from '@/core/coach/voiced/deal';
 import { fileKey, openLock, unseal, unzip, WrongCode } from '@/core/coach/voiced/lock';
-import { headLines, type CoachHead, type LockInfo, type PackEntry, type PackIndex } from '@/core/coach/voiced/pack';
+import { headLines, type CoachHead, type LockInfo, type PackEntry, type PackIndex, type PersonalityHead } from '@/core/coach/voiced/pack';
 import { fetchFile } from '@/core/site';
 import { spaced } from '@/db/space';
 import { useSettings } from './settings';
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-export interface VoicedCoach extends Pick<CoachHead, 'id' | 'name' | 'role'> {
+/** One personality of a coach, as it is shown. */
+export interface VoicedSide extends Pick<PersonalityHead, 'name' | 'role' | 'glow'> {
+  /** The picture as a link that works on this page. */
+  face: (Omit<NonNullable<PersonalityHead['picture']>, 'file' | 'kind'> & { url: string }) | null;
+}
+
+export interface VoicedCoach extends VoicedSide {
+  id: string;
   pack: string;
   locked: boolean;
-  /** The picture as a link that works on this page. */
-  face: (Omit<NonNullable<CoachHead['picture']>, 'file' | 'kind'> & { url: string }) | null;
+  /** The second personality. */
+  other: VoicedSide | null;
   book: LineBook;
   heard: Heard;
   clips: Clips;
@@ -130,7 +137,7 @@ export async function lockAgain(pack: string): Promise<void> {
   if (useSettings.getState().reviewCoach === pack) useSettings.getState().set({ reviewCoach: '' });
   const { coaches } = useVoiced.getState();
   coaches[pack]?.clips.close();
-  if (coaches[pack]?.face) URL.revokeObjectURL(coaches[pack].face.url);
+  for (const face of [coaches[pack]?.face, coaches[pack]?.other?.face]) if (face) URL.revokeObjectURL(face.url);
   loads.delete(pack);
   useVoiced.setState((s) => ({ opened: s.opened.filter((p) => p !== pack), coaches: without(s.coaches, pack), failed: without(s.failed, pack) }));
   await keepKey(pack, null);
@@ -227,16 +234,22 @@ async function fetchCoach(pack: string): Promise<VoicedCoach> {
   const files = await filesOf(pack, key);
   const raw = await files.get(entry.head);
   const head = JSON.parse(new TextDecoder().decode(key ? await unzip(raw) : raw)) as CoachHead;
-  const { id, name, role, picture } = head;
+  const { id, other } = head;
   const lines = headLines(head);
-  let face: VoicedCoach['face'] = null;
-  if (picture) {
+  const pictures: string[] = [];
+  const side = async ({ name, role, glow, picture }: PersonalityHead): Promise<VoicedSide> => {
+    if (!picture) return { name, role, glow, face: null };
     const { file, kind, ...rest } = picture;
-    face = { ...rest, url: URL.createObjectURL(new Blob([await files.get(file)], { type: TYPES[kind] })) };
-  }
-  void files.tidy(new Set([entry.head, ...(picture ? [picture.file] : []), ...lines.map((l) => l.file)])).catch(() => {});
-  return { pack, id, name, role, face, locked: key !== null, book: new LineBook(lines), heard: heardOf(id), clips: new Clips(files) };
+    pictures.push(file);
+    return { name, role, glow, face: { ...rest, url: URL.createObjectURL(new Blob([await files.get(file)], { type: TYPES[kind] })) } };
+  };
+  const [one, two] = await Promise.all([side(head), other ? side(other) : null]);
+  void files.tidy(new Set([entry.head, ...pictures, ...lines.map((l) => l.file)])).catch(() => {});
+  return { ...one, pack, id, other: two, locked: key !== null, book: new LineBook(lines), heard: heardOf(id), clips: new Clips(files) };
 }
+
+/** Whoever of the two is talking. */
+export const sideOf = (coach: VoicedCoach, other: boolean): VoicedSide => (other && coach.other) || coach;
 
 /** Loads a coach, unless they are here. */
 export function loadCoach(pack: string): Promise<void> {

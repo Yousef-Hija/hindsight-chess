@@ -5,6 +5,7 @@
 
 The first makes up a voice from the words under "voice" in coach.json. The second copies the voice in a clean recording of 5 to 12 seconds:
 only your own, or one whose owner said yes. The voice stays in the folder of the coach as voice.wav, so later runs need no more than the name.
+With --other it is the turn of the coach's second personality, who has a voice of its own in other.wav.
 
 Stop it whenever you like: it goes on where it was. A speech recogniser on this computer writes down every take. One with a wrong word is
 thrown away, and so is one that stops in the middle of a sound. A line gets up to five. At the end it says which lines are still without a clip.
@@ -37,10 +38,10 @@ SAMPLE = "Good evening. Let's have a look at your game, move by move. Are you re
 
 # ---- lines ------------------------------------------------------------------------------------------
 
-def lines_of(coach):
-    """Every line by the name of its file, which is made as in src/core/coach/voiced/pack.ts."""
+def lines_of(coach, who):
+    """Every line of one personality by the name of its file, which is made as in src/core/coach/voiced/pack.ts."""
     texts = []
-    for tones in coach['lines'].values():
+    for tones in who['lines'].values():
         for lines in tones.values():
             texts += lines if isinstance(lines, list) else [t for style in lines.values() for t in style]
     return {hashlib.sha256(f"{coach['id']}|{t}".encode()).hexdigest()[:12]: t for t in texts}
@@ -82,6 +83,28 @@ def figures(text):
     text = re.sub(r'(?<!\d)\d{1,9}(?!\d)', lambda m: f' {number(int(m[0]))} ', text)
     text = re.sub(r' {2,}', ' ', re.sub(r'\s*%| ?per ?cent\b', ' per cent', text))
     return re.sub(r'\b(a|one) (?=hundred|thousand|million)', '', text)
+
+
+class Say:
+    """Words from other languages, and names: how each one is given to the voice, as "say" in coach.json has it. The recogniser knows only English."""
+
+    def __init__(self, words):
+        self.words = {k.lower(): v for k, v in words.items()}
+        every = '|'.join(sorted(map(re.escape, self.words), key=len, reverse=True))
+        self.find = re.compile(rf"(?<![^\W_])(?:{every or '(?!)'})(?![^\W_])", re.I)
+
+    def aloud(self, text):
+        """What the voice reads, and the language it is told. With a foreign word in the line, it finds out by itself."""
+        def word(m):
+            said = self.words[m[0].lower()]
+            return said[0].upper() + said[1:] if m[0][0].isupper() else said
+
+        return self.find.sub(word, text), 'Auto' if self.find.search(text) else 'English'
+
+    def heard(self, text, said):
+        """Whether these are the words of the line, with anything at all in the place of a foreign one."""
+        parts = [re.escape(sound(p)) for p in self.find.split(text)]
+        return re.fullmatch('.{0,20}'.join(parts), sound(said)) is not None
 
 
 def sound(text):
@@ -187,6 +210,7 @@ def main():
     ask.add_argument('coach', help='the folder under coaches/, or a path')
     ask.add_argument('--sample', type=Path, help=f'a recording of the voice to copy, 5 to {LONGEST} seconds')
     ask.add_argument('--said', help='what is said in it, word for word')
+    ask.add_argument('--other', action='store_true', help='records the second personality of the coach')
     ask.add_argument('--group', type=int, help='lines at a time: 8 with a graphics card, otherwise 2')
     ask.add_argument('--most', type=int, help='stops after so many lines, to try a voice first')
     ask.add_argument('--more', action='store_true', help='gives lines that failed another five takes')
@@ -200,8 +224,11 @@ def main():
     a.group = a.group or (8 if a.device.startswith('cuda') else 2)
     folder = Path(a.coach) if Path(a.coach, 'coach.json').exists() else Path(__file__).resolve().parents[2] / 'coaches' / a.coach
     coach = json.loads((folder / 'coach.json').read_text('utf-8'))
-    lines = lines_of(coach)
-    clips, voice, words = folder / 'clips', folder / 'voice.wav', folder / 'voice.txt'
+    if a.other and 'other' not in coach:
+        ask.error(f'{coach["name"]} has no second personality')
+    who, name = (coach['other'], 'other') if a.other else (coach, 'voice')
+    lines = lines_of(coach, who)
+    clips, voice, words = folder / 'clips', folder / f'{name}.wav', folder / f'{name}.txt'
     clips.mkdir(exist_ok=True)
 
     if a.sample:
@@ -213,10 +240,10 @@ def main():
     elif not voice.exists():
         if coach.get('locked'):
             ask.error('this coach has a lock, so it has the voice of somebody real: give --sample and --said')
-        print(f'Making up a voice: {coach["voice"]}')
+        print(f'Making up a voice: {who["voice"]}')
         # In a process of its own, so that there is room for the next model.
         with ProcessPoolExecutor(1, mp_context=get_context('spawn')) as alone:
-            soundfile.write(voice, alone.submit(invent, DESIGN, coach['voice'], a.device).result(), RATE)
+            soundfile.write(voice, alone.submit(invent, DESIGN, who['voice'], a.device).result(), RATE)
         words.write_text(SAMPLE, 'utf-8')
     seconds = soundfile.info(voice).duration
     if seconds > LONGEST:
@@ -227,14 +254,14 @@ def main():
     todo = sorted((i for i in lines if not (clips / f'{i}.mp3').exists() and tried.get(i, 0) < TAKES), key=lambda i: len(lines[i]))[:a.most]
     print(f'{len(lines)} lines, {len(todo)} to record')
     if todo:
-        record(a, lines, todo, clips, tried, count, voice, words.read_text('utf-8'))
+        record(a, lines, todo, clips, tried, count, voice, words.read_text('utf-8'), Say(coach.get('say', {})))
     missing = [i for i in lines if not (clips / f'{i}.mp3').exists()]
     for i in missing[:20]:
         print(f'  no clip: {lines[i]}')
     print(f'{len(lines) - len(missing)} of {len(lines)} lines have a clip. Listen to a few, delete the ones you don\'t like, and run this again. Then: npm run coaches')
 
 
-def record(a, lines, todo, clips, tried, count, voice, words):
+def record(a, lines, todo, clips, tried, count, voice, words, say):
     from faster_whisper import WhisperModel
     ears = WhisperModel('small.en', device='cpu', compute_type='int8')
     model = load(a.model, a.device)
@@ -242,12 +269,12 @@ def record(a, lines, todo, clips, tried, count, voice, words):
     done = 0
     while todo:
         group = todo[:a.group]
-        texts = [lines[i] for i in group]
-        waves, _ = model.generate_voice_clone(text=texts, language=['English'] * len(group), voice_clone_prompt=prompt, max_new_tokens=int(max(map(len, texts)) * 1.6) + 45)
+        texts, languages = map(list, zip(*(say.aloud(lines[i]) for i in group)))
+        waves, _ = model.generate_voice_clone(text=texts, language=languages, voice_clone_prompt=prompt, max_new_tokens=int(max(map(len, texts)) * 1.6) + 45)
         for i, x in zip(group, waves):
             x = np.asarray(x, 'float64')
             tried[i] = tried.get(i, 0) + 1
-            why = wrong(x, lines[i], ears)
+            why = wrong(x, lines[i], ears, say)
             if not why:
                 save_clip(x, lines[i], clips / f'{i}.mp3')
                 done += 1
@@ -260,7 +287,7 @@ def record(a, lines, todo, clips, tried, count, voice, words):
         print(f'{done} new clips, {len(todo)} lines to go', flush=True)
 
 
-def wrong(x, text, ears):
+def wrong(x, text, ears, say):
     """What is wrong with a take, or nothing."""
     if len(x) < RATE * .4 or np.abs(x).max() < .02:
         return 'silent'
@@ -276,7 +303,7 @@ def wrong(x, text, ears):
         return 'stops too soon'
     import librosa
     said = ' '.join(s.text for s in ears.transcribe(librosa.resample(x.astype('float32'), orig_sr=RATE, target_sr=16000), language='en', beam_size=5)[0]).strip()
-    return '' if sound(said) == sound(text) else f'heard: {said}'
+    return '' if say.heard(text, said) else f'heard: {said}'
 
 
 if __name__ == '__main__':

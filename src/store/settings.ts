@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { ACCENTS, BACKDROPS, LABEL_PALETTES, type BackdropId, type LabelColors, type LabelPaletteId } from '@/config/look';
 import { VOICES, type CoachId } from '@/core/coach/voices';
-import { JOKE_LEVELS, type JokeLevel } from '@/core/coach/voiced/pack';
+import { JOKE_LEVELS, OTHER_MODES, type JokeLevel, type OtherMode } from '@/core/coach/voiced/pack';
 import { isHex } from '@/core/color';
 import { LEVELS, type LevelId } from '@/core/puzzles/level';
 import { FULL_PGN, type PgnOptions } from '@/core/pgn/write';
@@ -70,6 +70,8 @@ export interface SettingsData {
   reviewCoach: string;
   /** How far the jokes of a voiced coach go. */
   jokes: JokeLevel;
+  /** The second personality of a voiced coach who has one: silent, alone, or coming and going by itself. */
+  otherSide: OtherMode;
   /** The coach talks: in reviews, while playing against you, and with puzzles. */
   speech: boolean;
   speechPlay: boolean;
@@ -126,6 +128,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   coach: 'marlow',
   reviewCoach: '',
   jokes: 'friendly',
+  otherSide: 'auto',
   speech: true,
   speechPlay: true,
   speechPuzzles: true,
@@ -152,7 +155,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
 const CHOICES: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'dark', 'light'], backdrop: Object.keys(BACKDROPS), board: [...Object.keys(BOARD_THEMES), 'custom'], pieces: Object.keys(PIECE_SETS), pieceSize: ['small', 'normal', 'large'],
   coordinates: ['inside', 'outside', 'off'], animation: Object.keys(ANIMATION_MS), labelStyle: Object.keys(LABEL_STYLES), labelPalette: Object.keys(LABEL_PALETTES), badges: ['all', 'key', 'off'],
-  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), jokes: JOKE_LEVELS, voicePack: ['auto', 'studio', 'light', 'device'], preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
+  notation: ['figurine', 'letters'], coach: Object.keys(VOICES), jokes: JOKE_LEVELS, otherSide: OTHER_MODES, voicePack: ['auto', 'studio', 'light', 'device'], preset: ['fast', 'standard', 'deep'], puzzleLevel: ['mine', 'all', ...LEVELS.map((l) => l.id)],
 };
 
 /** Options with a shape of their own. What can't be used comes back as undefined, and the usual value stays. */

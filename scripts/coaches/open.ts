@@ -1,6 +1,6 @@
 /**
  * Gets a locked coach back out of the app: "npm run coaches:open -- <code>". Writes coaches/<id> with the lines, the clips and the
- * picture, for a computer that doesn't have them. An existing folder is left alone.
+ * pictures, for a computer that doesn't have them. An existing folder is left alone.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,7 +23,7 @@ for (const { id, head: headFile, source, lock } of readIndex().coaches) {
     const json = async (file: string) => new TextDecoder().decode(await unzip(await open(file)));
     const head = JSON.parse(await json(headFile)) as CoachHead;
     const text = await json(source);
-    const { picture } = JSON.parse(text) as CoachFile;
+    const { picture, other } = JSON.parse(text) as CoachFile;
     const folder = join(COACHES, head.id);
     if (existsSync(folder)) {
       console.log(`coaches/${head.id} is there already. Rename it first if you want the one from the app.`);
@@ -32,7 +32,7 @@ for (const { id, head: headFile, source, lock } of readIndex().coaches) {
     mkdirSync(join(folder, 'clips'), { recursive: true });
     writeFileSync(join(folder, 'coach.json'), text);
     writeFileSync(join(folder, 'code.txt'), `${showCode(code)}\n`);
-    if (picture && head.picture) writeFileSync(join(folder, picture.file), await open(head.picture.file));
+    for (const [p, packed] of [[picture, head.picture], [other?.picture, head.other?.picture]] as const) if (p && packed) writeFileSync(join(folder, p.file), await open(packed.file));
     const lines = headLines(head);
     for (const l of lines) writeFileSync(join(folder, 'clips', `${lineId(head.id, l.text)}.mp3`), await open(l.file));
     console.log(`coaches/${head.id}: ${lines.length} clips, and all lines`);
