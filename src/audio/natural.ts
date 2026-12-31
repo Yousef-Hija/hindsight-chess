@@ -3,6 +3,7 @@
  * The voices run on this device, so what is read aloud never leaves it.
  */
 import { create } from 'zustand';
+import { fetchFile } from '@/core/site';
 import { Dropped, VoiceDesk } from '@/core/speech/desk';
 import { packFor, packNow, SAMPLE_RATE, VOICE_STORE, type Line, type PackId, type PackIndex, type VoiceReply, type VoiceRequest } from '@/core/speech/pack';
 import { useSettings } from '@/store/settings';
@@ -47,7 +48,7 @@ export function offeredVoices(): Promise<PackIndex | null> {
     const [store] = await Promise.all([openStore(), tryThreads()]);
     const url = `${base()}index.json`;
     try {
-      const res = await fetch(url);
+      const res = await fetchFile(url);
       // A host that answers every address with its start page has no voices either.
       const index = res.ok ? ((await res.clone().json().catch(() => null)) as PackIndex | null) : null;
       if (index?.studio && index.light) await store?.put(url, res).catch(() => {});

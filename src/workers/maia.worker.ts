@@ -2,6 +2,7 @@
 import { inflate } from '@/core/inflate';
 import { decodePolicy, encodePlanes } from '@/core/maia/encode';
 import { MaiaNetwork } from '@/core/maia/network';
+import { fetchFile } from '@/core/site';
 
 interface Request {
   id: number;
@@ -13,7 +14,7 @@ interface Request {
 const nets = new Map<number, Promise<MaiaNetwork>>();
 
 async function load(base: string, level: number): Promise<MaiaNetwork> {
-  const res = await fetch(`${base}maia-${level}.pb.gz`);
+  const res = await fetchFile(`${base}maia-${level}.pb.gz`);
   if (!res.ok) throw new Error(`Maia weights: HTTP ${res.status}`);
   return MaiaNetwork.fromBytes(await inflate(new Uint8Array(await res.arrayBuffer())));
 }

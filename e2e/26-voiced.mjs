@@ -384,6 +384,21 @@ async function trouble() {
     const c = await next(page, n);
     check(coach.line(c.seconds).text === words && (await missing.count()) === 0, 'and another try brings it');
 
+    // ---- a server that is busy for a moment ----
+    const asked = new Set();
+    await page.route(`**/coaches/${coach.pack}/**`, (r) => {
+      const url = r.request().url();
+      if (asked.has(url)) return r.fallback();
+      asked.add(url);
+      return r.fulfill({ status: 503 });
+    });
+    for (let i = 0; i < 3; i++) {
+      n = (await clips(page)).length;
+      await press(page, 'ArrowRight');
+      const late = await next(page, n);
+      check(coach.line(late.seconds).text === (await bubble(page)) && (await missing.count()) === 0, `is asked again without a word about it (${asked.size} files)`);
+    }
+
     // ---- silence ----
     await page.waitForTimeout(200);
     const off = page.getByRole('button', { name: /voice|read|speech|aloud/i }).first();

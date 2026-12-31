@@ -1,4 +1,5 @@
 /** The files of the voice packs and this browser's own store for them, for the page and for the worker that speaks. */
+import { fetchFile } from '@/core/site';
 import { VOICE_STORE, type Pack } from '@/core/speech/pack';
 
 export class NoNetwork extends Error {}
@@ -16,7 +17,7 @@ async function intact(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<boo
 export async function fetchPart(url: string, size: number, got: (bytes: number) => void = () => {}): Promise<Uint8Array<ArrayBuffer>> {
   let res: Response;
   try {
-    res = await fetch(url);
+    res = await fetchFile(url);
   } catch {
     throw new NoNetwork('The voices could not be loaded. Check your connection');
   }

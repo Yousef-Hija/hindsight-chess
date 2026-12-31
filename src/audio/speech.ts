@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { spokenText } from '@/core/coach/say';
 import { VOICES, type CoachId } from '@/core/coach/voices';
+import { fetchFile } from '@/core/site';
 import { lineFor, playRate, SAMPLE_RATE, type Line, type PackId } from '@/core/speech/pack';
 import { pauseAfter, pieces, sayable } from '@/core/speech/words';
 import { useSettings } from '@/store/settings';
@@ -333,7 +334,7 @@ export async function introduce(coach: CoachId): Promise<void> {
     const file = `samples/${pack}/${coach}.mp3`;
     let sample = samples.get(file);
     if (!sample) {
-      sample = fetch(new URL(file, document.baseURI)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))));
+      sample = fetchFile(new URL(file, document.baseURI)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))));
       samples.set(file, sample);
       sample.catch(() => samples.delete(file));
     }

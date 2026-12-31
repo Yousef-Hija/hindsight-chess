@@ -2,10 +2,11 @@
 import { ENGINE } from '@/config/engine';
 import { EvalCache } from '@/core/engine/cache';
 import { OpeningBook, type BookData } from '@/core/openings/book';
+import { fetchFile } from '@/core/site';
 import { getDb } from '@/db/db';
 
 async function loadBook(): Promise<OpeningBook> {
-  const r = await fetch(new URL('data/openings.json', document.baseURI));
+  const r = await fetchFile(new URL('data/openings.json', document.baseURI));
   if (!r.ok) throw new Error(`Opening data: HTTP ${r.status}`);
   return new OpeningBook((await r.json()) as BookData);
 }

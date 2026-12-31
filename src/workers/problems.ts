@@ -1,12 +1,13 @@
 /** Chess problems: their files on the site, and the solver behind them. */
 import { readProblem, type Problem, type ProblemIndex, type ProblemType } from '@/core/problems/catalog';
 import type { expand, judge, nearMisses } from '@/core/problems/play';
+import { fetchFile } from '@/core/site';
 import { Remote } from './remote';
 
 async function get<T>(file: string): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(new URL(`problems/${file}.json`, document.baseURI));
+    r = await fetchFile(new URL(`problems/${file}.json`, document.baseURI));
   } catch {
     throw new Error('The problems could not be loaded. Check your connection');
   }

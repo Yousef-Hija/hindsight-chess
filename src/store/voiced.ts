@@ -6,6 +6,7 @@ import { Clips } from '@/audio/clips';
 import { Heard, LineBook, NOTHING_HEARD, type HeardData } from '@/core/coach/voiced/deal';
 import { fileKey, openLock, unseal, unzip, WrongCode } from '@/core/coach/voiced/lock';
 import { headLines, type CoachHead, type LockInfo, type PackEntry, type PackIndex } from '@/core/coach/voiced/pack';
+import { fetchFile } from '@/core/site';
 import { spaced } from '@/db/space';
 import { useSettings } from './settings';
 
@@ -42,7 +43,7 @@ const without = <T>(all: Readonly<Record<string, T>>, key: string): Record<strin
 
 const urlOf = (file: string): string => new URL(`coaches/${file}`, document.baseURI).href;
 async function get(file: string): Promise<Response> {
-  const res = await fetch(urlOf(file));
+  const res = await fetchFile(urlOf(file));
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
   return res;
 }
