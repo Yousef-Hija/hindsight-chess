@@ -504,8 +504,7 @@ Phases, each with its tests and a look at the running app:
 25. **Player.** What is true, which line, the sound with the move, the summary, jokes in three levels, and the lock.
 26. **Tests.** An invented coach whose clips can be told apart by their length, so that a browser test can compare what is heard with what is read.
 27. **Three more.** A strict grandmaster, a sports commentator and a sarcastic grandpa: 2,519 lines each, voices that belong to nobody, drawn
-    portraits, and one code for all four. The grandmaster and the commentator are in the app; the grandpa is
-    being recorded.
+    portraits, and one code for all four.
 
 ## Design direction
 
