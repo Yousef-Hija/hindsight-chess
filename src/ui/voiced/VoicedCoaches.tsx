@@ -64,18 +64,22 @@ function Tiles({ coaches }: { coaches: readonly VoicedCoach[] }) {
     pick(next);
     e.currentTarget.querySelectorAll('button')[next].focus();
   };
+  /** Six fit in one row or in two of three. With five in a row the sixth would stand alone. */
+  const six = coaches.length === 5;
   const tile = (n: number, key: string, name: string, about: string, face: ReactNode) => (
     <button key={key} type="button" role="radio" aria-checked={n === at} tabIndex={n === Math.max(at, 0) ? 0 : -1} aria-label={`${name}, ${about}`} title={about} onClick={() => pick(n)}
       className="choice grid min-w-0 content-start overflow-hidden rounded-lg! text-center">
       {face}
-      <span className="px-0.5 py-1 font-display text-[0.8rem] leading-tight font-bold sm:text-base">{name}</span>
+      <span className={`px-0.5 py-1 font-display text-[0.8rem] leading-tight font-bold ${six ? '@min-[46rem]:text-base' : 'sm:text-base'}`}>{name}</span>
     </button>
   );
   const look = 'block h-auto! w-full! rounded-none!';
   return (
-    <div role="radiogroup" aria-label="Who talks in reviews" className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-5 sm:gap-2" onKeyDown={steer}>
-      {tile(0, 'usual', VOICES[usual].name, 'your usual coach', <CoachFace id={usual} size={100} className={look} />)}
-      {coaches.map((c, i) => tile(i + 1, c.pack, sideOf(c, mode === 'on').name, sideOf(c, mode === 'on').role.toLowerCase(), <BothFaces coach={c} mode={mode} size={100} className={look} />))}
+    <div className="@container mt-3">
+      <div role="radiogroup" aria-label="Who talks in reviews" className={`grid grid-cols-3 gap-1.5 sm:gap-2 ${six ? '@min-[40rem]:grid-cols-6' : 'sm:grid-cols-5'}`} onKeyDown={steer}>
+        {tile(0, 'usual', VOICES[usual].name, 'your usual coach', <CoachFace id={usual} size={100} className={look} />)}
+        {coaches.map((c, i) => tile(i + 1, c.pack, sideOf(c, mode === 'on').name, sideOf(c, mode === 'on').role.toLowerCase(), <BothFaces coach={c} mode={mode} size={100} className={look} />))}
+      </div>
     </div>
   );
 }
@@ -169,7 +173,7 @@ export function VoicedCoaches() {
       {mine.length > 0 && (
         <div className="mt-3">
           <Pick legend="Jokes" value={jokes} options={(Object.keys(JOKES) as JokeLevel[]).map((k) => [k, JOKES[k][0]])} onChange={(v) => useSettings.getState().set({ jokes: v })} />
-          <p className="text-sm text-muted" aria-live="polite">{JOKES[jokes][1]}</p>
+          <p className="text-sm text-muted" aria-live="polite">{JOKES[jokes][1]}{jokes !== 'savage' && coaches[reviewCoach]?.book.swears && ` ${coaches[reviewCoach].name} swears only on Savage.`}</p>
         </div>
       )}
       {packs.some((p) => p.lock && !opened.includes(p.id)) && <CodeField />}

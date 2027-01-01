@@ -63,7 +63,7 @@ describe('a coach with two personalities', () => {
       ['Ada', 'Ada’s role', undefined, 'blob:image/webp|12'],
       ['Dark Ada', 'Dark Ada’s role', '#c0142c', 'blob:image/png|18'],
     ]);
-    expect(coach.book.two).toBe(true);
+    expect([coach.book.two, coach.book.swears]).toEqual([true, true]);
     expect(coach.book.group('good', 'talk').map((l) => l.text)).toEqual(['Good.']);
     expect(coach.book.group('good', 'talk', true).map((l) => l.text)).toEqual(['Good, sadly.']);
     expect(coach.book.group('good', 'rude', true).map((l) => l.file)).toEqual(['b2.mp3']);
@@ -72,7 +72,7 @@ describe('a coach with two personalities', () => {
   it('is asked for in vain where there is only one', async () => {
     const { coach, sideOf } = await startWith({ id: 'ada', ...side('Ada', { lines: { good: { talk: [['a1', 'Good.', 'a1.mp3']] } } }) });
     expect(coach.other).toBeNull();
-    expect(coach.book.two).toBe(false);
+    expect([coach.book.two, coach.book.swears]).toEqual([false, false]);
     expect(sideOf(coach, true).name).toBe('Ada');
   });
 });

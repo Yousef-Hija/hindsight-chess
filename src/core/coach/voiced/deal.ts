@@ -26,9 +26,12 @@ export class LineBook {
   private readonly groups = new Map<string, Line[]>();
   /** There is a second personality. */
   readonly two: boolean;
+  /** There are plain remarks with swearing, which come only in savage mode. */
+  readonly swears: boolean;
   constructor(readonly lines: readonly Line[]) {
     for (const l of lines) this.groups.set(groupOf(l), [...(this.groups.get(groupOf(l)) ?? []), l]);
     this.two = lines.some((l) => l.other);
+    this.swears = lines.some((l) => l.tone === 'rude');
   }
   group(when: Situation, tone: Tone, other = false): readonly Line[] {
     return this.groups.get(groupOf({ when, tone, other })) ?? [];

@@ -562,7 +562,10 @@ async function two() {
 
     // ---- swearing is for the savage level ----
     await page.goto(`${site.url}#preferences`);
+    const hint = page.getByText('Twin swears only on Savage.');
+    check((await hint.count()) === 1, 'the options say at which level this coach swears');
     await page.getByRole('group', { name: 'Jokes' }).getByText('Savage').click();
+    check((await hint.count()) === 0, 'until it is chosen');
     await choose('On');
     const rude = (await hear(12)).filter((l) => l.tone === 'rude').length;
     check(all.every((l) => l.tone === 'talk') && rude >= 3, `plain swearing: never before, ${rude} of 12 in savage`);
