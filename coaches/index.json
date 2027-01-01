@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "coaches": [
+  {
+   "id": "2bc472c4",
+   "head": "d1a421f7db98f2ca.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "5fa5f846f0ba5bf2.bin"
+  },
+  {
+   "id": "18b00712",
+   "head": "3e5e982989c8229c.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "1b6762dfef1a7bb6.bin"
+  },
+  {
+   "id": "f14fb308",
+   "head": "9af40bcdb811872f.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "72d12db413229174.bin"
+  },
+  {
+   "id": "b3427b11",
+   "head": "2e73957e0aea86ac.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "99724f5a2aeda567.bin"
+  },
+  {
+   "id": "d9ff1b87",
+   "head": "21a0c0614a63a58b.bin",
+   "lock": {
+    "version": 1,
+    "salt": "T6+nLo76uaOCW+K2b/gzMg==",
+    "rounds": 600000,
+    "key": "OfnnqKLJrO4qeup9H4bq/IyobVLmTeYrMFR3h36h7q42nP0tTZ5FMbU4Wv4SgV988LfhGYYKGfW8F5cj"
+   },
+   "source": "ad841257fb4687ff.bin"
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+import{Os as e}from"./index-BKkhBEQG.js";var t=e(e=>({filter:{speed:`any`,color:`any`,days:null,from:`people`},set:t=>e(e=>({filter:{...e.filter,...t}}))}));export{t};

@@ -1,0 +1,1 @@
+import{js as e,ks as n}from"./index-BKkhBEQG.js";import{t}from"./puzzles-CRmkrnWE.js";var r=e(n(),1);function i(){let[e,n]=r.useState(null),[i,a]=r.useState(null),[o,s]=r.useState(0);return r.useEffect(()=>{let e=!0;return a(null),t.index().then(t=>e&&n(t)).catch(n=>e&&a(n.message)),()=>{e=!1}},[o]),{index:e,error:i,again:()=>s(e=>e+1)}}var a=()=>i().index;export{i as n,a as t};

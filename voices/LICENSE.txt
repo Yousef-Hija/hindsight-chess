@@ -1,0 +1,9 @@
+Natural voices
+
+The large voice is Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), converted by the kokoro-onnx project.
+The small voice is Kitten TTS Nano 0.8 by KittenML (https://github.com/KittenML/KittenTTS), converted by the sherpa-onnx project.
+Both are free under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+Both run on ONNX Runtime Web (https://github.com/microsoft/onnxruntime), free under the MIT License.
+
+The files were cut into parts and compressed for this site, and the tables of voices were rounded to half precision.

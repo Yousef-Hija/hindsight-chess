@@ -1,0 +1,1 @@
+import{Dr as e,Qn as n}from"./index-BKkhBEQG.js";import{t}from"./LookOptions-CtsNvzgk.js";var r=e();function i({onClose:e}){return r.jsx(n,{title:`Board, pieces and labels`,onClose:e,wide:!0,steady:!0,children:r.jsx(t,{lift:`1.25rem`})})}export{i as default};
