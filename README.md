@@ -108,9 +108,9 @@ move, and tell the summary at the end. You choose one under Options, or by click
 - **For friends.** A coach can have a lock, for instance because of somebody's real voice. The files on the website are encrypted, and a code opens them,
   once on each device. Coaches with the same code come together, and one that is added later appears without typing it again.
 
-Four of them are in the app, all behind one code: a funny friend, a strict grandmaster, a sports commentator and a sarcastic grandpa. A coach is a
-folder of data, so new ones need no new code. [`coaches`](coaches/README.md) says how to add one, with an example to copy and a script that records
-the lines on your own computer.
+Five of them are in the app, all behind one code: a funny friend, a strict grandmaster, a sports commentator, a sarcastic grandpa, and a loudmouth
+with an evil side. A coach is a folder of data, so new ones need no new code. [`coaches`](coaches/README.md) says how to add one, with an example to
+copy and a script that records the lines on your own computer.
 
 ## Puzzles
 

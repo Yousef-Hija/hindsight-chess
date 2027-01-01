@@ -514,6 +514,9 @@ Phases, each with its tests and a look at the running app:
     portraits, and one code for all four.
 28. **Second personalities.** A coach with two sides, who take turns by themselves or as the reader likes, 39 more situations (en passant,
     underpromotion, twenty openings), and swearing as a tone of its own.
+29. **A fifth coach.** Two people in one: 4,667 lines for the loud one and 2,370 for the evil one, with swear words from eighteen languages and
+    the jokes that chess players tell each other online, recorded and checked the same way. No clip begins with a breath, so the voice comes as soon
+    as the move is shown.
 
 ## Design direction
 
